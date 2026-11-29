@@ -572,6 +572,20 @@ export interface HubRating {
   cleanLink: string | null;
   checkedAt: number;
 }
+/**
+ * Explicit or clean set by hand by an admin (Edit album, Edit song, the song menu), which wins over the file's tag
+ * and the library check. `album` is the album's own title ("Loud (Clean)" is its own); `title` is '' for an album.
+ * Missing from a Hub older than 0.64.
+ */
+export interface HubRatingOverride {
+  kind: 'album' | 'track';
+  artist: string;
+  album: string;
+  title: string;
+  rating: 'explicit' | 'clean';
+  setBy: string | null;
+  setAt: number;
+}
 export interface HubCleanJob {
   link: string;
   state: 'waiting' | 'queued' | 'failed';
@@ -1253,7 +1267,7 @@ export class HubClient {
     if (!res.ok) throw new HubError(res.status, data.error || `${res.status} error`);
     return data;
   }
-  ratings = () => this.call<{ ratings: HubRating[] }>('GET', '/api/ratings');
+  ratings = () => this.call<{ ratings: HubRating[]; overrides?: HubRatingOverride[] }>('GET', '/api/ratings');
   artwork = () => this.call<{ artwork: HubArtwork[] }>('GET', '/api/artwork');
   playlistCovers = () => this.call<{ covers: HubPlaylistCover[] }>('GET', '/api/playlist-covers');
   setPlaylistCover = (key: string, image: string) => this.call<{ cover: HubPlaylistCover }>('PUT', '/api/playlist-covers', { key, image });
@@ -1412,6 +1426,9 @@ export class HubClient {
   deleteRequest = (id: number) => this.call('DELETE', `/api/admin/requests/${id}`);
   saveRatings = (albums: HubAlbumRating[]) => this.call<{ saved: number }>('POST', '/api/admin/ratings', { albums });
   clearRatings = () => this.call('DELETE', '/api/admin/ratings');
+  /** Explicit or clean by hand; `rating: ''` goes back to automatic (the tag and the library check). */
+  setRatingOverride = (o: { kind: 'album' | 'track'; artist: string; album: string; title?: string; rating: HubRatingOverride['rating'] | '' }) =>
+    this.call<{ ok: true }>('PUT', '/api/admin/rating-overrides', o);
   findArt = (kind: HubArtwork['kind'], artist: string, album = '') =>
     this.call<{ candidates: HubArtCandidate[]; failed: string[] }>('GET', `/api/admin/artwork/search?${new URLSearchParams({ kind, artist, album })}`);
   setArtwork = (b: HubArtworkInput) => this.call<{ artwork: HubArtwork }>('PUT', '/api/admin/artwork', b);

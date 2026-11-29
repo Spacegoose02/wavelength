@@ -603,6 +603,7 @@ export function AlbumView({ album, focus }: { album: Album; focus?: { id: string
   const ref = pick ?? refs[refIdx];
   const hidden = useHidden();
   useRatings((s) => s.ratings);
+  useRatings((s) => s.overrides);
   useArtworkList();
   const art = albumArt(album, ref.coverUrl ?? album.coverUrl);
   useCatalog((s) => s.albums);

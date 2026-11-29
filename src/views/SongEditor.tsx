@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Spinner } from '../components/common';
+import { ExplicitPicker } from '../components/ExplicitOverride';
 import { ChipInput, EditDialog } from '../components/EditDialog';
 import { forgetTagValues, TagLists, useTagValues } from '../components/TagLists';
 import { addFeatured, writeCredit, joinGenres, readCredit, splitGenres, splitNames, titleFeatures } from '../lib/songCredit';
@@ -253,6 +254,7 @@ function SongEditor({ track: t, onClose }: { track: Track; onClose: () => void }
               <label>Disc<input inputMode="numeric" value={draft.disc} onChange={(e) => set('disc', e.target.value)} /></label>
               <label>Year<input inputMode="numeric" value={draft.year} onChange={(e) => set('year', e.target.value)} /></label>
             </div>
+            {t.album && <ExplicitPicker kind="track" artist={t.artist} album={t.album} title={t.title} explicit={t.explicit} />}
           </div>
         ) : tab === 'tags' ? (
           <div className="edit-fields">
