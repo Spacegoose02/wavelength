@@ -5,7 +5,7 @@ import type { HubAlbumRating } from '../sources/hub';
 import { norm } from '../sources/registry';
 import { hubClient } from '../store/hub';
 import { useCatalog } from '../store/catalog';
-import { albumRating, albumVersion, loadFlags } from './kids';
+import { albumRating, albumVersion, loadFlags, overrideOf } from './kids';
 import { cleanTitle, primaryArtist } from './match';
 
 /**
@@ -47,9 +47,30 @@ const sameArtist = (a: string, b: string) => {
   return x === y || (x.length > 2 && y.length > 2 && (x.includes(y) || y.includes(x)));
 };
 
-/** Deezer's `explicit_content_lyrics`: 1 explicit, 3 edited (the clean version), 4 partly explicit. */
+/**
+ * Deezer's `explicit_content_lyrics`: 0 not explicit, 1 explicit, 2 unknown, 3 edited (the clean version), 4 partly
+ * explicit, 5 partly unknown, 6 no advice, 7 partly no advice. Only 0 and 3 say it's clean: `explicit_lyrics: false`
+ * is also what Deezer answers when it doesn't know, which is the case for most mixtapes.
+ */
 const EDITED = 3;
 const EXPLICIT_CONTENT = [1, 4];
+const CLEAN_CONTENT = [0, EDITED];
+
+/**
+ * What a Deezer album page (`/album/{id}`, with its tracks) says about an album Deezer doesn't call explicit:
+ * explicit when it or one of its songs is; clean only when it and every song on it are rated not explicit or edited;
+ * otherwise unknown (Deezer hasn't rated it), so the app shows no badge rather than a wrong "C".
+ */
+export function ratingOfDeezerAlbum(page: any): { rating: HubAlbumRating['rating']; explicitTracks?: string[] } {
+  if (!page || page.error) return { rating: 'unknown' };
+  const tracks: any[] = page.tracks?.data ?? [];
+  const bad = tracks.filter((t) => t.explicit_lyrics === true || EXPLICIT_CONTENT.includes(t.explicit_content_lyrics));
+  if (page.explicit_lyrics === true || EXPLICIT_CONTENT.includes(page.explicit_content_lyrics) || bad.length) {
+    return { rating: 'explicit', explicitTracks: bad.map((t) => String(t.title ?? '')).filter(Boolean).slice(0, 500) };
+  }
+  const rated = CLEAN_CONTENT.includes(page.explicit_content_lyrics) && tracks.length > 0 && tracks.every((t) => CLEAN_CONTENT.includes(t.explicit_content_lyrics));
+  return { rating: rated ? 'clean' : 'unknown' };
+}
 
 /**
  * Whether a Deezer album (`/album/{id}`, with its tracks) really is the clean version of an explicit album
@@ -77,7 +98,11 @@ export async function checkAlbum(artist: string, album: string): Promise<HubAlbu
   if (!same.length) return { artist, album, rating: 'unknown' };
   // Deezer often lists both versions: the explicit one is what most libraries have
   const explicit = same.find((a) => a.explicit_lyrics === true);
-  if (!explicit) return { artist, album, rating: same.some((a) => a.explicit_lyrics === false) ? 'clean' : 'unknown' };
+  if (!explicit) {
+    // not marked explicit isn't the same as clean: the album page says whether Deezer rated it at all
+    const page = await deezer(() => getJson(`${DZ}/album/${same[0].id}`)).catch(() => undefined);
+    return { artist, album, ...ratingOfDeezerAlbum(page) };
+  }
   const page = await deezer(() => getDeezerAlbum(explicit.id));
   const explicitTracks = page.tracks.filter((t) => t.explicit).map((t) => t.title).slice(0, 500);
   // the clean version: marked edited first, then the others Deezer doesn't call explicit; each one is checked
@@ -124,8 +149,9 @@ export async function runExplicitCheck() {
     const k = `${norm(primaryArtist(a.artist))}|${cleanTitle(a.title)}`;
     if (!a.artist || !a.title || seen.has(k)) return false;
     seen.add(k);
-    // already tagged by the server, or already checked
-    return !a.explicit && !albumRating(a.artist, a.title);
+    // already tagged explicit by the server, set by hand, or already checked. A "clean" tag is checked anyway:
+    // it's also what a part of an explicit album gets when the songs in that part aren't tagged.
+    return a.explicit !== 'explicit' && !overrideOf(a.artist, a.title) && !albumRating(a.artist, a.title);
   });
   useExplicitCheck.setState({ running: true, done: 0, total: todo.length, explicit: 0, error: undefined });
   let batch: HubAlbumRating[] = [];

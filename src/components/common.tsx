@@ -94,6 +94,7 @@ export function AlbumCard({ album, onOpen, selected, badge, onPick }: { album: A
   const hidden = useHidden();
   const otherVersion = useVersionHidden();
   useRatings((s) => s.ratings);
+  useRatings((s) => s.overrides);
   useArtworkList();
   if (hidden.album(cleanSide(album)) || otherVersion(album)) return null;
   return (
@@ -180,6 +181,7 @@ export function TrackList({ tracks, showAlbum, showCover, meta, sub, onRemove, o
   const current = usePlayer((s) => s.queue[s.index]);
   const hidden = useHidden();
   useRatings((s) => s.ratings);
+  useRatings((s) => s.overrides);
   useArtworkList();
   let lastShown: Track | undefined;
   return (

@@ -2455,7 +2455,37 @@ song through.
 library** looks each album up on Deezer and records on your Hub which albums and songs are explicit. Your
 files aren't changed. It takes a few minutes for a big library, can be stopped, and **Check new albums** later
 only looks up albums it hasn't seen. Albums Deezer doesn't have stay as they are, so flag those by hand if
-needed. When Deezer has a clean version of an explicit album, the album page shows **Get clean version**
+needed. An album only counts as **clean** when Deezer actually rated it and every song on it as not explicit (or
+as an edited version). Deezer leaves many mixtapes and older releases unrated, and those now get no badge at all
+rather than a **C**: no badge means *nobody knows*, not *clean*. In the same way, a song on an explicit album that
+isn't on Deezer's explicit list gets no badge.
+
+> **After updating to 0.64:** the library check used to call an album clean whenever Deezer didn't mark it
+> explicit, which wrongly put a **C** on mixtapes like Yo Gotti's *January 10th : The Mixtape!*. Your Hub forgets
+> those "clean" results when it updates, so press **Check new albums** once to look them up again with the
+> stricter rule.
+
+#### Setting explicit or clean by hand
+
+When a badge is wrong, an admin (anyone with **Edit the library**) can set it:
+
+- **An album:** open it, press **Edit album**, and on the **General** tab pick **Explicit** or **Clean** under
+  **Explicit or clean**. It covers every song on the album, unless a song is set on its own. For a Plex album,
+  **Edit album** shows the same choice.
+- **A song:** right-click it (or its **⋯** menu) and pick **Mark as explicit** or **Mark as clean**; or open
+  **Edit song** and use **Explicit or clean** on the **General** tab.
+- **Automatic** (or **Explicit or clean: automatic** in the song menu) takes it off, so the file's tag and the
+  library check decide again. The **Automatic** chip says what that would be.
+
+It's saved on your Hub as soon as you pick it, nothing is written to the files, and every device uses it: for the
+**E** / **C** badge, the album page's **Explicit** / **Clean** switch, and what kid profiles can play. **Check
+everything again** doesn't undo it. It's kept per version, so setting *Loud* explicit leaves *Loud (Clean)* as it
+is. If you rename an album or song in its tags, set it again under the new name.
+
+Which one wins, from strongest: a **kid-safe mark** (Hide from kids / OK for kids); explicit or clean set by hand
+on the **song**; the song file's **explicit** tag; explicit or clean set by hand on the **album**; the file's
+**clean** tag; "(Clean)" in the album's name; the library check. So an album set to clean never clears a song
+whose file says explicit; set that song by hand if its tag is wrong. When Deezer has a clean version of an explicit album, the album page shows **Get clean version**
 (**Request clean version** for people without Autodownload).
 
 **Getting the clean versions in one go.** **Inbox → Clean versions** lists every explicit album the library

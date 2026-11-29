@@ -18,6 +18,7 @@ import { useUi } from '../store/ui';
 import { AddToPlaylist } from './AddToPlaylist';
 import { ShareButton } from './ShareButton';
 import { useCanEditSong, useSongEditor } from './EditSong';
+import { ExplicitMenuItems } from './ExplicitOverride';
 
 /**
  * One menu for a song, the same everywhere: right-click a song row (or press the ⋯ "Menu" item on phones) and
@@ -182,6 +183,9 @@ function TrackMenu({ x, y, track: t, list, index, onClose }: NonNullable<MenuSta
             <button type="button" className="menu-item" onClick={run(toggleArtist)}>
               {artistOff ? `Play ${primaryArtist(t.artist)} again` : `Don't play ${primaryArtist(t.artist)}`}
             </button>
+          )}
+          {aiAdmin && t.artist && t.album && (
+            <ExplicitMenuItems artist={t.artist} album={t.album} title={t.title} explicit={t.explicit} onDone={onClose} onMsg={setMsg} />
           )}
           {t.artist && aiAdmin && (
             <button type="button" className="menu-item" disabled={!!msg} title="For everyone on your Hub: a ✦ AI badge, and people can hide AI artists from Discover and their picks" onClick={() => void toggleAi()}>
