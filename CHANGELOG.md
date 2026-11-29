@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- **A warning when thinking would starve the DJ's answers.** On a station's **How fast the DJ answers**, a
+  **Longest answer** under 4000 tokens with thinking on now says why it fails: the thinking counts toward the
+  limit, so the model runs out before it answers and SUB/WAVE fails the call ("reply truncated at the output-token
+  cap"). `thinkingStarved` in `src/sources/subwave.ts`.
 - **No more wrong "C" on music Deezer never rated, and admins can set explicit or clean by hand.** Yo Gotti's
   *January 10th : The Mixtape!* and its songs showed **C** (clean) although they're explicit: Deezer answers
   `explicit_lyrics: false` for it, which the library check read as clean, but its `explicit_content_lyrics` is 2,
