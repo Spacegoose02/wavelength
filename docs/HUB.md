@@ -606,6 +606,23 @@ id), `artist_meta.deezer_match` (a Deezer artist id) and `artist_meta.facts` (a 
 so the app can use it wherever it looks artists up by name (`src/lib/artistMatches.ts`). Saving one is audited as
 `artist.edited` with `musicbrainz`, `deezer` and `facts` in the detail.
 
+## Explicit or clean set by hand
+
+Admins can say an album or a song is explicit or clean when the file's tag and the library check get it wrong
+(table `rating_overrides`, migration 47, `hub/src/routes/ratings.ts`): from **Edit album → General**, **Edit song →
+General**, or **Mark as explicit** / **Mark as clean** in a song's menu (`src/components/ExplicitOverride.tsx`). An
+override is one row per album (`title` '') or song, matched by primary artist, title without "(feat. …)" and the
+like, and the album's version ("(Clean)" in its name). It's apart from the library check's `ratings`, so **Check
+everything again** (`DELETE /api/admin/ratings`) keeps it. Every device reads them with the ratings and uses them for
+the E / C badge, the Explicit / Clean switch and kid profiles; the Hub's own kid checks (`songNotForKids` in
+`hub/src/kidSafe.ts`: the relay, Listen together, activity) use them too. Precedence: kid-safe flag, song override,
+file tagged explicit, album override, file tagged clean, "(Clean)" in the album name, library check.
+
+Migration 47 also drops every album the library check had saved as `clean`: it used to save Deezer's
+`explicit_lyrics: false`, which for unrated albums (most mixtapes) means "unknown". The app now only saves clean when
+Deezer rated the album and all its songs not explicit or edited (`ratingOfDeezerAlbum` in
+`src/lib/explicitCheck.ts`).
+
 ## AI-generated artists
 
 Admins can mark an artist as AI-generated (`hub/src/aiArtists.ts`, table `ai_artists`, migration 45): from **Edit
@@ -1433,7 +1450,8 @@ with a 4xx status.
 | `GET /api/notifications?after=<id>` | signed in | yours after `after`, oldest first (20 at most): `{ notifications: [{ id, kind, title, body, createdAt }], last }`; `kind` is request.new (admins), request.ready, request.rejected, request.have, request.failed, share or radar (a new release from an artist you follow). Without `after`: none, only `last` to start from. Kept 30 days |
 | `GET /api/flags` | signed in | `{ flags: [{ id, kind, artist, title, version, verdict, setBy, createdAt }] }`: kid-safe flags. `version` is which version of the song or album it's for: `''` (the song or album, whatever its tags), `clean` ("(Clean)" in the album's or song's name) or `any` (artists, "every version"); `explicit`, from 0.17.2, counts as `''`; see `hub/src/kidSafe.ts` |
 | `POST /api/admin/flags`, `DELETE /api/admin/flags/:id` | `library.edit` | set `{ kind: track/album/artist, artist, title?, version?, verdict: block/allow }` (the same item and version again replaces its verdict; without `version`, a title with "(Clean)" is the clean version and anything else `''`) / remove |
-| `GET /api/ratings` | signed in | `{ ratings: [{ kind: album/track, artist, album, title, rating: explicit/clean/unknown, cleanLink, checkedAt }] }`: the library check's results |
+| `GET /api/ratings` | signed in | `{ ratings: [{ kind: album/track, artist, album, title, rating: explicit/clean/unknown, cleanLink, checkedAt }], overrides: [{ kind, artist, album, title, rating: explicit/clean, setBy, setAt }] }`: the library check's results, and explicit or clean set by hand |
+| `PUT /api/admin/rating-overrides` | `library.edit` | set `{ kind: album/track, artist, album, title?, rating: explicit/clean/'' }` by hand (`''` = back to automatic). `album` is the album's own title, so "Loud (Clean)" has its own. Audited as `rating.explicit`, `rating.clean` or `rating.automatic` |
 | `POST /api/admin/ratings`, `DELETE /api/admin/ratings` | `library.edit` | save `{ albums: [{ artist, album, rating, cleanLink?, explicitTracks? }] }` (up to 200; an album sent again replaces its songs) / forget them all |
 | `GET /api/artwork` | signed in | `{ artwork: [{ id, kind: album/artist, artist, album, url, source, setBy, updatedAt }] }`: the Hub's cover art (`album` is `''` for an artist, `url` is a path on the Hub) |
 | `GET /api/art/:file` | anyone | one picture (see "Cover art" for why it needs no token) |

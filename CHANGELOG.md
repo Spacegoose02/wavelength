@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+- **No more wrong "C" on music Deezer never rated, and admins can set explicit or clean by hand.** Yo Gotti's
+  *January 10th : The Mixtape!* and its songs showed **C** (clean) although they're explicit: Deezer answers
+  `explicit_lyrics: false` for it, which the library check read as clean, but its `explicit_content_lyrics` is 2,
+  "unknown". The library check now only saves an album as clean when Deezer rated it and every song on it not
+  explicit or edited (`ratingOfDeezerAlbum` in `src/lib/explicitCheck.ts`), otherwise unknown (no badge). A song on
+  an explicit album that isn't on its explicit list no longer gets a **C** either, mix clips Deezer doesn't mark
+  explicit get no badge, an album's clean tag no longer hides the library check's explicit, and albums tagged clean
+  are checked too. The Hub forgets the old "clean" results (migration 47), so press **Check new albums** once.
+  New: **Explicit or clean** in **Edit album** and **Edit song** (General tab), and **Mark as explicit** / **Mark as
+  clean** in a song's menu, for admins. It's kept on the Hub (`rating_overrides`, `PUT /api/admin/rating-overrides`,
+  `src/components/ExplicitOverride.tsx`), wins over the file's tag and the library check on every device, and the
+  Hub's own kid checks use it (`songNotForKids`). See
+  [Setting explicit or clean by hand](docs/USER-GUIDE.md#setting-explicit-or-clean-by-hand). **Hub update needed.**
+
 ## 0.63.0
 - **Speed up a SUB/WAVE DJ on Ollama from Wavelength.** A station's **AI & voice** tab has a new **How fast the DJ
   answers** panel for SUB/WAVE's own speed settings: the DJ's thinking (`llm.reasoning`; off sends Ollama

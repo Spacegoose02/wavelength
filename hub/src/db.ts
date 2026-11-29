@@ -806,6 +806,27 @@ const MIGRATIONS: (string | ((db: Db) => void))[] = [
   ALTER TABLE artist_meta ADD COLUMN deezer_match TEXT;
   ALTER TABLE artist_meta ADD COLUMN facts TEXT;
   `,
+  // 47 — explicit / clean set by hand on an album or a song (Edit album, Edit song, the song menu), which wins over
+  // the file's tag and the library check (routes/ratings.ts). Kept apart from `ratings`, so "Check everything again"
+  // never forgets them. Matched by name and version, like kid-safe flags: `album` is the album's own title, so the
+  // explicit album and its "(Clean)" copy each have their own. `title` is '' for an album.
+  // Also: the library check used to save an album as 'clean' when Deezer merely didn't say it was explicit, which
+  // for most mixtapes means Deezer doesn't know (explicit_content_lyrics 2). Those rows are dropped, so "Check new
+  // albums" looks them up again with the stricter rule (src/lib/explicitCheck.ts).
+  `
+  CREATE TABLE rating_overrides (
+    id          INTEGER PRIMARY KEY,
+    kind        TEXT NOT NULL CHECK (kind IN ('album', 'track')),
+    artist      TEXT NOT NULL,
+    album       TEXT NOT NULL,
+    title       TEXT NOT NULL DEFAULT '',
+    rating      TEXT NOT NULL CHECK (rating IN ('explicit', 'clean')),
+    set_by      INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    set_at      INTEGER NOT NULL
+  );
+  CREATE UNIQUE INDEX rating_overrides_key ON rating_overrides(kind, artist COLLATE NOCASE, album COLLATE NOCASE, title COLLATE NOCASE);
+  DELETE FROM ratings WHERE kind = 'album' AND rating = 'clean';
+  `,
 ];
 
 /** The schema version this Hub writes; a backup from a newer Hub can't be restored into it. */

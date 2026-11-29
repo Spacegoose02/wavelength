@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest';
-import { isCleanEdition } from '../lib/explicitCheck';
-import { albumNotForKids, albumVersion, explicitOfAlbum, explicitOfTrack, flagOn, trackNotForKids, trackVersion, useFlags, useRatings } from '../lib/kids';
+import { isCleanEdition, ratingOfDeezerAlbum } from '../lib/explicitCheck';
+import { albumNotForKids, albumVersion, explicitOfAlbum, overrideOf, explicitOfTrack, flagOn, trackNotForKids, trackVersion, useFlags, useRatings } from '../lib/kids';
 import { versionOf } from '../lib/versions';
 import { mergeAlbums } from '../sources/registry';
 import type { Album, Track } from '../sources/types';
@@ -14,7 +14,8 @@ describe('clean versions next to a checked explicit album', () => {
   test('the explicit album and its explicit songs stay explicit', () => {
     expect(explicitOfAlbum({ artist: 'Rihanna', title: 'Loud' })).toBe('explicit');
     expect(explicitOfTrack({ artist: 'Rihanna', album: 'Loud', title: 'S&M' })).toBe('explicit');
-    expect(explicitOfTrack({ artist: 'Rihanna', album: 'Loud', title: 'Only Girl' })).toBe('clean');
+    // not on the explicit list isn't clean: Deezer leaves songs it never rated off it too
+    expect(explicitOfTrack({ artist: 'Rihanna', album: 'Loud', title: 'Only Girl' })).toBeUndefined();
   });
 
   test('"(Clean)" in the album title wins over the explicit album’s rating', () => {
@@ -126,5 +127,70 @@ describe('albums Navidrome lists in parts', () => {
   test('across servers too', () => {
     const a = (sourceId: string, explicit?: 'explicit' | 'clean') => ({ id: sourceId, sourceId, artist: 'Rihanna', title: 'Loud', explicit }) as Album;
     expect(mergeAlbums([[a('nd', 'explicit')], [a('plex')], [a('nd2', 'clean')]]).map((x) => x.refs!.length)).toEqual([3]);
+  });
+});
+
+describe('Yo Gotti, "January 10th : The Mixtape!": Deezer never rated it, so it is not clean', () => {
+  // what Deezer answers for it: explicit_lyrics false, but explicit_content_lyrics 2 ("unknown") everywhere
+  const song = (title: string, content: number, explicit = false) => ({ title, explicit_lyrics: explicit, explicit_content_lyrics: content });
+  const page = (content: number, ...songs: ReturnType<typeof song>[]) => ({ explicit_lyrics: false, explicit_content_lyrics: content, tracks: { data: songs } });
+
+  test('the library check calls an unrated album unknown, not clean', () => {
+    expect(ratingOfDeezerAlbum(page(2, song('I Got Dat Sack', 2), song('Real Shit', 2))).rating).toBe('unknown');
+    expect(ratingOfDeezerAlbum(page(6, song('A', 6))).rating).toBe('unknown');
+    expect(ratingOfDeezerAlbum(page(0, song('A', 0), song('B', 2))).rating, 'one unrated song is enough').toBe('unknown');
+    expect(ratingOfDeezerAlbum(undefined).rating).toBe('unknown');
+  });
+  test('clean only when Deezer rated the album and every song not explicit or edited', () => {
+    expect(ratingOfDeezerAlbum(page(0, song('A', 0), song('B', 3))).rating).toBe('clean');
+    expect(ratingOfDeezerAlbum(page(3, song('A', 3))).rating).toBe('clean');
+  });
+  test('an explicit song makes it explicit, with that song listed', () => {
+    expect(ratingOfDeezerAlbum(page(2, song('A', 2), song('B', 1)))).toEqual({ rating: 'explicit', explicitTracks: ['B'] });
+    expect(ratingOfDeezerAlbum(page(2, song('A', 2, true)))).toEqual({ rating: 'explicit', explicitTracks: ['A'] });
+  });
+});
+
+describe('explicit or clean set by hand', () => {
+  const over = (kind: 'album' | 'track', album: string, rating: 'explicit' | 'clean', title = '') =>
+    ({ kind, artist: 'Yo Gotti', album, title, rating, setBy: 'Admin', setAt: 0 }) as const;
+  const MT = 'January 10th : The Mixtape!';
+  const song = (title: string, explicit?: 'explicit' | 'clean') => ({ kind: 'track', id: title, sourceId: 'nd', artist: 'Yo Gotti', album: MT, title, explicit }) as Track;
+  beforeEach(() => {
+    useFlags.setState({ flags: [] });
+    useRatings.setState({ ratings: [{ kind: 'album', artist: 'Yo Gotti', album: MT, title: '', rating: 'clean', cleanLink: null, checkedAt: 0 }], overrides: [] });
+  });
+
+  test('an album set to explicit badges it and every song on it, and hides them from kids', () => {
+    expect(explicitOfAlbum({ artist: 'Yo Gotti', title: MT })).toBe('clean');
+    useRatings.setState({ overrides: [over('album', MT, 'explicit')] });
+    expect(explicitOfAlbum({ artist: 'Yo Gotti', title: MT })).toBe('explicit');
+    expect(explicitOfAlbum({ artist: 'Yo Gotti', title: MT }, false), 'what Automatic would say').toBe('clean');
+    expect(explicitOfTrack(song('I Got Dat Sack', 'clean')), "beats the file's clean tag").toBe('explicit');
+    expect(explicitOfTrack({ ...song('Fire Dat Bitch (Feat. Zed Zilla)'), artist: 'Yo Gotti feat. Zed Zilla' })).toBe('explicit');
+    expect(trackNotForKids(song('I Got Dat Sack', 'clean'))).toBe(true);
+    expect(albumNotForKids({ artist: 'Yo Gotti', title: MT } as Album)).toBe(true);
+    expect(versionOf({ artist: 'Yo Gotti', title: MT } as Album)).toBe('explicit');
+  });
+
+  test("a song's own setting wins over its album's; the \"(Clean)\" copy has its own", () => {
+    useRatings.setState({ overrides: [over('album', MT, 'explicit'), over('track', MT, 'clean', 'Legacy')] });
+    expect(explicitOfTrack(song('Legacy'))).toBe('clean');
+    expect(overrideOf('Yo Gotti', MT, 'Legacy')).toBe('clean');
+    expect(explicitOfAlbum({ artist: 'Yo Gotti', title: `${MT} (Clean)` })).toBe('clean');
+    expect(explicitOfTrack({ ...song('I Got Dat Sack'), album: `${MT} (Clean)` })).toBe('clean');
+  });
+
+  test("an album set to clean doesn't clear a song tagged explicit", () => {
+    useRatings.setState({ overrides: [over('album', MT, 'clean')] });
+    expect(explicitOfTrack(song('Real Shit', 'explicit'))).toBe('explicit');
+    expect(explicitOfTrack(song('Legacy'))).toBe('clean');
+    useRatings.setState({ overrides: [over('album', MT, 'clean'), over('track', MT, 'clean', 'Real Shit')] });
+    expect(explicitOfTrack(song('Real Shit', 'explicit'))).toBe('clean');
+  });
+
+  test("an album's clean tag doesn't hide the library check's explicit", () => {
+    useRatings.setState({ ratings: [{ kind: 'album', artist: 'Yo Gotti', album: MT, title: '', rating: 'explicit', cleanLink: null, checkedAt: 0 }], overrides: [] });
+    expect(explicitOfAlbum({ artist: 'Yo Gotti', title: MT, explicit: 'clean' })).toBe('explicit');
   });
 });

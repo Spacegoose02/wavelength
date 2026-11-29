@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { ArtworkPicker } from '../components/ArtworkButton';
 import { Spinner } from '../components/common';
+import { ExplicitPicker } from '../components/ExplicitOverride';
 import { ChipInput, EditDialog } from '../components/EditDialog';
 import { forgetTagValues, HubTagLists, TagLists, useTagValues } from '../components/TagLists';
 import { type Facets, useItemTags, useItemTagStore } from '../lib/itemTags';
@@ -23,7 +24,8 @@ import { LibraryServer, libraryServer } from '../lib/serverName';
  * changed. Styles, moods and collections have no file tag Navidrome reads (an .m4a can't even hold a mood), so they
  * are kept on the Hub (PUT /api/admin/item-tags, hub/src/itemTags.ts) and follow the album when it's renamed; a mood
  * the files already have is the starting value until the Hub has one.
- * Song-by-song changes are on the Edit tags page (views/TagEditor.tsx), a button away.
+ * Song-by-song changes are on the Edit tags page (views/TagEditor.tsx), a button away. **General** also has Explicit or
+ * clean (components/ExplicitOverride.tsx), which is kept on the Hub and saved as soon as it's picked.
  */
 
 type Tab = 'general' | 'tags' | 'poster' | 'info';
@@ -217,6 +219,7 @@ export function AlbumEditor({ album, cover, onClose }: { album: Album; cover?: s
             like “(Leaks)”, “Mixtape” or “Hosted by…” goes with the leaks and mixtapes, and “(Original Motion Picture
             Soundtrack)” with the soundtracks.
           </p>
+          <ExplicitPicker kind="album" artist={album.artist} album={album.title} explicit={ref.explicit} />
         </div>
       ) : tab === 'tags' ? (
         <div className="edit-fields">
@@ -321,6 +324,7 @@ function AlbumHubTags({ album, onClose }: { album: Album; onClose: () => void })
               <ChipInput values={hub[f]} onChange={(v) => setHub((h) => (h ? { ...h, [f]: v } : h))} list={`tag-${f}s`} placeholder={placeholder} split={splitGenres} label={f} />
             </div>
           ))}
+          <ExplicitPicker kind="album" artist={album.artist} album={album.title} explicit={album.explicit} />
           <p className="span2 muted small">This copy of the album is Plex’s, so its title, artist, genres and cover are in Plex and can’t be changed here. Styles, moods and collections are kept on your Hub and apply to every copy.</p>
         </div>
       )}

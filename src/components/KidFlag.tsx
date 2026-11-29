@@ -72,6 +72,7 @@ export function KidFlagButton({ kind, artist, title = '', version = '', explicit
 export function CleanVersionButton({ artist, album }: { artist: string; album: string }) {
   const can = useHub((s) => !!s.token && (s.permissions.includes('downloads.run') || s.permissions.includes('requests.create')));
   useRatings((s) => s.ratings);
+  useRatings((s) => s.overrides);
   const state = useCleanVersions();
   const link = albumRating(artist, album)?.cleanLink;
   if (!can || !link) return null;

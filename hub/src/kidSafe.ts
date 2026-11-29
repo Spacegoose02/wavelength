@@ -60,12 +60,39 @@ export function flagVerdict(db: Db, s: { artist?: string; album?: string; title?
   return hit?.verdict === 'block' ? 'block' : hit?.verdict === 'allow' ? 'allow' : undefined;
 }
 
-/** Kids: is this song explicit (its own tag, the library check) or flagged as not for kids? */
+interface OverrideRow { kind: string; artist: string; album: string; title: string; rating: string }
+
+/**
+ * Explicit or clean set by hand (routes/ratings.ts, the app's src/lib/kids.ts `overrideOf`): the song's own, else
+ * its album's. Matched by primary artist, title without "(feat. …)" and the like, and version, so the explicit
+ * album's override doesn't cover its "(Clean)" copy. `album` is undefined when there's none.
+ */
+export function ratingOverride(db: Db, s: { artist?: string; album?: string; title?: string }): { track?: string; album?: string } {
+  const artist = norm(primaryArtist(s.artist)), album = cleanTitle(s.album);
+  if (!artist || !album) return {};
+  const version = albumVersion({ title: s.album });
+  const rows = (db.prepare('SELECT kind, artist, album, title, rating FROM rating_overrides').all() as unknown as OverrideRow[])
+    .filter((r) => norm(primaryArtist(r.artist)) === artist && cleanTitle(r.album) === album && albumVersion({ title: r.album }) === version);
+  const title = cleanTitle(s.title);
+  return {
+    track: title ? rows.find((r) => r.kind === 'track' && cleanTitle(r.title) === title)?.rating : undefined,
+    album: rows.find((r) => r.kind === 'album')?.rating,
+  };
+}
+
+/**
+ * Kids: is this song explicit or flagged as not for kids? In order: a kid-safe flag; explicit or clean set by hand on
+ * the song; the file's explicit tag; explicit or clean set by hand on its album; then the file's clean tag and the
+ * library check.
+ */
 export function songNotForKids(db: Db, song: { title?: string; album?: string; artist?: string; explicitStatus?: string }): boolean {
   const verdict = flagVerdict(db, song);
   if (verdict) return verdict === 'block';
+  const set = ratingOverride(db, song);
+  if (set.track) return set.track === 'explicit';
   const tag = tagOf(song.explicitStatus);
   if (tag === 'explicit') return true;
+  if (set.album) return set.album === 'explicit';
   // the file says clean, or it's on the clean version: the explicit album's library check isn't about it
   if (tag === 'clean' || CLEAN_MARK.test(song.album ?? '')) return false;
   // matched as the app matches them (src/lib/kids.ts): primary artist and titles without "(feat. …)" and the

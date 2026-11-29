@@ -96,7 +96,8 @@ async function clipOf(s: HubMixSong): Promise<MixRow | undefined> {
   const track: Track = {
     id: `preview:${dz.preview}`, sourceId: 'preview', kind: 'track', title: s.title, artist: s.artist,
     album: `${s.album ?? s.title} (preview)`, coverUrl: s.coverUrl, streamUrl: dz.preview, duration: 30,
-    ...(dz.explicit !== undefined && { explicit: dz.explicit ? 'explicit' as const : 'clean' as const }),
+    // Deezer's explicit: false also means it doesn't know, so only explicit gets a badge
+    ...(dz.explicit && { explicit: 'explicit' as const }),
   };
   return { song: s, track, owned: false, link: dz.link };
 }

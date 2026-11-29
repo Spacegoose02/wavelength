@@ -90,6 +90,7 @@ export function useVersionHidden(): (a: Album) => boolean {
   const pref = useVersionPref();
   const albums = useCatalog((s) => s.albums);
   const ratings = useRatings((s) => s.ratings);
+  useRatings((s) => s.overrides);
   if (pref === 'both') return NONE;
   return (a) => {
     const own = copies(a).map(versionOf);
