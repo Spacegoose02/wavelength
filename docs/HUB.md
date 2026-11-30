@@ -967,11 +967,11 @@ Users → Families); everyone else's calls to them get `403`, and the app never 
 
   The Hub admin is above every family: they see everyone, every family's kids and keys, and every Hub setting.
 - **Shared keys** (Settings → Users → Families → Shared keys). Keys the Hub keeps so nobody types them into a
-  device: the AI DJ's Anthropic, OpenAI voice and ollama.com search keys, the tour dates key, Last.fm's API key and
+  device: the AI DJ's Anthropic, OpenAI voice and ollama.com search keys, the tour dates key, the AudD token for "What's this song?", Last.fm's API key and
   shared secret, fanart.tv's key, the Discord application ID and the Spotify sign-in app's Client ID and secret
   ([Spotify sign-in](#spotify-sign-in)). Each can have a value for the whole Hub and one per
   family; a family's own **wins** for the people in it, the whole Hub's comes next, and `WAVELENGTH_LASTFM_*` /
-  `WAVELENGTH_FANART_KEY` are only used when neither is saved. The AI DJ's and tour dates' whole-Hub keys stay on
+  `WAVELENGTH_FANART_KEY` are only used when neither is saved. The AI DJ's, tour dates' and AudD's whole-Hub keys stay on
   their own pages (Settings → AI DJ, Settings → Features). Last.fm's key and secret are always taken as a pair from
   the same place, since a Last.fm login only works with the API account it was made with (after changing a family's,
   its people connect Last.fm again). Secret keys never leave the Hub and are sealed like server logins (bound to
@@ -1049,11 +1049,11 @@ you're signed in as, is refused. It can't be undone, so make a backup first if i
 
 **Settings → Features** (admins) turns each newer feature on or off for the whole household, and separately for
 kid profiles: Home and Made for you mixes, Blend, smart offline, sound-alike analysis, AutoMix, casting, the
-talking AI DJ, AI DJ web search, DJ mode, artist bios and credits, tour dates, Sing mode, music videos, share links for anyone, Discord
+talking AI DJ, AI DJ web search, DJ mode, artist bios and credits, tour dates, "What's this song?", Sing mode, music videos, share links for anyone, Discord
 status, the critter mouth tuner and bit-perfect output. The switches are kept in `hub_settings` (`features`,
 see `hub/src/features.ts`); each device gets what's on for its person with `GET /api/me` and hides the rest, and
 Hub routes that serve a feature refuse with `403 { feature }` while it's off. Features that cost money or need
-an outside service (talking DJ, DJ web search, DJ mode, tour dates, sound-alike analysis, share links, bit-perfect output) start off.
+an outside service (talking DJ, DJ web search, DJ mode, tour dates, "What's this song?", sound-alike analysis, share links, bit-perfect output) start off.
 
 ## Made for you mixes
 
@@ -1352,6 +1352,9 @@ with a 4xx status.
 | `GET /api/videos?artist=&title=[&duration=]` | signed in, `musicVideos` on | `{ video: { id, title, channel, duration? } \| null }`: the official video's YouTube id, found with yt-dlp, kept a month |
 | `GET /api/videos/episode?show=&title=[&duration=]` | signed in, `musicVideos` on | Same shape: a podcast episode's video, when the show posted it. The title has to match, the length has to be within about a third, and clips, trailers and reactions don't count (`pickEpisodeVideo`) |
 | `GET /api/tours/status` | signed in | `{ available }`: the feature is on for you and a key is saved |
+| `GET /api/song-id` | signed in | `{ available }`: "What's this song?" is on for you and the service's key is saved |
+| `POST /api/song-id` | signed in, `songId` on | a clip as raw audio (`content-type: audio/…`, 3 MB at most) → `{ match: { title, artist, album?, released?, label?, isrc?, cover?, deezerLink?, spotifyId?, songLink?, explicit?, offset? } \| null, hidden? }`. `hidden`: a kid asked and the song isn't for kids. `409` until a key is saved, `429` at the monthly limit, `502` when the service refuses the key |
+| `GET`/`PUT /api/admin/song-id` | `users.manage` | `{ provider: 'audd'\|'acrcloud', host?, monthlyLimit?, key?, secret? }` (`''` removes a key) → `{ provider, host, monthlyLimit, keySet, hint, secretSet, unreadable, used }`; keys never leave the Hub. See [USER-GUIDE.md](USER-GUIDE.md#whats-this-song) |
 | `GET`/`PUT /api/admin/tours` | `users.manage` | `{ provider: 'ticketmaster'\|'bandsintown', key? }` (`''` removes it) → `{ provider, keySet, hint }`; the key is sealed and never sent back |
 | `GET /api/sonic/similar?id=\|artist=&title=[&limit=]` | signed in, `sonic` on | `{ song, songs: [{ id, title, artist, album, duration, bpm, key, energy, mood, match }] }`: closest first, at most 3 per artist; `404` until that song is analysed |
 | `GET /api/sonic/journey?from=&to=[&steps=]` | signed in, `sonic` on | `{ songs }` from one song to another (ids, or `fromArtist`/`fromTitle`, `toArtist`/`toTitle`) |

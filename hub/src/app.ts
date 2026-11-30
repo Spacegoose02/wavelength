@@ -6,6 +6,8 @@ import { tourRoutes, videoRoutes } from './routes/tours.ts';
 import { Videos } from './videos.ts';
 import { publicLinkRoutes } from './routes/publicLinks.ts';
 import { Tours } from './tours.ts';
+import { SongId, type Converter as SongIdConverter } from './recognize.ts';
+import { songIdRoutes } from './routes/songId.ts';
 import { deezerLookups, Mixes, type MixLookups, type MixSong } from './mixes.ts';
 import { mixRoutes } from './routes/mixes.ts';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -138,6 +140,8 @@ export interface Ctx {
   sonic: SonicWorker;
   /** Tour dates (tours.ts). */
   tours: Tours;
+  /** "What's this song?" (recognize.ts). */
+  songId: SongId;
   /** Music videos (videos.ts). */
   videos: Videos;
   /** Sign in with OpenID Connect, e.g. tinyauth (oidc.ts). */
@@ -146,7 +150,7 @@ export interface Ctx {
   spotify: SpotifyConnect;
 }
 
-export function buildApp(db: Db, config: Config, opts: { logger?: boolean; watchLibrary?: boolean; restart?: () => void; djProvider?: ProviderFactory; mixLookups?: MixLookups; tourFetch?: (url: string) => Promise<unknown>; videoSearch?: (q: string, n: number) => Promise<YtResult[]>; ttsFetch?: Fetch; stationChart?: (kid: boolean) => Promise<MixSong[]>; ollamaFetch?: Fetch; plexFetch?: Fetch; oidcFetch?: Fetch; spotifyFetch?: SpotifyFetch } = {}): FastifyInstance {
+export function buildApp(db: Db, config: Config, opts: { logger?: boolean; watchLibrary?: boolean; restart?: () => void; djProvider?: ProviderFactory; mixLookups?: MixLookups; tourFetch?: (url: string) => Promise<unknown>; videoSearch?: (q: string, n: number) => Promise<YtResult[]>; ttsFetch?: Fetch; stationChart?: (kid: boolean) => Promise<MixSong[]>; ollamaFetch?: Fetch; plexFetch?: Fetch; oidcFetch?: Fetch; spotifyFetch?: SpotifyFetch; songIdFetch?: Fetch; songIdConvert?: SongIdConverter } = {}): FastifyInstance {
   const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 2 * 1024 * 1024 });
   const ctx: Ctx = {
     db,
@@ -165,6 +169,7 @@ export function buildApp(db: Db, config: Config, opts: { logger?: boolean; watch
     chartHistory: new ChartHistory(db),
     sonic: new SonicWorker(db, config.secretKey, config.musicDir, config.navidromeMusicDir),
     tours: new Tours(db, config.secretKey, opts.tourFetch),
+    songId: new SongId(db, config.secretKey, opts.songIdFetch, opts.songIdConvert),
     videos: undefined as unknown as Videos,
     plexImport: new PlexImport(db, config.secretKey, opts.plexFetch),
     oidc: new Oidc(opts.oidcFetch),
@@ -230,7 +235,7 @@ export function buildApp(db: Db, config: Config, opts: { logger?: boolean; watch
 
   // database backups, for restore (routes/server.ts); the route sets how big
   app.addContentTypeParser(['application/octet-stream', 'application/vnd.sqlite3', 'application/x-sqlite3'], { parseAs: 'buffer' }, (_req, body, done) => done(null, body));
-  // spoken requests to the DJ (routes/dj.ts /api/dj/listen)
+  // spoken requests to the DJ (routes/dj.ts /api/dj/listen) and clips to name (routes/songId.ts)
   app.addContentTypeParser(/^audio\//, { parseAs: 'buffer', bodyLimit: 3_000_000 }, (_req, body, done) => done(null, body));
 
   // HTML forms post url-encoded bodies
@@ -328,6 +333,7 @@ export function buildApp(db: Db, config: Config, opts: { logger?: boolean; watch
   sonicRoutes(app, ctx);
   catalogRoutes(app, ctx);
   tourRoutes(app, ctx);
+  songIdRoutes(app, ctx);
   videoRoutes(app, ctx);
   publicLinkRoutes(app, ctx);
   webRoutes(app, config.webDir);

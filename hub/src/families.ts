@@ -204,6 +204,7 @@ export const SHARED_KEYS = {
   openai: { label: 'AI DJ voice: OpenAI API key', secret: true, hubWide: 'dj' },
   ollama: { label: 'AI DJ web search: ollama.com API key', secret: true, hubWide: 'dj' },
   tours: { label: 'Tour dates: Ticketmaster key or Bandsintown app ID', secret: true, hubWide: 'tours' },
+  audd: { label: 'What’s this song?: AudD API token', secret: true, hubWide: 'songId' },
   lastfmKey: { label: 'Last.fm API key', secret: true, hubWide: 'here' },
   lastfmSecret: { label: 'Last.fm shared secret', secret: true, hubWide: 'here' },
   fanart: { label: 'fanart.tv API key', secret: true, hubWide: 'here' },

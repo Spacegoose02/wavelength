@@ -34,6 +34,9 @@ export const IconX = make('M18 6 6 18M6 6l12 12');
 export const IconHistory = make('M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 3');
 export const IconPodcast = make('M12 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM11 17h2l.5 5h-3zM7.5 15.5a6 6 0 1 1 9 0M4.6 18.4a10 10 0 1 1 14.8 0');
 export const IconPlaylist = make('M3 6h12M3 12h12M3 18h7M17 18a2 2 0 1 0 4 0V8l-4 1');
+export const IconMic = make('M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 10v1a7 7 0 0 1-14 0v-1M12 18v4');
+/** "What's this song?": sound waves inside a circle */
+export const IconSongId = make('M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM8 10v4M12 7v10M16 9v6');
 export const IconWave = make('M2 12h2l2-6 3 12 3-15 3 15 3-9 2 3h2');
 export const IconCompass = make('M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM16.2 7.8l-2.1 6.3-6.3 2.1 2.1-6.3z');
 /** Browse: four tiles. */

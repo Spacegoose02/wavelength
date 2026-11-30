@@ -85,7 +85,7 @@ function recognise(R: new () => Recognition): Listening {
 }
 
 /** The best recording format this device has (Apple's WebView only records MP4). */
-function mimeType(): string | undefined {
+export function mimeType(): string | undefined {
   for (const t of ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4', 'audio/webm']) if (MediaRecorder.isTypeSupported?.(t)) return t;
   return undefined;
 }

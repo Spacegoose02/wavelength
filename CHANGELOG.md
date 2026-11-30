@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+- **What's this song?** Name a song from 10 seconds of sound, like Shazam: through the microphone (on the
+  **Search** page), or from the radio station that's playing (in **Now Playing**, up front when the station sends
+  no titles). The answer shows with **Play** / **Play next** when it's in your library, else **Get this song**
+  (request, deemix or yt-dlp, as in Discover), and the last 30 songs named stay on the device. The Hub asks
+  **AudD** or **ACRCloud** with a key an admin saves under **Settings → Features → What's this song?** (off until
+  then), converts the clip to MP3 with ffmpeg, counts lookups against a monthly household limit (200 to start), and
+  kids only see songs that are OK for kids. AcoustID was considered, but it can't name a clip from the middle of a
+  song. `hub/src/recognize.ts`, `hub/src/routes/songId.ts`, `src/lib/songId.ts`, `src/components/SongId.tsx`;
+  see [What's this song?](docs/USER-GUIDE.md#whats-this-song). **Hub update needed.**
+
 ## 0.64.0
 - **A warning when thinking would starve the DJ's answers.** On a station's **How fast the DJ answers**, a
   **Longest answer** under 4000 tokens with thinking on now says why it fails: the thinking counts toward the
