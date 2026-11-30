@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.64.0
 - **A warning when thinking would starve the DJ's answers.** On a station's **How fast the DJ answers**, a
   **Longest answer** under 4000 tokens with thinking on now says why it fails: the thinking counts toward the
   limit, so the model runs out before it answers and SUB/WAVE fails the call ("reply truncated at the output-token
