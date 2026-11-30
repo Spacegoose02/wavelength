@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { SonicWorker } from './sonic/worker.ts';
 import { answer } from './subsonicCatalog.ts';
 import { compressReplies } from './compress.ts';
@@ -60,6 +61,8 @@ import { radioRoutes } from './routes/radio.ts';
 import { discoverRoutes } from './routes/discover.ts';
 import { searchRoutes } from './routes/search.ts';
 import { lyricsRoutes } from './routes/lyrics.ts';
+import { FileLyrics } from './fileLyrics.ts';
+import { AutoBackups } from './autoBackup.ts';
 import { LyricsCache } from './lyricsCache.ts';
 import { ChartCache } from './discover.ts';
 import { ChartHistory } from './chartHistory.ts';
@@ -117,6 +120,10 @@ export interface Ctx {
   catalog: Catalog;
   /** Lyrics the house's apps found, shared and searchable (lyricsCache.ts). */
   lyrics: LyricsCache;
+  /** Lyrics in the music files and .lrc files next to them, for the Hub's own Subsonic answers (fileLyrics.ts). */
+  fileLyrics: FileLyrics;
+  /** Nightly copies of the database (autoBackup.ts). */
+  backups: AutoBackups;
   /** ListenBrainz and MusicBrainz: discovery's second source when Deezer fails (listenbrainz.ts). */
   listenBrainz: ListenBrainz;
   /** Related artists and top songs (mixes.ts), for Made for you and Discover's For you: Deezer, then ListenBrainz. */
@@ -190,6 +197,10 @@ export function buildApp(db: Db, config: Config, opts: { logger?: boolean; watch
   ctx.videos = new Videos(opts.videoSearch ?? ((q, n) => ctx.ytdlp.search(q, n)));
   ctx.library = new Library(db, config.secretKey, ctx.ytdlp);
   ctx.lyrics = new LyricsCache(db);
+  ctx.fileLyrics = new FileLyrics(db, config.musicDir);
+  ctx.backups = new AutoBackups(db, config.backupDir || join(config.dataDir, 'backups'), !!config.backupDirFromEnv);
+  if (opts.watchLibrary ?? true) ctx.backups.start();
+  app.addHook('onClose', async () => ctx.backups.stop());
   // with Navidrome off the index lists the catalog, again after each of its scans
   ctx.libraryIndex = new LibraryIndex(db, config.secretKey, () => (ctx.catalog.standalone() ? ctx.catalog.lastScan() : ctx.library.status().lastScanAt));
   // New for you in DJ mode fills up with library songs you haven't played (dj/station.ts)
@@ -232,6 +243,8 @@ export function buildApp(db: Db, config: Config, opts: { logger?: boolean; watch
   app.decorate('hubScrobbler', ctx.scrobbler);
   app.decorate('hubSonic', ctx.sonic);
   app.decorate('hubCatalog', ctx.catalog);
+  app.decorate('hubFileLyrics', ctx.fileLyrics);
+  app.decorate('hubBackups', ctx.backups);
   app.decorate('hubStation', ctx.station);
 
   // database backups, for restore (routes/server.ts); the route sets how big

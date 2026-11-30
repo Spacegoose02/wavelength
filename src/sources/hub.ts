@@ -636,6 +636,18 @@ export interface HubPlaylistCover {
 export type HubArtworkInput = { kind: HubArtwork['kind']; artist: string; album?: string; source?: string } & ({ url: string } | { image: string });
 
 /** The admin server page (GET /api/admin/server). */
+/** Nightly copies of the Hub's database (hub/src/autoBackup.ts). */
+export interface HubBackups {
+  on: boolean;
+  keep: number;
+  dir: string;
+  dirFromEnv: boolean;
+  files: { name: string; bytes: number; at: number }[];
+  lastAt: number | null;
+  lastError: string | null;
+  running: boolean;
+}
+
 export interface HubServerStatus {
   version: string;
   node: string;
@@ -1255,6 +1267,15 @@ export class HubClient {
     if (!res.ok) throw new HubError(res.status, ((await res.json().catch(() => ({}))) as { error?: string }).error || `${res.status} error`);
     const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'wavelength-hub.db';
     return { name, blob: await res.blob() };
+  }
+  backups = () => this.call<HubBackups>('GET', '/api/admin/backups');
+  setBackups = (b: { on?: boolean; keep?: number }) => this.call<HubBackups>('PUT', '/api/admin/backups', b);
+  backupNow = () => this.call<HubBackups>('POST', '/api/admin/backups/run', {});
+  /** One of the nightly copies, as a file to save. */
+  async keptBackup(name: string): Promise<Blob> {
+    const res = await http(`${this.url}/api/admin/backups/${encodeURIComponent(name)}`, { headers: { authorization: `Bearer ${this.token}` } });
+    if (!res.ok) throw new HubError(res.status, ((await res.json().catch(() => ({}))) as { error?: string }).error || `${res.status} error`);
+    return res.blob();
   }
   /** Put a backup back. The Hub checks it and restarts to swap it in; HubError 409 = locked with another secret key. */
   async restore(file: Blob, force = false): Promise<{ users: number; admins: number; keyMismatch: boolean }> {

@@ -17,6 +17,8 @@ import { HttpError } from '../http.ts';
 import { importUserData, played, playsOf, rate, star, starredOf, userDataImported } from '../userData.ts';
 import { createPlaylist, deletePlaylist, getPlaylist, importPlaylists, playlistsImported, replaceSongs, updatePlaylist, visiblePlaylists, type HubPlaylist } from '../playlists.ts';
 import { knownPositions, playlistDuration, playlistEntries } from '../subsonicCatalog.ts';
+import { plainText } from '../fileLyrics.ts';
+import { bookmarksOf, deleteBookmark, getPlayQueue, savePlayQueue, setBookmark } from '../playQueue.ts';
 
 /**
  * Navidrome through the Hub (docs/USERS-AND-ADMIN.md Phase 4). A device gets a Subsonic login for
@@ -65,7 +67,7 @@ const wrongLogin = (u: string | undefined) => /~\d+$/.test(u ?? '')
 
 const one = (v: unknown) => (Array.isArray(v) ? String(v[0] ?? '') : typeof v === 'string' ? v : '');
 
-export function relayRoutes(app: FastifyInstance, { db, config, catalog, sonic }: Ctx) {
+export function relayRoutes(app: FastifyInstance, { db, config, catalog, sonic, fileLyrics }: Ctx) {
   const key = config.secretKey;
   const coverCache = join(config.dataDir, 'covers');
   /** each person's Navidrome stars, for the Hub's own answers (a minute old at most; starring clears it) */
@@ -399,7 +401,7 @@ export function relayRoutes(app: FastifyInstance, { db, config, catalog, sonic }
         case 'getLicense':
           return done({ license: { valid: true } });
         case 'getOpenSubsonicExtensions':
-          return done({ openSubsonicExtensions: [{ name: 'songLyrics', versions: [1] }] });
+          return done({ openSubsonicExtensions: [{ name: 'songLyrics', versions: [1] }, { name: 'indexBasedQueue', versions: [1] }] });
         case 'getMusicFolders':
           return done({ musicFolders: { musicFolder: [{ id: 1, name: 'Music' }] } });
         case 'getScanStatus':
@@ -414,16 +416,60 @@ export function relayRoutes(app: FastifyInstance, { db, config, catalog, sonic }
           const entry = fresh.flatMap((n) => songsById(db, [n.songId], new Map(), null, () => ({ username: n.username, minutesAgo: Math.floor((Date.now() - n.at) / 60_000), playerId: 0 })));
           return done({ nowPlaying: { entry } });
         }
-        case 'getLyricsBySongId':
-          return done({ lyricsList: { structuredLyrics: [] } });
-        case 'getLyrics':
-          return done({ lyrics: {} });
+        // lyrics in the files and .lrc files next to them (fileLyrics.ts), as Navidrome served them
+        case 'getLyricsBySongId': {
+          const song = q.id ? songsById(db, [q.id], new Map())[0] : undefined;
+          const found = song ? await fileLyrics.forSong(q.id) : [];
+          const structuredLyrics = found.map((l) => ({ displayArtist: song?.artist, displayTitle: song?.title, ...l }));
+          return done({ lyricsList: { structuredLyrics } });
+        }
+        case 'getLyrics': {
+          const id = fileLyrics.findByName(q.artist ?? '', q.title ?? '');
+          const found = id ? await fileLyrics.forSong(id) : [];
+          const song = id ? songsById(db, [id], new Map())[0] : undefined;
+          return done({ lyrics: found[0] ? { artist: song?.artist ?? q.artist, title: song?.title ?? q.title, value: plainText(found[0]) } : {} });
+        }
+        // each person's queue and bookmarks (playQueue.ts), so other apps resume where they, or another device, left off
         case 'getPlayQueue':
-        case 'getBookmarks':
-          return done(method === 'getBookmarks' ? { bookmarks: {} } : {});
+        case 'getPlayQueueByIndex': {
+          const saved = getPlayQueue(db, user.id);
+          if (!saved) return done();
+          // songs whose files have gone are left out; the playing one is found again by its place among the rest
+          const known = new Set(songsById(db, saved.songs, new Map()).map((x) => String(x.id)));
+          const kept = saved.songs.map((id, i) => ({ id, i })).filter((x) => known.has(x.id));
+          const at = saved.current === null ? -1 : kept.findIndex((x) => x.i === saved.current);
+          const byId = new Map(songsById(db, [...known], starredOf(db, user.id), playsOf(db, user.id)).map((x) => [String(x.id), x]));
+          const entry = kept.map((x) => byId.get(x.id)!);
+          const common = { position: at >= 0 ? saved.position : 0, username: q.u ?? '', changed: new Date(saved.changed).toISOString(), changedBy: saved.changedBy, entry };
+          if (method === 'getPlayQueueByIndex') return done({ playQueueByIndex: { ...(at >= 0 && { currentIndex: at }), ...common } });
+          return done({ playQueue: { ...(at >= 0 && { current: kept[at].id }), ...common } });
+        }
         case 'savePlayQueue':
+        case 'savePlayQueueByIndex': {
+          const v = (req.query as Record<string, string | string[]>).id;
+          const ids = (Array.isArray(v) ? v : v === undefined ? [] : [v]).map(String).filter(Boolean);
+          const current = method === 'savePlayQueueByIndex'
+            ? (q.currentIndex !== undefined && q.currentIndex !== '' ? Number(q.currentIndex) : null)
+            : q.current ? ids.indexOf(q.current) : null;
+          if (method === 'savePlayQueue' && q.current && current === -1) return fail(reply, 10, 'The current song isn’t in the queue');
+          savePlayQueue(db, user.id, ids, current, Number(q.position) || 0, q.c ?? '');
+          return done();
+        }
+        case 'getBookmarks': {
+          const marks = bookmarksOf(db, user.id);
+          const byId = new Map(songsById(db, marks.map((b) => b.songId), starredOf(db, user.id), playsOf(db, user.id)).map((x) => [String(x.id), x]));
+          const bookmark = marks.filter((b) => byId.has(b.songId)).map((b) => ({
+            position: b.position, username: q.u ?? '', ...(b.comment && { comment: b.comment }),
+            created: new Date(b.created).toISOString(), changed: new Date(b.changed).toISOString(), entry: byId.get(b.songId),
+          }));
+          return done({ bookmarks: { bookmark } });
+        }
         case 'createBookmark':
+          if (!q.id) return fail(reply, 10, 'Say which song (id)');
+          setBookmark(db, user.id, q.id, Number(q.position) || 0, q.comment ?? '');
+          return done();
         case 'deleteBookmark':
+          if (q.id) deleteBookmark(db, user.id, q.id);
           return done();
         case 'getSimilarSongs':
         case 'getSimilarSongs2': {

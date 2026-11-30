@@ -873,8 +873,9 @@ In **Now Playing**, the **Lyrics** chip swaps the "Up next" list for the song's 
 song: the line being sung lights up and stays in the middle, and tapping a line jumps the song there. On a TV
 they're shown in big text. Songs with only plain lyrics just scroll; instrumentals say so.
 
-Lyrics come from your **Navidrome** server when it has them (from the files' tags or a `.lrc` file next to the
-song, Navidrome 0.53 or newer), otherwise from **LRCLIB** (lrclib.net, free and open, no account). **Kid
+Lyrics come from your music server when it has them (from the files' tags or a `.lrc` file next to the song:
+**Navidrome** 0.53 or newer, or the **Hub** itself once Navidrome is off, shown as "Lyrics from your music files"),
+otherwise from **LRCLIB** (lrclib.net, free and open, no account). **Kid
 profiles** see lyrics with strong words hidden (`f•••`), since clean versions of songs only have the original
 words online.
 
@@ -892,6 +893,15 @@ Hub only has the words without times, LRCLIB is still asked for a synced version
 lyrics when nobody has synced ones, or when the only synced entry is for a recording of another length (more than
 10 s off: a radio edit, an album version with a longer intro), since its times wouldn't line up. **Wrong lyrics?**
 shows each entry's length; **Use with times** keeps an entry's times anyway.
+
+**Word by word.** Lyrics with a time for each word (enhanced LRC, `<00:12.40>word`), from a `.lrc` file or a tag
+in your music or from LRCLIB, light up word by word on the line being sung, and the critters' mouths in
+[Sing mode](#sing-mode) stop with the last word and stay shut through pauses in a line. To add your own, save a
+`.lrc` with the same name next to the song (tools like LRC Maker or a karaoke editor can write word times); the Hub
+picks it up within 10 minutes.
+
+**SUB/WAVE stations** don't send lyrics: SUB/WAVE has no lyrics feature, so its songs show no lyrics while you
+listen to a station.
 
 ### Wrong lyrics
 
@@ -2211,7 +2221,10 @@ it every minute while playing; the Hub only keeps it in memory.
 on the music and data disks (and whether the music folder is writable), yt-dlp's version, how many people
 and devices there are and how many requests are waiting. **Download backup** saves a copy of the Hub's
 database; keep the Hub's `secret.key` with it. **Restore a backup…** puts one back: the Hub checks it,
-restarts, and keeps the database it replaced on the server just in case.
+restarts, and keeps the database it replaced on the server just in case. **Nightly backups** (on by default) does the
+same by itself each night at about 3 AM and keeps the newest 7 (choose 3, 7, 14 or 30) in the `backups` folder next to
+the Hub's data, or wherever `WAVELENGTH_BACKUP_DIR` points; **Back up now** makes one straight away, and each one can
+be downloaded from the list.
 
 <p align="center"><img src="screenshots/hub-sign-in.png" alt="Signing in with a code and QR code" width="80%"></p>
 

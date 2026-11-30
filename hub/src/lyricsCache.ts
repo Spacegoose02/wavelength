@@ -11,6 +11,7 @@ import type { Db } from './db.ts';
 const KEEP_MS = 180 * 86_400_000;
 const MAX_LINES = 400;
 const MAX_TEXT = 500;
+const MAX_WORDS = 120;
 
 /** The app's Lyrics, checked: at most 400 lines of 500 characters, numbers for times. Null when it isn't one. */
 export function checkLyrics(v: unknown): Lyrics | null {
@@ -21,7 +22,12 @@ export function checkLyrics(v: unknown): Lyrics | null {
     const x = l as { text?: unknown; time?: unknown } | null;
     if (!x || typeof x.text !== 'string') return null;
     const time = typeof x.time === 'number' && Number.isFinite(x.time) && x.time >= 0 ? x.time : undefined;
-    lines.push({ text: x.text.slice(0, MAX_TEXT), ...(time !== undefined && { time }) });
+    // word times (enhanced LRC), kept when they're whole: each a time and a bit of text
+    const w = (l as { words?: unknown }).words;
+    const words = time !== undefined && Array.isArray(w) && w.length > 1 && w.length <= MAX_WORDS && w.every((y) => typeof y?.text === 'string' && typeof y?.time === 'number' && Number.isFinite(y.time) && y.time >= 0)
+      ? (w as { text: string; time: number }[]).map((y) => ({ time: y.time, text: y.text.slice(0, MAX_TEXT) }))
+      : undefined;
+    lines.push({ text: x.text.slice(0, MAX_TEXT), ...(time !== undefined && { time }), ...(words && { words }) });
   }
   if (!lines.length && !o.instrumental) return null;
   return { lines, synced: !!o.synced, ...(o.instrumental && { instrumental: true }), source: o.source.slice(0, 40) };
