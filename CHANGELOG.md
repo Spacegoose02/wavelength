@@ -10,6 +10,12 @@
   kids only see songs that are OK for kids. AcoustID was considered, but it can't name a clip from the middle of a
   song. `hub/src/recognize.ts`, `hub/src/routes/songId.ts`, `src/lib/songId.ts`, `src/components/SongId.tsx`;
   see [What's this song?](docs/USER-GUIDE.md#whats-this-song). **Hub update needed.**
+- **Discovery keeps working when Deezer doesn't.** Song radio, **Popular** on artist pages, the Hub's **Made for
+  you** mixes, Discover's **For you**, DJ mode and the AI DJ's similar-artist and top-song tools used Deezer's free
+  API alone. When it's down, rate limiting or doesn't know an artist, they now ask ListenBrainz (similar artists
+  and most played songs, by MusicBrainz id), which is free and open with no key. Kids get no ListenBrainz songs,
+  since it has no explicit flag. `src/lib/listenBrainz.ts`, `hub/src/listenbrainz.ts` (`withBackup`); see
+  [When Deezer can't answer](docs/USER-GUIDE.md#when-deezer-cant-answer). **Hub update needed** for the Hub's parts.
 
 ## 0.64.0
 - **A warning when thinking would starve the DJ's answers.** On a station's **How fast the DJ answers**, a
