@@ -7,6 +7,7 @@ import { Videos } from './videos.ts';
 import { publicLinkRoutes } from './routes/publicLinks.ts';
 import { Tours } from './tours.ts';
 import { deezerLookups, Mixes, type MixLookups, type MixSong } from './mixes.ts';
+import { sharedListenBrainz, listenBrainzLookups, withBackup, type ListenBrainz } from './listenbrainz.ts';
 import { mixRoutes } from './routes/mixes.ts';
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { Config } from './config.ts';
@@ -116,7 +117,9 @@ export interface Ctx {
   catalog: Catalog;
   /** Lyrics the house's apps found, shared and searchable (lyricsCache.ts). */
   lyrics: LyricsCache;
-  /** Deezer related artists and top songs (mixes.ts), for Made for you and Discover's For you. */
+  /** ListenBrainz and MusicBrainz: discovery's second source when Deezer fails (listenbrainz.ts). */
+  listenBrainz: ListenBrainz;
+  /** Related artists and top songs (mixes.ts), for Made for you and Discover's For you: Deezer, then ListenBrainz. */
   mixLookups: MixLookups;
   /** Release Radar: followed artists and their new releases, looked up in the background (radar.ts). */
   radar: ReleaseRadar;
@@ -146,8 +149,9 @@ export interface Ctx {
   spotify: SpotifyConnect;
 }
 
-export function buildApp(db: Db, config: Config, opts: { logger?: boolean; watchLibrary?: boolean; restart?: () => void; djProvider?: ProviderFactory; mixLookups?: MixLookups; tourFetch?: (url: string) => Promise<unknown>; videoSearch?: (q: string, n: number) => Promise<YtResult[]>; ttsFetch?: Fetch; stationChart?: (kid: boolean) => Promise<MixSong[]>; ollamaFetch?: Fetch; plexFetch?: Fetch; oidcFetch?: Fetch; spotifyFetch?: SpotifyFetch } = {}): FastifyInstance {
+export function buildApp(db: Db, config: Config, opts: { logger?: boolean; watchLibrary?: boolean; restart?: () => void; djProvider?: ProviderFactory; mixLookups?: MixLookups; listenBrainz?: ListenBrainz; tourFetch?: (url: string) => Promise<unknown>; videoSearch?: (q: string, n: number) => Promise<YtResult[]>; ttsFetch?: Fetch; stationChart?: (kid: boolean) => Promise<MixSong[]>; ollamaFetch?: Fetch; plexFetch?: Fetch; oidcFetch?: Fetch; spotifyFetch?: SpotifyFetch } = {}): FastifyInstance {
   const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 2 * 1024 * 1024 });
+  const lb = opts.listenBrainz ?? sharedListenBrainz();
   const ctx: Ctx = {
     db,
     config,
@@ -161,7 +165,9 @@ export function buildApp(db: Db, config: Config, opts: { logger?: boolean; watch
     restart: opts.restart ?? (() => undefined),
     dj: new DjAgent(db, config, opts.djProvider ?? anthropicProvider, ollamaProvider(opts.ollamaFetch), opts.ollamaFetch),
     voice: new DjVoice(db, config.secretKey, opts.ttsFetch),
-    mixLookups: opts.mixLookups ?? deezerLookups(),
+    // Deezer first, ListenBrainz for any artist Deezer fails on or doesn't know (listenbrainz.ts)
+    listenBrainz: lb,
+    mixLookups: opts.mixLookups ?? withBackup(deezerLookups(), listenBrainzLookups(lb)),
     chartHistory: new ChartHistory(db),
     sonic: new SonicWorker(db, config.secretKey, config.musicDir, config.navidromeMusicDir),
     tours: new Tours(db, config.secretKey, opts.tourFetch),

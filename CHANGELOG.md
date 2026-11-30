@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+- **Discovery keeps working when Deezer doesn't.** Song radio, **Popular** on artist pages, the Hub's **Made for
+  you** mixes, Discover's **For you**, DJ mode and the AI DJ's similar-artist and top-song tools used Deezer's free
+  API alone. When it's down, rate limiting or doesn't know an artist, they now ask ListenBrainz (similar artists
+  and most played songs, by MusicBrainz id), which is free and open with no key. Kids get no ListenBrainz songs,
+  since it has no explicit flag. `src/lib/listenBrainz.ts`, `hub/src/listenbrainz.ts` (`withBackup`); see
+  [When Deezer can't answer](docs/USER-GUIDE.md#when-deezer-cant-answer). **Hub update needed** for the Hub's parts.
+
 ## 0.64.0
 - **A warning when thinking would starve the DJ's answers.** On a station's **How fast the DJ answers**, a
   **Longest answer** under 4000 tokens with thinking on now says why it fails: the thinking counts toward the

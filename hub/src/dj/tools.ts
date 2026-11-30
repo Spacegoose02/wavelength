@@ -2,6 +2,7 @@ import type { Db } from '../db.ts';
 import { HttpError } from '../http.ts';
 import { releaseNotForKids } from '../kidSafe.ts';
 import { deezer, sameNameArtist } from '../radar.ts';
+import { sharedListenBrainz, type ListenBrainz } from '../listenbrainz.ts';
 import type { User } from '../users.ts';
 import type { DjTool } from './provider.ts';
 
@@ -124,12 +125,12 @@ export const HUB_TOOLS: DjTool[] = [
   },
   {
     name: 'similar_artists',
-    description: 'Artists related to this one (from Deezer). Good for recommendations.',
+    description: 'Artists related to this one (from Deezer, or ListenBrainz when Deezer can’t answer). Good for recommendations.',
     input_schema: { type: 'object', properties: { artist: { type: 'string' } }, required: ['artist'] },
   },
   {
     name: 'artist_top_songs',
-    description: 'An artist’s best-known songs (from Deezer). Pair with find_songs to play them from the library.',
+    description: 'An artist’s best-known songs (from Deezer, or ListenBrainz when Deezer can’t answer). Pair with find_songs to play them from the library.',
     input_schema: { type: 'object', properties: { artist: { type: 'string' } }, required: ['artist'] },
   },
   {
@@ -182,6 +183,8 @@ interface HubToolCtx {
   request(b: { link: string; kind: string; title: string; artist: string; note: string }): Promise<{ status: string }>;
   /** Download requests made so far this turn. */
   requestsThisTurn: number;
+  /** Discovery's backup when Deezer fails (listenbrainz.ts); the Hub's shared one when not given. */
+  listenBrainz?: ListenBrainz;
   /** ollama.com's web search, when the DJ runs on Ollama with web search on. */
   web?: { search(q: string): Promise<unknown>; fetch(url: string): Promise<unknown> };
   /** Web searches this message, and the most allowed. */
@@ -237,16 +240,35 @@ export async function runHubTool(name: string, input: Record<string, unknown>, c
       return { artist: a.name, albums };
     }
     case 'similar_artists': {
-      const a = await artistId(s(input.artist, 200));
-      if (!a) return { error: 'Deezer doesn’t know that artist' };
-      const r = await deezer(`/artist/${a.id}/related?limit=20`);
-      return { artist: a.name, similar: ((r?.data ?? []) as any[]).map((x) => x.name) };
+      const name = s(input.artist, 200);
+      const fromDeezer = async () => {
+        const a = await artistId(name);
+        if (!a) return null;
+        const r = await deezer(`/artist/${a.id}/related?limit=20`);
+        const similar = ((r?.data ?? []) as any[]).map((x) => String(x.name ?? '')).filter(Boolean);
+        return similar.length ? { artist: a.name, similar } : null;
+      };
+      const dz = await fromDeezer().catch(() => null);
+      if (dz) return dz;
+      // Deezer is down or doesn't know them: ListenBrainz (listenbrainz.ts)
+      const similar = await (c.listenBrainz ?? sharedListenBrainz()).similar(name, 20).catch(() => []);
+      return similar.length ? { artist: name, similar } : { error: 'Neither Deezer nor ListenBrainz knows that artist' };
     }
     case 'artist_top_songs': {
-      const a = await artistId(s(input.artist, 200));
-      if (!a) return { error: 'Deezer doesn’t know that artist' };
-      const r = await deezer(`/artist/${a.id}/top?limit=20`);
-      return { artist: a.name, songs: ((r?.data ?? []) as any[]).filter((t) => !kid || !t.explicit_lyrics).map((t) => ({ title: t.title, album: t.album?.title })) };
+      const name = s(input.artist, 200);
+      const fromDeezer = async () => {
+        const a = await artistId(name);
+        if (!a) return null;
+        const r = await deezer(`/artist/${a.id}/top?limit=20`);
+        const list = (r?.data ?? []) as any[];
+        return list.length ? { artist: a.name, songs: list.filter((t) => !kid || !t.explicit_lyrics).map((t) => ({ title: t.title, album: t.album?.title })) } : null;
+      };
+      const dz = await fromDeezer().catch(() => null);
+      if (dz) return dz;
+      // ListenBrainz can't say which songs are explicit, so kids don't get its list
+      if (kid) return { error: 'Deezer can’t be asked about that artist just now' };
+      const songs = await (c.listenBrainz ?? sharedListenBrainz()).top(name, 20).catch(() => []);
+      return songs.length ? { artist: name, songs: songs.map((t) => ({ title: t.title, album: t.album })) } : { error: 'Neither Deezer nor ListenBrainz knows that artist' };
     }
     case 'web_search':
     case 'web_fetch': {
