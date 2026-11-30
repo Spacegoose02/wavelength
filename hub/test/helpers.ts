@@ -1,3 +1,6 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { YtResult } from '../src/ytdlp.ts';
 import type { Fetch } from '../src/dj/voice.ts';
 import type { MixSong } from '../src/mixes.ts';
@@ -28,6 +31,8 @@ export function makeHub(sso: Partial<SsoConfig> = {}, extra: Partial<Config> = {
     lastfmSecret: '',
     dockerUrl: '',
     dockerContainers: [],
+    backupDir: mkdtempSync(join(tmpdir(), 'wl-backups-')),
+    backupDirFromEnv: false,
     sso: { enabled: false, trustedProxies: [], proxySecret: '', autoCreate: false, admins: [], adminGroup: '', ...sso },
     ...extra,
   };

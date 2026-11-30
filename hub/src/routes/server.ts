@@ -56,7 +56,7 @@ function load() {
   return out;
 }
 
-export function serverRoutes(app: FastifyInstance, { db, config, library, restart, libraryIndex, lyrics, catalog }: Ctx) {
+export function serverRoutes(app: FastifyInstance, { db, config, library, restart, libraryIndex, lyrics, catalog, backups }: Ctx) {
   const dbFile = join(config.dataDir, 'hub.db');
   const count = (sql: string, ...args: (string | number)[]) => (db.prepare(sql).get(...args) as { n: number }).n;
 
@@ -163,6 +163,50 @@ export function serverRoutes(app: FastifyInstance, { db, config, library, restar
       .header('content-disposition', `attachment; filename="wavelength-hub-${day}.db"`)
       .header('cache-control', 'no-store')
       .send(bytes);
+  });
+
+  /** Nightly backups (autoBackup.ts): whether they're on, how many are kept, where, and the copies there. */
+  app.get('/api/admin/backups', async (req) => {
+    need(req, 'server.view');
+    return backups.status();
+  });
+
+  /** Turn nightly backups on or off, or keep another number of them (`{ on?, keep? }`). */
+  app.put('/api/admin/backups', async (req) => {
+    const { user } = need(req, 'server.view');
+    const b = (req.body ?? {}) as { on?: unknown; keep?: unknown };
+    try {
+      backups.configure({ on: typeof b.on === 'boolean' ? b.on : undefined, keep: b.keep === undefined ? undefined : Number(b.keep) });
+    } catch (e) {
+      throw new HttpError(400, (e as Error).message);
+    }
+    audit(db, { actorId: user.id, action: 'hub.backups', detail: { on: backups.on(), keep: backups.keep() }, ip: clientIp(req) });
+    return backups.status();
+  });
+
+  /** Make a nightly-style copy now, into the backups folder. */
+  app.post('/api/admin/backups/run', async (req) => {
+    const { user } = need(req, 'server.view');
+    let made;
+    try {
+      made = backups.run();
+    } catch (e) {
+      throw new HttpError(500, `Couldn’t make the backup: ${(e as Error).message}`);
+    }
+    audit(db, { actorId: user.id, action: 'hub.backup', detail: { bytes: made.bytes, kept: made.name }, ip: clientIp(req) });
+    return backups.status();
+  });
+
+  /** One of the kept copies, to download (and restore elsewhere). */
+  app.get<{ Params: { name: string } }>('/api/admin/backups/:name', async (req, reply) => {
+    need(req, 'server.view');
+    const file = backups.pathOf(req.params.name);
+    if (!file) throw new HttpError(404, 'No such backup');
+    return reply
+      .header('content-type', 'application/vnd.sqlite3')
+      .header('content-disposition', `attachment; filename="${req.params.name}"`)
+      .header('cache-control', 'no-store')
+      .send(readFileSync(file));
   });
 
   /**

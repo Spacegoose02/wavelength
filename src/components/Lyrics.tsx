@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { currentLine, lyricQueries, lyricsFor, lyricsPickFor, maskForKids, type Lyrics } from '../lib/lyrics';
+import { currentLine, currentWord, lyricQueries, lyricsFor, lyricsPickFor, maskForKids, type Lyrics } from '../lib/lyrics';
 import { LyricsFixer } from './LyricsFixer';
 import { useFeature } from '../lib/features';
 import { useIsKid } from '../lib/kids';
@@ -50,7 +50,7 @@ export function LyricsPanel({ track }: { track: Track }) {
   }, [key, attempt]);
 
   const lines = useMemo(
-    () => state.lyrics?.lines.map((l) => ({ ...l, text: kid ? maskForKids(l.text) : l.text })) ?? [],
+    () => state.lyrics?.lines.map((l) => (kid ? { ...l, text: maskForKids(l.text), words: l.words?.map((w) => ({ ...w, text: maskForKids(w.text) })) } : l)) ?? [],
     [state.lyrics, kid],
   );
   const synced = !!state.lyrics?.synced;
@@ -67,6 +67,8 @@ export function LyricsPanel({ track }: { track: Track }) {
   };
   const busy = extra.key === key && extra.busy;
   const at = synced ? currentLine(lines, position + 0.2) : -1;
+  // lyrics with word times light up word by word on the line being sung
+  const word = at >= 0 ? currentWord(lines[at], position + 0.1) : -1;
 
   useEffect(() => {
     if (at < 0) return;
@@ -120,8 +122,8 @@ export function LyricsPanel({ track }: { track: Track }) {
       </div>
       {lines.map((l, i) => (
         synced ? (
-          <button key={i} data-line={i} className={`lyric ${i === at ? 'now' : i < at ? 'past' : ''}`} onClick={() => l.time !== undefined && seek(l.time)}>
-            {l.text || '♪'}
+          <button key={i} data-line={i} className={`lyric ${i === at ? 'now' : i < at ? 'past' : ''}${l.words ? ' worded' : ''}`} onClick={() => l.time !== undefined && seek(l.time)}>
+            {i === at && l.words ? l.words.map((w, j) => <span key={j} className={j <= word ? 'w sung' : 'w'}>{w.text}</span>) : l.text || '♪'}
             {under(i)}
           </button>
         ) : (

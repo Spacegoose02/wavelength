@@ -145,7 +145,10 @@ export class NavidromeSource implements MusicSource {
     };
   }
 
-  /** OpenSubsonic `getLyricsBySongId` (Navidrome 0.53+): lyrics from tags or a .lrc file. Synced preferred. */
+  /**
+   * OpenSubsonic `getLyricsBySongId` (Navidrome 0.53+, and the Hub with Navidrome off): lyrics from tags or a .lrc
+   * file. Synced preferred. The Hub also sends each line's word times (`words`, from enhanced LRC).
+   */
   async getLyrics(t: Track): Promise<Lyrics | undefined> {
     if (t.kind !== 'track') return undefined;
     const res = await this.call('getLyricsBySongId', { id: t.id });
@@ -153,10 +156,15 @@ export class NavidromeSource implements MusicSource {
     const best = list.find((l) => l.synced && l.line?.length) ?? list.find((l) => l.line?.length);
     if (!best) return undefined;
     const offset = (Number(best.offset) || 0) / 1000;
+    const at = (ms: unknown) => Math.max(0, (Number(ms) || 0) / 1000 - offset);
     return {
       synced: !!best.synced,
-      source: 'Navidrome',
-      lines: best.line.map((l: any) => ({ text: String(l.value ?? '').trim(), time: best.synced ? Math.max(0, (Number(l.start) || 0) / 1000 - offset) : undefined })),
+      // only the Hub says where in the files they were
+      source: best.source ? 'your music files' : 'Navidrome',
+      lines: best.line.map((l: any) => {
+        const words = best.synced && Array.isArray(l.words) ? l.words.filter((w: any) => typeof w?.value === 'string').map((w: any) => ({ time: at(w.start), text: String(w.value) })) : [];
+        return { text: String(l.value ?? '').trim(), time: best.synced ? at(l.start) : undefined, ...(words.length > 1 && { words }) };
+      }),
     };
   }
 

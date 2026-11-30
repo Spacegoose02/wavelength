@@ -37,7 +37,28 @@ export function sungLines(lines: LyricLine[], perSyllable = 0.32): SungLine[] {
     if (l.time === undefined || !l.text.trim()) return;
     const next = lines[i + 1]?.time ?? l.time + 8;
     const syl = syllables(l.text);
-    out.push({ start: l.time, end: Math.min(next, l.time + syl * perSyllable + 0.8), syllables: syl, shapes: syllableShapes(l.text) });
+    const shapes = syllableShapes(l.text);
+    const last = l.words?.[l.words.length - 1];
+    if (last && last.time >= l.time) {
+      // word times (enhanced LRC): the line ends when its last word does, and a long pause between words is a gap
+      const lastEnd = Math.min(next, last.time + syllables(last.text) * perSyllable + 0.3);
+      let start = l.time;
+      let from = 0;
+      l.words!.forEach((w, j) => {
+        const prev = l.words![j - 1];
+        const prevEnd = prev ? prev.time + syllables(prev.text) * perSyllable + 0.3 : 0;
+        if (prev && w.time - prevEnd > 1.5) {
+          const part = l.words!.slice(from, j).map((x) => x.text).join('');
+          out.push({ start, end: prevEnd, syllables: syllables(part), shapes: syllableShapes(part) });
+          start = w.time;
+          from = j;
+        }
+      });
+      const part = from ? l.words!.slice(from).map((x) => x.text).join('') : l.text;
+      out.push({ start, end: lastEnd, syllables: from ? syllables(part) : syl, shapes: from ? syllableShapes(part) : shapes });
+      return;
+    }
+    out.push({ start: l.time, end: Math.min(next, l.time + syl * perSyllable + 0.8), syllables: syl, shapes });
   });
   return out;
 }

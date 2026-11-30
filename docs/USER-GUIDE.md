@@ -223,6 +223,28 @@ and **Weekly Mix** is a new playlist every Friday from new releases and artists 
 from your own library that sound like the one playing: the artist's best-known songs and those of artists
 Deezer lists as related, mixed so the same artist doesn't play twice in a row. The song playing keeps playing;
 what comes after it is replaced. It never downloads anything, so the more music you have, the better it gets.
+When Deezer is down or doesn't know the artist, ListenBrainz's similar artists and most played songs are used
+instead (see [When Deezer can't answer](#when-deezer-cant-answer)).
+
+### When Deezer can't answer
+
+Song radio, **Popular** on artist pages, the Hub's **Made for you** mixes, Discover's **For you** and the AI DJ's
+"similar artists" and "best-known songs" all ask Deezer's free public API first. It has no key and no promise
+behind it, so when it's down, rate limiting, or doesn't know an artist, they ask
+[ListenBrainz](https://listenbrainz.org) instead: its similar artists (worked out from what millions of people
+listen to in a row) and each artist's most played songs. The artist is found on MusicBrainz first, by exact name,
+or by the match you set in **Edit artist → Match**. Nothing to set up: both are free and open with no key.
+
+What ListenBrainz can't do: it has no 30-second clips (a mix song you don't have gets its clip from a Deezer search
+when Deezer is back) and no explicit flag, so **kid profiles never get ListenBrainz's songs**, only related
+artists. Release Radar, the charts and downloads still need Deezer.
+
+> **Developer notes.** App: `src/lib/listenBrainz.ts` (`lbArtist` → `musicBrainzId` in `src/lib/artistInfo.ts`,
+> `lbSimilarArtists`, `lbTopSongsFor`), used by `fromListenBrainz` in `songRadio.ts` and `popularSongs.ts`. Hub:
+> `hub/src/listenbrainz.ts`; `withBackup(deezerLookups(), listenBrainzLookups())` is the Hub's `mixLookups`
+> (mixes, For you, DJ mode), and `dj/tools.ts` falls back for `similar_artists` / `artist_top_songs`. MusicBrainz
+> is asked at most once a second. `labs.api.listenbrainz.org` sends no CORS headers, so in a browser the Hub
+> fetches it (`/api/fetch`). Tests in `src/test/listenBrainz.test.ts` and `hub/test/listenbrainz.test.ts`.
 
 ### Charts with a Hub
 
@@ -380,9 +402,9 @@ plays them all in order and **Shuffle** mixes them. Click (or tap, on a phone) a
   <img src="screenshots/artist-popular.png" alt="Kodak Black's artist page with a Popular list of five songs, Play and Shuffle, above the albums" width="88%">
 </p>
 
-The order comes from Deezer's top tracks for the artist, and each one is looked up in your Navidrome and Plex
-libraries. When Deezer doesn't know the artist, or none of its list is in your library, Navidrome's own top songs
-(from Last.fm, if the server has a Last.fm key) are used. A song you have twice, or in Explicit and Clean, shows
+The order comes from Deezer's top tracks for the artist, and each one is looked up in your libraries. When Deezer
+is down, doesn't know the artist, or none of its list is in your library, ListenBrainz's most played songs of the
+artist are tried, then Navidrome's own top songs (only when you run Navidrome). A song you have twice, or in Explicit and Clean, shows
 once. Songs on your **Don't play** list and songs hidden from a kid profile are left out, and the section isn't
 shown at all when nothing matches, or on "Various Artists". The list is kept for half an hour, so going back to the
 page is instant.
@@ -390,7 +412,7 @@ page is instant.
 > **Developer notes.** `src/lib/popularSongs.ts`: `popularSongs(name)` asks Deezer for the same-name artist
 > (`sameNameArtists`, so a wrong artist's hits never show), takes their top 25 (`popularCandidates`, one per title),
 > and finds each with `findInLibrary` (lib/match.ts, as Song radio does) four at a time, stopping at ten;
-> `uniqueSongs` drops repeats. The fallback is `MusicSource.getTopSongs`, which `NavidromeSource` answers with
+> `uniqueSongs` drops repeats. Next is `fromListenBrainz` (lib/listenBrainz.ts), then `MusicSource.getTopSongs`, which `NavidromeSource` answers with
 > Subsonic `getTopSongs`. `src/components/PopularSongs.tsx` renders it with `TrackList` above the album grid in
 > `ArtistView` (src/views/Library.tsx). Tests in `src/test/popularSongs.test.ts`.
 
@@ -851,8 +873,9 @@ In **Now Playing**, the **Lyrics** chip swaps the "Up next" list for the song's 
 song: the line being sung lights up and stays in the middle, and tapping a line jumps the song there. On a TV
 they're shown in big text. Songs with only plain lyrics just scroll; instrumentals say so.
 
-Lyrics come from your **Navidrome** server when it has them (from the files' tags or a `.lrc` file next to the
-song, Navidrome 0.53 or newer), otherwise from **LRCLIB** (lrclib.net, free and open, no account). **Kid
+Lyrics come from your music server when it has them (from the files' tags or a `.lrc` file next to the song:
+**Navidrome** 0.53 or newer, or the **Hub** itself once Navidrome is off, shown as "Lyrics from your music files"),
+otherwise from **LRCLIB** (lrclib.net, free and open, no account). **Kid
 profiles** see lyrics with strong words hidden (`f•••`), since clean versions of songs only have the original
 words online.
 
@@ -870,6 +893,15 @@ Hub only has the words without times, LRCLIB is still asked for a synced version
 lyrics when nobody has synced ones, or when the only synced entry is for a recording of another length (more than
 10 s off: a radio edit, an album version with a longer intro), since its times wouldn't line up. **Wrong lyrics?**
 shows each entry's length; **Use with times** keeps an entry's times anyway.
+
+**Word by word.** Lyrics with a time for each word (enhanced LRC, `<00:12.40>word`), from a `.lrc` file or a tag
+in your music or from LRCLIB, light up word by word on the line being sung, and the critters' mouths in
+[Sing mode](#sing-mode) stop with the last word and stay shut through pauses in a line. To add your own, save a
+`.lrc` with the same name next to the song (tools like LRC Maker or a karaoke editor can write word times); the Hub
+picks it up within 10 minutes.
+
+**SUB/WAVE stations** don't send lyrics: SUB/WAVE has no lyrics feature, so its songs show no lyrics while you
+listen to a station.
 
 ### Wrong lyrics
 
@@ -2246,7 +2278,10 @@ it every minute while playing; the Hub only keeps it in memory.
 on the music and data disks (and whether the music folder is writable), yt-dlp's version, how many people
 and devices there are and how many requests are waiting. **Download backup** saves a copy of the Hub's
 database; keep the Hub's `secret.key` with it. **Restore a backup…** puts one back: the Hub checks it,
-restarts, and keeps the database it replaced on the server just in case.
+restarts, and keeps the database it replaced on the server just in case. **Nightly backups** (on by default) does the
+same by itself each night at about 3 AM and keeps the newest 7 (choose 3, 7, 14 or 30) in the `backups` folder next to
+the Hub's data, or wherever `WAVELENGTH_BACKUP_DIR` points; **Back up now** makes one straight away, and each one can
+be downloaded from the list.
 
 <p align="center"><img src="screenshots/hub-sign-in.png" alt="Signing in with a code and QR code" width="80%"></p>
 

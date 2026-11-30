@@ -176,6 +176,22 @@ export function artistBioById(mbid: string): Promise<ArtistBio> {
   return cached(`bio2.id.${mbid.toLowerCase()}`, 7 * DAY, () => bioOf(mbid));
 }
 
+/**
+ * The MusicBrainz id of the artist with this name, for discovery's ListenBrainz lookups (lib/listenBrainz.ts):
+ * the hand-made match when there is one, else the artist MusicBrainz has by exactly this name. null when nobody
+ * fits. Kept for a week, like bios, and cheaper than a bio (one search, no Wikipedia).
+ */
+export async function musicBrainzId(name: string): Promise<string | null> {
+  const m = (await matchFor(name))?.musicbrainz;
+  if (m === 'none') return null;
+  if (m) return m;
+  if (!norm(name)) return null;
+  return cached(`mbid.${norm(name)}`, 7 * DAY, async () => {
+    const found = await mb<{ artists: MbArtist[] }>(`/artist/?limit=10&query=${encodeURIComponent(`artist:${q(name)}`)}`);
+    return found.artists.find((a) => (a.score ?? 0) >= 80 && norm(a.name) === norm(name))?.id ?? null;
+  });
+}
+
 /** A MusicBrainz artist found by searching: enough to tell same-name artists apart. */
 export interface MbCandidate {
   id: string;

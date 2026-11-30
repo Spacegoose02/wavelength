@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { type Catalog, catalogWrote, parseProbe } from '../src/catalog.ts';
+import type { FileLyrics } from '../src/fileLyrics.ts';
 import { json, seeded } from './helpers.ts';
 
 const servers: Server[] = [];
@@ -240,4 +241,74 @@ test('other apps (SUB/WAVE and the like) get a Hub login of their own, which sto
 
   assert.equal((await json(app, 'DELETE', `/api/me/devices/${login.id}`, { token: tokens.member })).status, 200);
   assert.equal((await subwave('ping')).body.error.code, 40, 'removed: signed out');
+});
+
+test('without Navidrome, lyrics come from a .lrc next to the song and from the file’s tags', async () => {
+  const { app, tokens, login, as, musicDir } = await setup();
+  await json(app, 'PUT', '/api/admin/catalog/navidrome', { token: tokens.admin, body: { off: true } });
+  const lyrics = (app as unknown as { hubFileLyrics: FileLyrics }).hubFileLyrics;
+  // nd1's file has an LRC (with an offset and word times) next to it, in another case; nd3's has plain words in its tags
+  writeFileSync(join(musicDir, 'Drake/Scorpion/01.LRC'), '[ar:Drake]\n[offset:+250]\n[00:01.50]<00:01.50>Non<00:02.00>stop <00:02.40>now\n[00:05.00][00:09.00]Again\n');
+  lyrics.probeFn = async (f) => (f.endsWith('The Beatles/Abbey Road/01.mp3') ? [['eng', 'Here come old flat top\nHe come grooving up slowly']] : []);
+  const mia = as(await login(tokens.member));
+
+  const synced = await mia('getLyricsBySongId', { id: 'nd1' });
+  assert.equal(synced.by, 'hub');
+  const [first] = synced.body.lyricsList.structuredLyrics;
+  assert.equal(first.synced, true);
+  assert.equal(first.offset, 250);
+  assert.equal(first.displayTitle, 'Nonstop');
+  assert.deepEqual(first.line.map((l: { start: number; value: string }) => [l.start, l.value]), [[1500, 'Nonstop now'], [5000, 'Again'], [9000, 'Again']]);
+  assert.deepEqual(first.line[0].words, [{ start: 1500, value: 'Non' }, { start: 2000, value: 'stop ' }, { start: 2400, value: 'now' }]);
+
+  const plain = (await mia('getLyricsBySongId', { id: 'nd3' })).body.lyricsList.structuredLyrics;
+  assert.equal(plain.length, 1);
+  assert.equal(plain[0].synced, false);
+  assert.equal(plain[0].lang, 'eng');
+  assert.equal(plain[0].line[1].value, 'He come grooving up slowly');
+
+  assert.deepEqual((await mia('getLyricsBySongId', { id: 'nd2' })).body.lyricsList.structuredLyrics, []);
+  const old = (await mia('getLyrics', { artist: 'the beatles', title: 'come together' })).body.lyrics;
+  assert.equal(old.title, 'Come Together');
+  assert.match(old.value, /^Here come old flat top\n/);
+  assert.deepEqual((await mia('getLyrics', { artist: 'Nobody', title: 'Nothing' })).body.lyrics, {});
+});
+
+test('without Navidrome, the play queue and bookmarks are kept per person for other apps', async () => {
+  const { app, tokens, login, as, serviceId } = await setup();
+  await json(app, 'PUT', '/api/admin/catalog/navidrome', { token: tokens.admin, body: { off: true } });
+  const mia = as(await login(tokens.member));
+  const boss = as(await login(tokens.admin));
+
+  assert.deepEqual(Object.keys((await mia('getPlayQueue')).body).filter((k) => k === 'playQueue'), []);
+  // nd9 has no file: kept, but not shown, and the playing song is still the right one
+  const svc = await login(tokens.member);
+  const ids = ['nd1', 'nd9', 'nd3', 'nd2'].map((id): [string, string] => ['id', id]);
+  const r = await app.inject({ method: 'GET', url: `/nd/${serviceId}/rest/savePlayQueue?${new URLSearchParams([['u', svc.secrets.username], ['t', md5(svc.secrets.password + 'x')], ['s', 'x'], ['c', 'Symfonium'], ['f', 'json'], ...ids, ['current', 'nd3'], ['position', '61500']] as [string, string][])}` });
+  assert.equal(r.json()['subsonic-response'].status, 'ok');
+  const q = (await mia('getPlayQueue')).body.playQueue;
+  assert.deepEqual(q.entry.map((x: { id: string }) => x.id), ['nd1', 'nd3', 'nd2']);
+  assert.equal(q.current, 'nd3');
+  assert.equal(q.position, 61500);
+  assert.equal(q.changedBy, 'Symfonium');
+  const byIndex = (await mia('getPlayQueueByIndex')).body.playQueueByIndex;
+  assert.equal(byIndex.currentIndex, 1);
+  // someone else's queue is their own
+  assert.equal((await boss('getPlayQueue')).body.playQueue, undefined);
+
+  await mia('savePlayQueueByIndex', { id: 'nd4', currentIndex: '0', position: '1000' });
+  assert.equal((await mia('getPlayQueue')).body.playQueue.current, 'nd4');
+  assert.equal((await mia('savePlayQueue', { id: 'nd4', current: 'nd1' })).body.status, 'failed');
+  await mia('savePlayQueue');
+  assert.equal((await mia('getPlayQueue')).body.playQueue, undefined);
+
+  await mia('createBookmark', { id: 'nd2', position: '30000', comment: 'chorus' });
+  await mia('createBookmark', { id: 'nd2', position: '45000' });
+  const marks = (await mia('getBookmarks')).body.bookmarks.bookmark;
+  assert.equal(marks.length, 1);
+  assert.equal(marks[0].position, 45000);
+  assert.equal(marks[0].entry.id, 'nd2');
+  assert.deepEqual((await boss('getBookmarks')).body.bookmarks.bookmark, []);
+  await mia('deleteBookmark', { id: 'nd2' });
+  assert.deepEqual((await mia('getBookmarks')).body.bookmarks.bookmark, []);
 });

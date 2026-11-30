@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { HubError, type HubAdminService, type HubCatalogStatus, type HubAdminUser, type HubContainer, type HubLibraryStatus, type HubListening, type HubServerStatus, type HubTagEdit, type HubTrashAlbum } from '../sources/hub';
+import { HubError, type HubAdminService, type HubBackups, type HubCatalogStatus, type HubAdminUser, type HubContainer, type HubLibraryStatus, type HubListening, type HubServerStatus, type HubTagEdit, type HubTrashAlbum } from '../sources/hub';
 import { hubClient } from '../store/hub';
 import { GenreReview } from './GenreReview';
 import { PlexImport } from './PlexImport';
@@ -646,6 +646,76 @@ function DeletedAlbums() {
   );
 }
 
+/** Save a Blob as a file. */
+function saveBlob(blob: Blob, name: string) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30_000);
+}
+
+/** Nightly backups (hub/src/autoBackup.ts): on or off, how many to keep, the copies kept, and one now. */
+function NightlyBackups() {
+  const [b, setB] = useState<HubBackups>();
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    hubClient()?.backups().then(setB, (e) => setMsg(String((e as Error).message ?? e)));
+  }, []);
+  const act = async (f: () => Promise<HubBackups>, done = '') => {
+    setBusy(true);
+    try {
+      setB(await f());
+      setMsg(done);
+    } catch (e) {
+      setMsg(`Failed: ${(e as Error).message ?? e}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (!b) return msg ? <section><h2>Nightly backups</h2><div className="errors">{msg}</div></section> : null;
+  const when = (t: number) => new Date(t).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return (
+    <section>
+      <h2>Nightly backups</h2>
+      <p className="muted small">
+        Each night at about 3 AM (or when it next starts, if it was off then) the Hub copies its database into <code>{b.dir}</code> and
+        keeps the newest ones. With Navidrome off, hearts, plays, playlists and play queues live only on the Hub, so this is cheap
+        insurance. {b.dirFromEnv ? '' : <>Set <code>WAVELENGTH_BACKUP_DIR</code> to put them on another disk.</>} Restore one with
+        Restore a backup below.
+      </p>
+      <div className="row gap wrap">
+        <label className="row gap small">
+          <input type="checkbox" checked={b.on} disabled={busy} onChange={(e) => void act(() => hubClient()!.setBackups({ on: e.target.checked }))} />
+          Back up every night
+        </label>
+        <label className="row gap small">
+          Keep
+          <select value={b.keep} disabled={busy} onChange={(e) => void act(() => hubClient()!.setBackups({ keep: Number(e.target.value) }))}>
+            {[3, 7, 14, 30].concat([3, 7, 14, 30].includes(b.keep) ? [] : [b.keep]).sort((x, y) => x - y).map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </label>
+        <button className="btn small ghost" disabled={busy} onClick={() => void act(() => hubClient()!.backupNow(), 'Backed up')}>{busy ? 'Working…' : 'Back up now'}</button>
+        {msg && <span className="small">{msg}</span>}
+      </div>
+      {b.lastError && <div className="errors small">The last nightly backup failed: {b.lastError}</div>}
+      {b.files.length ? (
+        <ul className="small" style={{ marginTop: 8, listStyle: 'none', padding: 0 }}>
+          {b.files.map((f) => (
+            <li key={f.name}>
+              {when(f.at)} · {gb(f.bytes)}{' '}
+              <button className="link small" onClick={() => hubClient()!.keptBackup(f.name).then((blob) => saveBlob(blob, f.name), (e) => setMsg(`Failed: ${(e as Error).message ?? e}`))}>Download</button>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="muted small">No nightly backups yet.</p>}
+    </section>
+  );
+}
+
 /** Settings → Server (Hub admins): how the Hub is doing, and a backup of its database. */
 export function ServerTab() {
   const [s, setS] = useState<HubServerStatus>();
@@ -661,13 +731,7 @@ export function ServerTab() {
     setBackup('Making a backup…');
     try {
       const { name, blob } = await hubClient()!.backup();
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = name;
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 30_000);
+      saveBlob(blob, name);
       setBackup(`Saved ${name} (${gb(blob.size)})`);
     } catch (e) {
       setBackup(`Failed: ${(e as Error).message ?? e}`);
@@ -751,6 +815,7 @@ export function ServerTab() {
       <PlexImport />
       <TagEdits />
       <DeletedAlbums />
+      <NightlyBackups />
       <section>
         <h2>Backup</h2>
         <p className="muted small">
