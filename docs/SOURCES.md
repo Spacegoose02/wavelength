@@ -129,6 +129,20 @@ history) → Deezer artist search → albums released in the last 42 days. Cache
 one at a time, and `GET /artist/:id/related?limit=20` + `GET /search/artist?q=` for suggestions. Deezer's
 `200 {"error": …}` answers count as failures. Details in [RELEASE-RADAR.md](RELEASE-RADAR.md).
 
+## Discovery: Deezer, then ListenBrainz — `src/lib/listenBrainz.ts`, `hub/src/listenbrainz.ts`
+Related artists and an artist's best-known songs (Song radio, Popular, Made for you, For you, the DJ's tools)
+come from Deezer's keyless public API first. When Deezer throws or returns nothing for an artist, ListenBrainz
+answers instead, also keyless:
+- **Who**: MusicBrainz `GET /ws/2/artist/?query=artist:"…"`, exact normalised name (or the artist's hand-made
+  match). One request a second, queued; a 503 "busy" is tried once more on the Hub.
+- **Similar**: `GET https://labs.api.listenbrainz.org/similar-artists/json?artist_mbids=…&algorithm=session_based_days_7500_session_300_contribution_5_threshold_10_limit_100_filter_True_skip_30`
+  → `[{ artist_mbid, name, score }]`. No CORS, so it's on the Hub's `/api/fetch` list.
+- **Top songs**: `GET https://api.listenbrainz.org/1/popularity/top-recordings-for-artist/{mbid}` →
+  `[{ recording_name, artist_name, release_name, length, caa_release_mbid, caa_id }]`.
+
+Cached a day (Hub) or per session (app). No clips and no explicit flag: kids get no ListenBrainz songs.
+Release Radar, charts and downloads stay on Deezer. See USER-GUIDE.md "When Deezer can't answer".
+
 ## Matching the same song across services — `src/lib/match.ts`
 `findTrackOnSource()` searches a library for `artist + title`, compares normalised titles (dropping
 `(feat…)`, `[Remaster]`, track numbers) and the **primary** artist (`"A Featuring B & C"` → `A`). Used for

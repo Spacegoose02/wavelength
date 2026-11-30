@@ -1,6 +1,7 @@
 import { withoutDontPlay } from './dontPlay';
 import { sameNameArtists } from './artistMatch';
 import { getJson, qs } from './http';
+import { lbArtist, lbSimilarArtists, lbTopSongsFor } from './listenBrainz';
 import { findInLibrary, pool, primaryArtist } from './match';
 import { norm } from '../sources/registry';
 import type { Track } from '../sources/types';
@@ -8,7 +9,8 @@ import type { Track } from '../sources/types';
 /**
  * Song radio: a queue of songs from your own library that sound like one song or artist. Deezer says who's
  * related to the artist and what their best-known songs are; each of those found in your library (Navidrome,
- * then Plex) goes in. Nothing is downloaded, so it only ever plays what you already have.
+ * then Plex) goes in. When Deezer is down or doesn't know the artist, ListenBrainz answers the same two questions
+ * (lib/listenBrainz.ts). Nothing is downloaded, so it only ever plays what you already have.
  */
 
 const DZ = 'https://api.deezer.com';
@@ -37,17 +39,36 @@ export function interleave<T>(groups: T[][]): T[] {
   return out;
 }
 
+/** Deezer's answer: the artist's and related artists' best-known songs. null when Deezer can't give one. */
+async function fromDeezer(artist: string): Promise<Candidate[][] | null> {
+  const id = await deezerArtistId(artist);
+  if (!id) return null;
+  const related = await getJson(`${DZ}/artist/${id}/related?${qs({ limit: RELATED })}`).catch(() => null);
+  const others = ((related?.data ?? []) as { id: number }[]).map((a) => a.id);
+  const groups = await pool([id, ...others], 4, (a, i) => topSongs(a, i === 0 ? PER_ARTIST + 3 : PER_ARTIST));
+  return groups.some((g) => g.length) ? groups : null;
+}
+
+/** The same from ListenBrainz. null when it doesn't know the artist either. */
+async function fromListenBrainz(artist: string): Promise<Candidate[][] | null> {
+  const me = await lbArtist(artist);
+  if (!me) return null;
+  const similar = await lbSimilarArtists(me, RELATED);
+  const groups = await pool([me, ...similar], 4, (a, i) => lbTopSongsFor(a, i === 0 ? PER_ARTIST + 3 : PER_ARTIST).catch(() => [] as Candidate[]));
+  return groups.some((g) => g.length) ? groups : null;
+}
+
 /**
- * Songs like `seed` from your library, the seed itself first when it's a track. Empty when Deezer doesn't
- * know the artist or nothing related is in your library.
+ * Songs like `seed` from your library, the seed itself first when it's a track. Empty when neither Deezer nor
+ * ListenBrainz knows the artist, or nothing related is in your library.
  */
 export async function songRadio(seed: { artist: string; title?: string; track?: Track }, onProgress?: (found: number) => void): Promise<Track[]> {
   const artist = primaryArtist(seed.artist);
-  const id = await deezerArtistId(artist);
-  if (!id) return seed.track ? [seed.track] : [];
-  const related = await getJson(`${DZ}/artist/${id}/related?${qs({ limit: RELATED })}`).catch(() => null);
-  const ids = [id, ...((related?.data ?? []) as { id: number }[]).map((a) => a.id)];
-  const groups = await pool(ids, 4, (a, i) => topSongs(a, i === 0 ? PER_ARTIST + 3 : PER_ARTIST));
+  const dz = await fromDeezer(artist).catch(() => null);
+  // only the artist's own songs means Deezer's related artists failed (or it knows too little): ListenBrainz may
+  // do better, and Deezer's few are kept for when it doesn't
+  const groups = (dz && dz.length > 1 ? dz : null) ?? (await fromListenBrainz(artist).catch(() => null)) ?? dz;
+  if (!groups) return seed.track ? [seed.track] : [];
   // shuffle within each artist, so two radios from the same seed aren't the same
   for (const g of groups) g.sort(() => Math.random() - 0.5);
 
