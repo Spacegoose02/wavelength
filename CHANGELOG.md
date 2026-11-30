@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- **What's this song?** Name a song from 10 seconds of sound, like Shazam: through the microphone (on the
+  **Search** page), or from the radio station that's playing (in **Now Playing**, up front when the station sends
+  no titles). The answer shows with **Play** / **Play next** when it's in your library, else **Get this song**
+  (request, deemix or yt-dlp, as in Discover), and the last 30 songs named stay on the device. The Hub asks
+  **AudD** or **ACRCloud** with a key an admin saves under **Settings → Features → What's this song?** (off until
+  then), converts the clip to MP3 with ffmpeg, counts lookups against a monthly household limit (200 to start), and
+  kids only see songs that are OK for kids. AcoustID was considered, but it can't name a clip from the middle of a
+  song. `hub/src/recognize.ts`, `hub/src/routes/songId.ts`, `src/lib/songId.ts`, `src/components/SongId.tsx`;
+  see [What's this song?](docs/USER-GUIDE.md#whats-this-song). **Hub update needed.**
 - **Lyrics from your own files again, with Navidrome off.** The Hub now serves the lyrics kept with your music, as
   Navidrome did: a `.lrc` file next to the song, or the lyrics tag inside it (ID3 `USLT`, FLAC / Vorbis / Opus
   `LYRICS` / `UNSYNCEDLYRICS`, MP4 `©lyr`), synced first (`hub/src/fileLyrics.ts`, `getLyricsBySongId` and

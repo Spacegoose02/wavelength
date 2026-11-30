@@ -11,6 +11,7 @@ import { useUi } from '../store/ui';
 import { AlbumCard, ArtistCard, Cover, Empty, Spinner, TrackList } from '../components/common';
 import { BookCard } from './Books';
 import { PodcastCard } from './Podcasts';
+import { SongIdButton } from '../components/SongId';
 
 const EMPTY: SearchResults = { artists: [], albums: [], tracks: [], stations: [], books: [], podcasts: [] };
 
@@ -80,6 +81,7 @@ export function Search({ initial }: { initial?: string }) {
       <header className="page-head">
         <input autoFocus className="search-big" placeholder="Search artists, albums, tracks, audiobooks, stations…" value={q} onChange={(e) => setQ(e.target.value)} />
         {busy && <Spinner />}
+        <SongIdButton className="btn songid-search" />
       </header>
       {!q.trim() && recent.length > 0 && (
         <section className="recent-searches">

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { FEATURE_INFO, type FeatureKey } from '../lib/features';
 import { hubClient, useHub } from '../store/hub';
 import type { HubSonicStatus, HubTourSettings } from '../sources/hub';
+import type { SongIdAdmin, SongIdAdminPut } from '../../hub/src/api/songId';
 
 /**
  * Settings → Features (Hub admins): switch each newer feature on or off for the household, and separately
@@ -70,6 +71,60 @@ function TourSetup() {
   );
 }
 
+/** "What's this song?": the recognition service, its key (kept on the Hub) and the household's monthly limit. */
+function SongIdSetup() {
+  const c = hubClient()!;
+  const [st, setSt] = useState<SongIdAdmin>();
+  const [key, setKey] = useState('');
+  const [secret, setSecret] = useState('');
+  const [limit, setLimit] = useState('');
+  const [msg, setMsg] = useState('');
+  useEffect(() => {
+    c.adminSongId().then((r) => { setSt(r); setLimit(r.monthlyLimit === null ? '' : String(r.monthlyLimit)); }).catch((e) => setMsg(errText(e)));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!st) return msg ? <div className="errors small">{msg}</div> : null;
+  const save = (b: SongIdAdminPut, done = '') =>
+    c.saveAdminSongId(b).then((r) => { setSt(r); setKey(''); setSecret(''); setMsg(done); }, (e) => setMsg(errText(e)));
+  const acr = st.provider === 'acrcloud';
+  return (
+    <div className="tour-setup small">
+      <div className="chips">
+        {([['audd', 'AudD'], ['acrcloud', 'ACRCloud']] as const).map(([v, label]) => (
+          <button key={v} className={`chip ${st.provider === v ? 'on' : ''}`} onClick={() => save({ provider: v })}>{label}</button>
+        ))}
+      </div>
+      <div className="row gap wrap">
+        <input type="password" value={key} placeholder={st.keySet ? `${acr ? 'Access key' : 'Token'} saved (${st.hint ?? 'can’t be read'})` : acr ? 'ACRCloud access key' : 'AudD API token'} onChange={(e) => setKey(e.target.value)} />
+        <button className="btn small" disabled={!key.trim()} onClick={() => save({ key }, 'Key saved')}>Save</button>
+        {st.keySet && <button className="btn small" onClick={() => save({ key: '' }, 'Key removed')}>Remove</button>}
+      </div>
+      {acr && <>
+        <div className="row gap wrap">
+          <input type="password" value={secret} placeholder={st.secretSet ? 'Access secret saved' : 'ACRCloud access secret'} onChange={(e) => setSecret(e.target.value)} />
+          <button className="btn small" disabled={!secret.trim()} onClick={() => save({ secret }, 'Secret saved')}>Save</button>
+        </div>
+        <div className="row gap wrap">
+          <input defaultValue={st.host} placeholder="Host, e.g. identify-eu-west-1.acrcloud.com" onBlur={(e) => e.target.value.trim() !== st.host && save({ host: e.target.value }, 'Host saved')} />
+        </div>
+      </>}
+      <div className="row gap wrap">
+        <label className="row gap">Lookups a month
+          <input type="number" min={0} style={{ width: 90 }} value={limit} placeholder="No limit" onChange={(e) => setLimit(e.target.value)}
+            onBlur={() => save({ monthlyLimit: limit.trim() === '' ? null : Number(limit) }, 'Limit saved')} />
+        </label>
+        <span className="muted">{st.used} used this month</span>
+      </div>
+      {st.unreadable && <span className="errors">The saved key can’t be read (the Hub’s secret key changed). Enter it again.</span>}
+      <span className="muted">
+        {acr
+          ? <>A project from <a href="https://console.acrcloud.com/" target="_blank" rel="noreferrer">ACRCloud’s console</a> (Audio &amp; Video Recognition, with the music bucket): its host, access key and secret.</>
+          : <>A token from <a href="https://dashboard.audd.io/" target="_blank" rel="noreferrer">dashboard.audd.io</a>. A family can use its own token (Settings → Families).</>}
+        {' '}Both charge per lookup after a free allowance; the limit stops lookups for the whole household until next month. It stays on the Hub. {msg}
+      </span>
+    </div>
+  );
+}
+
 export function FeaturesAdminTab() {
   const c = hubClient();
   const [features, setFeatures] = useState<Switches | null>(null);
@@ -121,6 +176,7 @@ export function FeaturesAdminTab() {
                 </label>
                 {f.key === 'sonic' && s.on && <SonicProgress />}
                 {f.key === 'tourDates' && s.on && <TourSetup />}
+                {f.key === 'songId' && s.on && <SongIdSetup />}
                 <label className="check feature-kids" title="Also on for kid profiles">
                   <input type="checkbox" checked={s.on && s.kids} disabled={!s.on} onChange={(e) => save(f.key, { kids: e.target.checked })} />
                   <small>Kids</small>

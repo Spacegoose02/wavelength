@@ -4,6 +4,7 @@ import type { DeemixItem } from '../lib/deemixQueue';
 import type { Track } from './types';
 import type { IndexedSong, LibrarySearchResponse } from '../../hub/src/api/library';
 import type { LyricsCacheResponse, LyricsCachePut } from '../../hub/src/api/lyrics';
+import type { SongIdAdmin, SongIdAdminPut, SongIdAnswer, SongIdStatus } from '../../hub/src/api/songId';
 import type { ActivityReport, HouseActivity } from '../../hub/src/api/activity';
 
 /**
@@ -54,7 +55,7 @@ export interface HubFamily {
 /** person: each person's own Autodownload switch · auto: grown-ups download straight away · request: everyone requests · off: nothing. */
 export type HubFamilyDownloads = 'person' | 'auto' | 'request' | 'off';
 
-export type HubSharedKeyName = 'anthropic' | 'openai' | 'ollama' | 'tours' | 'lastfmKey' | 'lastfmSecret' | 'fanart' | 'discordAppId' | 'spotifyClientId' | 'spotifyClientSecret';
+export type HubSharedKeyName = 'anthropic' | 'openai' | 'ollama' | 'tours' | 'audd' | 'lastfmKey' | 'lastfmSecret' | 'fanart' | 'discordAppId' | 'spotifyClientId' | 'spotifyClientSecret';
 /** Whether Connect Spotify is set up for you, and who may set it up (hub/src/routes/spotify.ts). */
 export interface HubSpotifyStatus {
   configured: boolean;
@@ -77,7 +78,7 @@ export interface HubSharedKey {
   label: string;
   secret: boolean;
   /** Where the whole Hub's value lives: here, or the AI DJ's or tour dates' own settings. */
-  hubWide: 'here' | 'dj' | 'tours';
+  hubWide: 'here' | 'dj' | 'tours' | 'songId';
   set: boolean;
   hint: string | null;
 }
@@ -1508,6 +1509,20 @@ export class HubClient {
     if (!res.ok) throw new HubError(res.status, data.error || `${res.status} ${res.statusText || 'error'}`, false);
     return data.text ?? '';
   }
+  /** "What's this song?" (lib/songId.ts): whether this person can use it. */
+  songIdStatus = () => this.call<SongIdStatus>('GET', '/api/song-id');
+  /** A clip (from the microphone or what's playing) → the song, or null. */
+  async songId(clip: Blob): Promise<SongIdAnswer> {
+    const type = /^audio\//.test(clip.type) ? clip.type : 'audio/mpeg';
+    const headers: Record<string, string> = { 'content-type': type };
+    if (this.token) headers.authorization = `Bearer ${this.token}`;
+    const res = await http(`${this.url}/api/song-id`, { method: 'POST', headers, body: await clip.arrayBuffer() });
+    const data = (await res.json().catch(() => ({}))) as SongIdAnswer & { error?: string };
+    if (!res.ok) throw new HubError(res.status, data.error || `${res.status} ${res.statusText || 'error'}`, false);
+    return { match: data.match ?? null, ...(data.hidden && { hidden: true }) };
+  }
+  adminSongId = () => this.call<SongIdAdmin>('GET', '/api/admin/song-id');
+  saveAdminSongId = (b: SongIdAdminPut) => this.call<SongIdAdmin>('PUT', '/api/admin/song-id', b);
   djAdminVoice = () => this.call<HubDjVoiceInfo>('GET', '/api/admin/dj/voice');
   testDjVoice = (b: { voice?: string; text?: string }) => this.blob('/api/admin/dj/voice/test', b);
   djAdmin = () => this.call<HubDjAdmin>('GET', '/api/admin/dj');

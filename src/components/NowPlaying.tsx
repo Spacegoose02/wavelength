@@ -14,6 +14,8 @@ import { CastButton } from './CastButton';
 import { CreditsButton } from './CreditsButton';
 import { TogetherButton } from './Together';
 import { RadioGetButton } from './RadioGetButton';
+import { SongIdButton } from './SongId';
+import { songFromTitle } from '../lib/radioPicks';
 import { SongRadioButton } from './SongRadioButton';
 import { SleepButton } from './SleepButton';
 import { ChaptersButton, SkipButton, SpeedButton } from './SpokenControls';
@@ -85,6 +87,7 @@ export function NowPlaying() {
             {t.kind !== 'book' && <AddToPlaylist tracks={[t]} label="Add to playlist" />}
             {t.kind === 'track' && <button className={`chip ${showLyrics ? 'on' : ''}`} onClick={() => setShowLyrics(!showLyrics)} title="Lyrics">Lyrics</button>}
             {live && <RadioGetButton text={p.liveTitle} />}
+            {live && !songFromTitle(p.liveTitle) && <SongIdButton from="playing" />}
             {isSpoken(t) && <><SpeedButton track={t} /><ChaptersButton track={t} /><SleepButton /></>}
             <CastButton className="chip" />
             <DjModeButton />
@@ -101,6 +104,7 @@ export function NowPlaying() {
                 <VideoButton track={t} />
               </>}
               {t.kind === 'episode' && <VideoButton track={t} />}
+              {live && songFromTitle(p.liveTitle) && <SongIdButton from="playing" />}
               <CreditsButton track={t} />
               <TogetherButton className="chip" />
               <DevicesButton className="chip" />

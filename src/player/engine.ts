@@ -28,6 +28,8 @@ let analyser: AnalyserNode | null = null;
 /** mid (L+R) and side (L−R) spectra for finding the lead vocal (player/voice.ts) */
 let midTap: AnalyserNode | null = null;
 let sideTap: AnalyserNode | null = null;
+/** every deck's sound before the EQ and Sing mode: what "What's this song?" listens to (lib/songId.ts) */
+let clipBus: GainNode | null = null;
 let preamp: GainNode | null = null;
 /** Sing mode: the centre of the vocal range, taken back off both channels (−amount); 0 = off. */
 let vocalCut: GainNode | null = null;
@@ -143,6 +145,7 @@ function ensureGraph() {
   deckBus.channelCountMode = 'explicit';
   deckBus.channelInterpretation = 'speakers';
   deckBus.connect(preamp);
+  clipBus = deckBus;
   const centre = c.createGain();
   centre.channelCount = 1;
   centre.channelCountMode = 'explicit';
@@ -270,6 +273,17 @@ export const engine = {
   /** The player's Web Audio context while it's running (the talking DJ plays through it: lib/djVoice.ts). */
   audioContext(): AudioContext | null {
     return ctx && ctx.state === 'running' ? ctx : null;
+  },
+  /**
+   * The sound that's playing, as a stream to record (lib/songId.ts), before the EQ and Sing mode touch it. null when
+   * it can't be read: a radio station without CORS on the plain element, a speaker, or audio not started yet.
+   */
+  captureStream(): { stream: MediaStream; stop(): void } | null {
+    if (!ctx || !clipBus || remote || !isDeck(current) || ctx.state !== 'running') return null;
+    const dest = ctx.createMediaStreamDestination();
+    const bus = clipBus;
+    bus.connect(dest);
+    return { stream: dest.stream, stop: () => bus.disconnect(dest) };
   },
   /** Mid and side spectra for vocal detection (player/voice.ts), or null when the song can't be read. */
   voiceTaps() {

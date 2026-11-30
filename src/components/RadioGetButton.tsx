@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useDeemixQueue, useFollowDeemix } from '../lib/deemixQueue';
-import { NotOnDeezer, sendSong } from '../lib/getSong';
+import { NotOnDeezer, sendSong, type Wanted } from '../lib/getSong';
 import { findInLibrary } from '../lib/match';
 import { radioGetStatus, type RadioSent } from '../lib/radioGet';
 import { songFromTitle } from '../lib/radioPicks';
@@ -16,9 +16,10 @@ const RECHECK_FOR_MS = 30 * 60_000;
  * On a radio station, the song it's playing: queue it from your library when you have it, else Get or Request
  * it (lib/getSong.ts), like a song in Discover. After sending, it follows the download in deemix's queue
  * (lib/radioGet.ts) and checks the library again until the song is there, then offers to queue it.
+ * `song` instead of the station's `text`: a song named by "What's this song?" (components/SongId.tsx).
  */
-export function RadioGetButton({ text, className = 'chip' }: { text?: string; className?: string }) {
-  const song = songFromTitle(text);
+export function RadioGetButton({ text, song: given, className = 'chip' }: { text?: string; song?: Wanted; className?: string }) {
+  const song = given ?? songFromTitle(text);
   const [mine, setMine] = useState<Track | null>();
   const [queued, setQueued] = useState(false);
   const [sending, setSending] = useState(false);

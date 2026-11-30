@@ -958,6 +958,62 @@ stay, wide guitars and backing vocals mostly stay, and a song in mono loses its 
 song playing on a speaker (casting) or from a server that blocks the equalizer. The critters sing less too,
 since they listen for the same voice. Admins can turn it off in **Settings → Features**.
 
+## What's this song?
+
+Hear a song you like, in a shop, on TV or on a radio station that doesn't say what it's playing? Press **What's this
+song?** and Wavelength listens for 10 seconds, names it, and shows the cover, artist, album and year.
+
+- **Where:** on the **Search** page (next to the search box; just the icon on a phone), and in **Now Playing**
+  on a radio station: up front when the station sends no song titles (DJ mixes, "sessions" stations), under
+  **More** when it does.
+- **What it listens to:** from Search, the **microphone** (hold it near the music). From a radio station, **what's
+  playing in the app** itself, so the room can be noisy or the volume down. The sheet has buttons to switch:
+  **Listen to the room** and **Listen to what's playing**. Press **Stop and look it up now** to send what it has
+  heard so far.
+- **Then:** when the song is in your library, **Play** or **Play next**. When it isn't, **Get this song**, which
+  works like Get in Discover: it asks your Hub admin, or sends it to deemix (or yt-dlp) if you have Autodownload,
+  and turns into **Queue from library** once it's there. **Open in other apps** opens a page with the song on every
+  streaming service, when the service sent one.
+- **Named on this device** lists the last 30 songs named here, newest first. Press one to see it again; **Clear**
+  forgets them.
+- **Not found?** Try again closer to the music, ideally during the singing rather than a quiet intro. Speech over
+  the music (a DJ talking, a TV show) makes it harder.
+- **Kids** only see songs that are OK for kids. A song that isn't shows as "That song isn't available on your
+  profile".
+
+It needs a Hub, and an admin turns it on (below). Listening to what's playing needs the player to be able to read
+the sound: it works for songs from your library and most radio stations, but not while casting to a speaker. For
+a station the player can't read, the desktop and Android apps fetch 10 seconds of the station's stream themselves;
+in a browser, use the microphone.
+
+### Setting it up (admins)
+
+Naming songs from a few seconds of sound, through a noisy room, needs a recognition service. Wavelength works with
+two; both charge per lookup after a free allowance, so the Hub counts lookups and stops at a monthly limit.
+
+1. **Settings → Features → What's this song?**: turn it on (and **Kids** off if kids shouldn't have it).
+2. Pick the service and paste its key:
+   - **AudD** (simplest): sign up at [dashboard.audd.io](https://dashboard.audd.io/) and copy the API token.
+   - **ACRCloud**: in [ACRCloud's console](https://console.acrcloud.com/), make an **Audio & Video Recognition**
+     project with the music bucket, then copy its **host** (like `identify-eu-west-1.acrcloud.com`), **access key**
+     and **access secret**.
+3. **Lookups a month** (200 to start) is for the whole household. It shows how many were used this month; leave it
+   empty for no limit. Only lookups the service answered are counted.
+
+The key stays on the Hub: phones and PCs send the clip to the Hub, and the Hub asks the service. A family can use its
+own AudD token (**Settings → Users → Families → Shared keys**).
+
+Why not a free, open service like AcoustID? AcoustID (Chromaprint) identifies whole files from their start, which is
+great for tagging a library but can't name 10 seconds from the middle of a song heard through a microphone.
+
+> **Developer notes.** App: `src/lib/songId.ts` (recording from the mic with `MediaRecorder`, from the player with
+> `engine.captureStream()`, which taps the decks before the EQ and Sing mode, or the station's own stream through
+> `http()`), `src/components/SongId.tsx` (the sheet; Get reuses `RadioGetButton`), `src/lib/songIdHistory.ts`
+> (the list on this device). Hub: `hub/src/recognize.ts` turns the clip into 15 s of mono MP3 with ffmpeg, asks
+> AudD (`return=deezer,spotify,apple_music`, so the Deezer link goes straight to Get) or ACRCloud (`/v1/identify`,
+> HMAC-SHA1 signed), counts the lookup and applies the kid check (`songNotForKids`). Routes in
+> `hub/src/routes/songId.ts`, shapes in `hub/src/api/songId.ts`, tests in `hub/test/songId.test.ts`.
+
 ## Music videos
 
 With a Hub where **Music videos** is on (**Settings → Features**; off for kid profiles unless an admin ticks
@@ -2121,7 +2177,8 @@ The title is checked every 15 seconds, so a new song can take that long to appea
 
 **Still only the station name?** Then the station doesn't send song titles at all. That's common for DJ mix
 and "sessions" stations, which play one long mix rather than separate songs. Nothing in the stream says
-what's playing, so the only way to name the song is to recognise the audio, like Shazam does.
+what's playing, so the only way to name the song is to recognise the audio, like Shazam does: press
+[**What's this song?**](#whats-this-song) in Now Playing.
 
 > **Developer notes.** `watchNowPlaying` in `store/player.ts` tries the now-playing page, then
 > `streamTitle()` in `sources/radio.ts`, and keeps using whichever gave a title first. The ICY parser is

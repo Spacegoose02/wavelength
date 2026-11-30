@@ -8,7 +8,7 @@ import { useHub } from '../store/hub';
 
 export type FeatureKey =
   | 'homeMixes' | 'blend' | 'smartOffline' | 'sonic' | 'automix' | 'cast' | 'djVoice' | 'djWeb' | 'djMode' | 'artistInfo' | 'tourDates'
-  | 'singMode' | 'musicVideos' | 'publicShares' | 'discordStatus' | 'mouthTuner' | 'exclusiveAudio' | 'lyricsTranslate';
+  | 'singMode' | 'musicVideos' | 'publicShares' | 'discordStatus' | 'mouthTuner' | 'exclusiveAudio' | 'lyricsTranslate' | 'songId';
 
 export interface FeatureInfo {
   key: FeatureKey;
@@ -37,6 +37,7 @@ export const FEATURE_INFO: FeatureInfo[] = [
   { key: 'discordStatus', label: 'Discord status', help: 'Shows “Listening to …” on Discord from the Windows app (each person still turns it on).', standalone: true },
   { key: 'mouthTuner', label: 'Critter mouth tuner', help: 'Lets people tune how the critters’ mouths follow the singing. Off puts everyone back on the defaults.', standalone: true },
   { key: 'lyricsTranslate', label: 'Translate lyrics', help: 'Translate a song’s lyrics, or write them in Latin letters (Japanese, Korean, Chinese…), with the AI DJ’s key, or Ollama for free. One call per song and language for the whole house; counted toward the AI DJ limits.', standalone: false },
+  { key: 'songId', label: 'What’s this song?', help: 'Name a song from 10 seconds of sound: through the microphone, or from the radio station that’s playing when it doesn’t say. Then play it from the library or get it. Needs an AudD or ACRCloud key; lookups are counted and stop at the monthly limit below. Kids only see songs that are OK for kids.', standalone: false },
   { key: 'exclusiveAudio', label: 'Bit-perfect output (Windows)', help: 'Plays files at their own sample rate and bit depth straight to the sound card (WASAPI exclusive). People turn it on in Settings → Playback; the equalizer and visualizers are off while it’s in use.', standalone: true },
 ];
 
