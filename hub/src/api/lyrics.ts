@@ -7,6 +7,8 @@ export interface LyricLine {
   /** seconds; undefined for plain (unsynced) lyrics */
   time?: number;
   text: string;
+  /** each word's time (seconds), from enhanced LRC */
+  words?: { time: number; text: string }[];
 }
 
 export interface Lyrics {

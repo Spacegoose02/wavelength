@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+- **Lyrics from your own files again, with Navidrome off.** The Hub now serves the lyrics kept with your music, as
+  Navidrome did: a `.lrc` file next to the song, or the lyrics tag inside it (ID3 `USLT`, FLAC / Vorbis / Opus
+  `LYRICS` / `UNSYNCEDLYRICS`, MP4 `©lyr`), synced first (`hub/src/fileLyrics.ts`, `getLyricsBySongId` and
+  `getLyrics` in `hub/src/routes/relay.ts`). Before, it answered "no lyrics" and the app fell back to LRCLIB. They
+  show as "Lyrics from your music files", and Symfonium, Feishin and other Subsonic apps get them too. See
+  [Lyrics in your files](docs/HUB.md#lyrics-in-your-files-navidrome-off). **Hub update needed.**
+- **Word-by-word lyrics.** Lyrics with a time for each word (enhanced LRC, from your files or LRCLIB) light up word by
+  word on the line being sung, and the critters' mouths in Sing mode stop with the last word and stay shut through
+  pauses inside a line (`parseLrc`, `currentWord` in `src/lib/lyrics.ts`; `sungLines` in `src/lib/singAlong.ts`).
+  Word times are shared through the Hub's lyrics cache too.
+- **Other apps resume where they left off.** With Navidrome off, the Hub keeps each person's play queue and bookmarks
+  (`savePlayQueue`, `getPlayQueue`, the OpenSubsonic `…ByIndex` pair and the bookmark calls; migration 48,
+  `hub/src/playQueue.ts`), so Symfonium, Feishin and the like pick up on another device. **Hub update needed.**
+- **Nightly backups.** The Hub copies its database each night at about 3 AM to `WAVELENGTH_BACKUP_DIR` (default
+  `backups` in the data folder) and keeps the newest 7. **Settings → Server → Nightly backups** turns it off,
+  changes how many are kept, makes one now and downloads any of them (`hub/src/autoBackup.ts`,
+  `/api/admin/backups`). See [Backups](docs/HUB.md#backups). **Hub update needed.**
+
 ## 0.64.0
 - **A warning when thinking would starve the DJ's answers.** On a station's **How fast the DJ answers**, a
   **Longest answer** under 4000 tokens with thinking on now says why it fails: the thinking counts toward the

@@ -37,6 +37,10 @@ export interface Config {
   dockerUrl: string;
   /** Container names admins may see and start, stop or restart. Empty = none, even with dockerUrl set. */
   dockerContainers: string[];
+  /** Where the nightly database copies go (autoBackup.ts): WAVELENGTH_BACKUP_DIR, else `backups` in the data folder. */
+  backupDir?: string;
+  /** backupDir came from WAVELENGTH_BACKUP_DIR (the app says so, and doesn't suggest setting it). */
+  backupDirFromEnv?: boolean;
 }
 
 export interface SsoConfig {
@@ -125,6 +129,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     lastfmSecret: (env.WAVELENGTH_LASTFM_SECRET ?? '').trim(),
     dockerUrl: (env.WAVELENGTH_DOCKER_URL ?? '').trim().replace(/\/+$/, ''),
     dockerContainers: list(env.WAVELENGTH_DOCKER_CONTAINERS).map((s) => s.replace(/^\//, '')),
+    backupDir: (env.WAVELENGTH_BACKUP_DIR ?? '').trim().replace(/\/+$/, '') || join(dataDir, 'backups'),
+    backupDirFromEnv: !!(env.WAVELENGTH_BACKUP_DIR ?? '').trim(),
     webDir: (env.WAVELENGTH_WEB_DIR ?? fileURLToPath(new URL('../web', import.meta.url))).replace(/\/+$/, ''),
   };
 }

@@ -324,6 +324,7 @@ profile's username signs into that profile instead of getting a new one.
 | `WAVELENGTH_LASTFM_SECRET` | — | That API account's shared secret. |
 | `WAVELENGTH_DOCKER_URL` | — | A Docker socket proxy, e.g. `http://docker-socket-proxy:2375`. Turns on Docker control (below). Never the Docker socket itself. |
 | `WAVELENGTH_DOCKER_CONTAINERS` | — | Comma-separated container names admins may see, start, stop and restart, e.g. `navidrome,slskd`. Others stay invisible. |
+| `WAVELENGTH_BACKUP_DIR` | `<data>/backups` | Where the nightly database copies go ([Backups](#backups)). Point it at a folder on another disk (a second volume in Docker) so a failed disk doesn't take the copies with it. |
 | `WAVELENGTH_SSO` | `false` | Accept tinyauth identity headers on `/auth/sso/`. This and the SSO settings below can be set in the app instead (Settings → Users → Single sign-on); one set here wins and is locked there. |
 | `WAVELENGTH_PROXY_SECRET` | — | Value the proxy sends as `X-Wavelength-Proxy-Secret`. |
 | `WAVELENGTH_TRUSTED_PROXIES` | — | Comma-separated IPs allowed to send identity headers. Single sign-on stays off (with a warning in the log and the app) unless this or the secret is set. |
@@ -1229,9 +1230,13 @@ one household's switch, and `{ off: false }` lets Navidrome answer again.
   `getLicense`, `getMusicFolders`, `getOpenSubsonicExtensions`, `getScanStatus`, `startScan` (a catalog scan),
   `getUser`, `getNowPlaying` (from scrobbles without submission), `getIndexes`, `getMusicDirectory`, `getAlbumList`,
   `search2`, `getTopSongs` (the artist's songs this person played most), `getArtistInfo2` (artists sharing the most
-  genres, no biography), `getAlbumInfo2`, `getSimilarSongs2` (sound-alike analysis), and empty play queues,
-  bookmarks and lyrics (the app has two more lyric sources). Anything else is error 70. Answers are JSON whatever `f`
-  asks for.
+  genres, no biography), `getAlbumInfo2`, `getSimilarSongs2` (sound-alike analysis), lyrics from the files
+  (`getLyricsBySongId`, `getLyrics`; see [Lyrics](#lyrics)), and each person's play queue and bookmarks
+  (`savePlayQueue`, `getPlayQueue`, the OpenSubsonic `…ByIndex` pair, `createBookmark`, `getBookmarks`,
+  `deleteBookmark`; tables `play_queues` and `bookmarks`, `hub/src/playQueue.ts`), so Symfonium, Feishin and the like
+  pick up where they or another of the person's devices left off. Songs in a saved queue whose files have gone are left
+  out when it's read back, and the playing song is found again by its place. Anything else is error 70. Answers are
+  JSON whatever `f` asks for.
 - **The Hub's own jobs** read the catalog instead: the library index (Search, Discover, Jam) lists it, sound-alike
   analysis needs no Navidrome login, Library care and the editors use only the catalog, and rescans after downloads,
   tag edits and deletes are catalog scans (`Library.ownScan`).
@@ -1286,7 +1291,7 @@ songs from the library under *In the lyrics*, with the line that matched (kid pr
 
 ## Lyrics
 
-The apps still find lyrics themselves (Navidrome's own, then LRCLIB, then lyrics.ovh: `src/lib/lyrics.ts`), but
+The apps still find lyrics themselves (the music server's own, then LRCLIB, then lyrics.ovh: `src/lib/lyrics.ts`), but
 share them through the Hub (`hub/src/lyricsCache.ts`, tables `lyrics_cache` and `lyrics_fts`):
 
 - Before asking LRCLIB, an app asks `GET /api/lyrics?key=` with the song's key (cleaned-up artist and title and its
@@ -1294,8 +1299,31 @@ share them through the Hub (`hub/src/lyricsCache.ts`, tables `lyrics_cache` and 
 - What an app finds (including Navidrome's own lyrics) it sends with `PUT /api/lyrics`, so LRCLIB is asked once per
   song for the whole house. Kept 180 days, then looked up again. At most 400 lines of 500 characters.
 - The words are indexed with SQLite FTS5 for search by lyrics.
+- Word times (below) are kept too, when every word in the line has one.
 
 An older Hub answers 404 and the app stops asking until it restarts.
+
+### Lyrics in your files (Navidrome off)
+
+With Navidrome off the Hub serves the lyrics kept with the music, as Navidrome did (`hub/src/fileLyrics.ts`), to the
+app and to other Subsonic apps (OpenSubsonic `getLyricsBySongId`, and the old `getLyrics` by artist and title):
+
+- a **`.lrc` file next to the song** with the same name (`01 Song.flac` → `01 Song.lrc`, any case), and
+- the **lyrics tag** in the file: ID3 `USLT` (`lyrics-eng`), Vorbis / FLAC / Opus `LYRICS` or `UNSYNCEDLYRICS`, MP4
+  `©lyr`. A tag that holds LRC with times counts as synced.
+
+Synced ones come first, then the `.lrc` before the tag. `[offset:±ms]` is sent as OpenSubsonic's `offset`, and
+`[la:eng]` as the language. Files are read when a song's lyrics are asked for (not in the catalog scan) and kept in
+memory for 10 minutes, so a new or edited `.lrc` shows within that time.
+
+**Word times.** Enhanced LRC (`[00:12.00]<00:12.00>Some <00:12.40>words`, or `[mm:ss]` stamps inside the line) is
+taken apart: other apps get the plain line, and each line also carries Wavelength's own `words` list (`start` in ms
+and the word). The app lights the line up word by word, and the critters' mouths stop with the last word and stay
+shut through long pauses inside a line. LRCLIB and `.lrc` files from other tools that have word times work the same
+in the app.
+
+In the app these show as "Lyrics from your music files". Plain lyrics from the files still get one LRCLIB lookup
+for a synced version, as before.
 
 ## Sound-alike analysis
 
@@ -1463,6 +1491,10 @@ with a 4xx status.
 | `DELETE /api/playlist-covers/:key` | signed in | back to the mosaic or the server's cover (same rules) |
 | `GET /api/admin/server` | `server.view` | the server page: version, uptime, disks, yt-dlp version, counts |
 | `GET /api/admin/backup` | `server.view` | a copy of the database (`wavelength-hub-YYYY-MM-DD.db`), audited |
+| `GET /api/admin/backups` | `server.view` | nightly backups: `{ on, keep, dir, dirFromEnv, files: [{ name, bytes, at }], lastAt, lastError, running }` |
+| `PUT /api/admin/backups` | `server.view` | `{ on?, keep? }` (keep 1–60), audited `hub.backups` |
+| `POST /api/admin/backups/run` | `server.view` | make a nightly-style copy now, audited `hub.backup` |
+| `GET /api/admin/backups/<name>` | `server.view` | download one of the kept copies |
 | `GET /api/admin/docker` | `server.view` | `{ enabled, containers: [{ name, image, state, status, created }] }` for the containers in `WAVELENGTH_DOCKER_CONTAINERS`; `state` is `missing` for a name Docker doesn't have |
 | `POST /api/admin/docker/:name/start\|stop\|restart` | `server.view` | audited; `404` for a container not on the list, `501` when Docker control is off, `502` when Docker can't be reached |
 | `GET /api/admin/docker/:name/logs?lines=` | `server.view` | `{ logs }`: the last `lines` (10–2000, default 200) of output, with timestamps |
@@ -1624,6 +1656,25 @@ library no longer slows every other request. If the delay is still high, look at
 machine (Kokoro, Ollama, Navidrome scans).
 
 ## Backups
+
+**Nightly backups** (`hub/src/autoBackup.ts`, on by default). Each night at about 3 AM in the Hub's time zone (`TZ`),
+or when it next starts if it was off then, the Hub copies its database into `WAVELENGTH_BACKUP_DIR` (default
+`backups` in the data folder) as `wavelength-hub-YYYY-MM-DD-HHMM.db` and keeps the newest 7. With Navidrome off,
+hearts, plays, playlists, play queues and the catalog's ids live only here, so this matters more than before.
+**Settings → Server → Nightly backups** turns them off, keeps 3, 7, 14 or 30, makes one now, lists them and downloads
+any of them (`GET`/`PUT /api/admin/backups`, `POST /api/admin/backups/run`, `GET /api/admin/backups/<name>`; admins
+with `server.view`). A failed night shows its error there and is tried again 15 minutes later. Each copy is the same
+file as Download backup and restores the same way. Other files in the folder are left alone. Keep `secret.key`
+somewhere safe too: it isn't in any backup.
+
+In Docker, mount a second disk for them:
+
+```yaml
+    environment:
+      WAVELENGTH_BACKUP_DIR: /backups
+    volumes:
+      - /mnt/disk2/wavelength-backups:/backups
+```
 
 **Settings → Server → Download backup** (admins) saves a copy of the database. Keep `secret.key` from the
 data folder next to it.

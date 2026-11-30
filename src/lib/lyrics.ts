@@ -1,6 +1,6 @@
 /**
- * Lyrics for Now Playing. Navidrome's own (OpenSubsonic `getLyricsBySongId`, from the files' tags or .lrc files
- * next to them) when the song is from Navidrome and has some, else LRCLIB (lrclib.net: free, no key, sends CORS
+ * Lyrics for Now Playing. The music server's own (OpenSubsonic `getLyricsBySongId`, from the files' tags or .lrc
+ * files next to them: Navidrome, or the Hub itself with Navidrome off) when the song is from there and has some, else LRCLIB (lrclib.net: free, no key, sends CORS
  * headers so it works in a browser too), else plain lyrics from lyrics.ovh. Synced lyrics come as timed lines for the karaoke highlight; plain ones
  * as lines without times.
  *
@@ -11,10 +11,19 @@ import { getJson, qs } from './http';
 import type { Track } from '../sources/types';
 import { looseWithoutTrackNumber, withoutTrackNumber } from './trackTitles';
 
+export interface LyricWord {
+  /** seconds */
+  time: number;
+  /** the word with the space after it, as written */
+  text: string;
+}
+
 export interface LyricLine {
   /** seconds; undefined for plain (unsynced) lyrics */
   time?: number;
   text: string;
+  /** each word's time, from enhanced LRC (`<00:12.34>word`), for lighting up the line word by word */
+  words?: LyricWord[];
 }
 
 export interface Lyrics {
@@ -25,22 +34,52 @@ export interface Lyrics {
   source: string;
 }
 
-/** `[01:23.45]Line` (several stamps per line allowed, `[mm:ss]`/`[mm:ss.x]`/`[mm:ss:xx]`); `[ar:…]` tags are skipped. */
+const LINE_STAMP = /^\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/;
+const WORD_STAMP = /<(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?>|\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g;
+const secs = (m: string, s: string, f?: string) => Number(m) * 60 + Number(s) + (f ? Number(f) / 10 ** f.length : 0);
+
+/**
+ * `[01:23.45]Line` (several stamps in front of a line allowed, `[mm:ss]`/`[mm:ss.x]`/`[mm:ss:xx]`); `[ar:…]` tags are
+ * skipped. Enhanced LRC word times, `[00:12.00]<00:12.00>Some <00:12.40>words` (or `[00:12.40]` inside the line), are
+ * taken out of the text and kept as the line's `words`.
+ */
 export function parseLrc(lrc: string): LyricLine[] {
   const out: LyricLine[] = [];
   // `[offset:+500]` (ms, positive = lyrics come earlier) applies to the whole file wherever it sits
   const off = /^\[offset:\s*([+-]?\d+)\]/im.exec(lrc);
   const offset = off ? Number(off[1]) / 1000 : 0;
+  const at = (t: number) => Math.max(0, t - offset);
   for (const raw of lrc.split(/\r?\n/)) {
-    const stamps = [...raw.matchAll(/\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g)];
-    if (!stamps.length) continue;
-    const text = raw.slice(stamps[stamps.length - 1].index! + stamps[stamps.length - 1][0].length).trim();
-    for (const m of stamps) {
-      const frac = m[3] ? Number(m[3]) / 10 ** m[3].length : 0;
-      out.push({ time: Math.max(0, Number(m[1]) * 60 + Number(m[2]) + frac - offset), text });
+    let rest = raw.trim();
+    const times: number[] = [];
+    for (let m = LINE_STAMP.exec(rest); m; m = LINE_STAMP.exec(rest)) {
+      times.push(secs(m[1], m[2], m[3]));
+      rest = rest.slice(m[0].length);
     }
+    if (!times.length) continue;
+    const marks = [...rest.matchAll(WORD_STAMP)];
+    const words: LyricWord[] = [];
+    // words before the first word time start with the line
+    const lead = marks.length ? rest.slice(0, marks[0].index) : '';
+    if (lead.trim()) words.push({ time: at(times[0]), text: lead });
+    marks.forEach((m, i) => {
+      const end = i + 1 < marks.length ? marks[i + 1].index! : rest.length;
+      const text = rest.slice(m.index! + m[0].length, end);
+      if (text.trim()) words.push({ time: at(m[1] !== undefined ? secs(m[1], m[2], m[3]) : secs(m[4], m[5], m[6])), text });
+    });
+    const text = rest.replace(WORD_STAMP, '').replace(/\s+/g, ' ').trim();
+    for (const t of times) out.push({ time: at(t), text, ...(words.length > 1 && times.length === 1 && { words }) });
   }
   return out.sort((a, b) => a.time! - b.time!);
+}
+
+/** The word being sung in a line at `t` seconds: -1 before its first word (or when it has no word times). */
+export function currentWord(line: LyricLine | undefined, t: number): number {
+  const words = line?.words;
+  if (!words) return -1;
+  let i = -1;
+  while (i + 1 < words.length && words[i + 1].time <= t) i++;
+  return i;
 }
 
 export const plainLines = (text: string): LyricLine[] => text.split(/\r?\n/).map((l) => ({ text: l.trim() }));

@@ -827,6 +827,28 @@ const MIGRATIONS: (string | ((db: Db) => void))[] = [
   CREATE UNIQUE INDEX rating_overrides_key ON rating_overrides(kind, artist COLLATE NOCASE, album COLLATE NOCASE, title COLLATE NOCASE);
   DELETE FROM ratings WHERE kind = 'album' AND rating = 'clean';
   `,
+  // 48 — each person's play queue and bookmarks, for other Subsonic apps once Navidrome is off (playQueue.ts,
+  // routes/relay.ts savePlayQueue / getPlayQueue / createBookmark): Symfonium, Feishin and the like resume where
+  // they left off, on this device or another. song_ids is a JSON list; position is in ms.
+  `
+  CREATE TABLE play_queues (
+    user_id       INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    song_ids      TEXT NOT NULL,
+    current_index INTEGER,
+    position      INTEGER NOT NULL DEFAULT 0,
+    changed_at    INTEGER NOT NULL,
+    changed_by    TEXT NOT NULL DEFAULT ''
+  );
+  CREATE TABLE bookmarks (
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    song_id    TEXT NOT NULL,
+    position   INTEGER NOT NULL DEFAULT 0,
+    comment    TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL,
+    changed_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, song_id)
+  );
+  `,
 ];
 
 /** The schema version this Hub writes; a backup from a newer Hub can't be restored into it. */

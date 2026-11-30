@@ -3,6 +3,7 @@ import { createServer, type Server } from 'node:http';
 import { after, test } from 'node:test';
 import type { IndexedSong } from '../src/api/library.ts';
 import { editDistance, SearchIndex, words } from '../src/librarySearch.ts';
+import { checkLyrics } from '../src/lyricsCache.ts';
 import { json, seeded } from './helpers.ts';
 
 const SONGS: IndexedSong[] = [
@@ -140,4 +141,11 @@ test('lyrics search finds the phrase and the line it is in', async () => {
   assert.deepEqual(cache.search('hello its me').map((h) => h.title), ['Hello']);
   assert.deepEqual(cache.search('the bottom'), []);
   assert.equal(cache.count(), 2);
+});
+
+test('shared lyrics keep word times when they are whole, and drop broken ones', () => {
+  const words = [{ time: 1, text: 'Hel' }, { time: 1.4, text: 'lo' }];
+  const kept = checkLyrics({ synced: true, source: 'your music files', lines: [{ time: 1, text: 'Hello', words }, { time: 3, text: 'Bad', words: [{ time: 'x', text: 'B' }, { time: 3, text: 'ad' }] }] });
+  assert.deepEqual(kept?.lines[0].words, words);
+  assert.equal(kept?.lines[1].words, undefined);
 });
