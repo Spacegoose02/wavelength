@@ -529,6 +529,20 @@ Some radio stations and servers don't let the app read their audio (no CORS head
 visualizers still move, but they follow a calm made-up pattern instead of the real music. The small
 spectrum under the title does the same.
 
+<a id="visualizer-quality"></a>
+**Quality.** If the visualizers or critters stutter, as they can on a cheap TV box (an onn, a Fire TV stick),
+turn them down under **Settings → Themes & critters → Visualizer → Quality**, or press **Menu** on the remote (or
+right-click / long-press the visualizer) in Now Playing and pick **Quality**. Each device keeps its own choice.
+
+| Quality | Frames a second (playing) | Resolution | Detail and effects |
+|---|---|---|---|
+| Low | 24 | 1 pixel per screen pixel | 40% of the Starfield stars and Halo spokes; no glow on the oscilloscope or the critters, no blurred artwork behind Now Playing |
+| Medium | 30 | up to 2× | everything |
+| High | 60 | up to 4× | everything |
+
+**Automatic** (the default) is Low on an Android TV / Google TV / Fire TV box, Medium on an Android phone or tablet
+and High on a computer or iPhone. **Motion → Less motion** goes further still: a couple of still frames a second.
+
 > **Developer notes.** The visualizers are in `src/components/Scenes.tsx`. `NowPlayingStage` replaces the
 > cover in `NowPlaying.tsx`, and the current choice is `npScene` in the settings store. Each scene is a
 > `Draw` function that gets a `Frame` (frequency bins, waveform, bass/mid/treble levels, a `beat` flag,
@@ -536,6 +550,12 @@ spectrum under the title does the same.
 > To add one, write a `Draw`, add its id to `NpScene` (`store/settings.ts`), and add it to `SCENES` and `DRAW`.
 > The audio reading (analyser → `freq`, `wave`, `bass`/`mid`/`treble`, `beat`, `transient`, or the calm
 > made-up signal) is `createAudioReader()` in `src/player/analysis.ts`, shared by every scene.
+>
+> Quality is `vizQuality` in the settings store (per device, not in `hubSync.ts`'s `SYNCED`), resolved to a
+> `VizProfile` by `src/lib/vizQuality.ts`: `fps`, `idleFps`, `maxDpr`, `detail` (share of particles) and `effects`.
+> `Visualizer.tsx`, `SceneCanvas` and the critter rig (`critters/rig.ts`) read it with `useVizProfile()` and restart
+> their loop when it changes; scenes get `detail` and `effects` in their `Frame`. Without effects, html gets the
+> `viz-lite` class, which hides `.np-bg` and the `#critter-glow` SVG filter in `styles.css`.
 
 ### Critters
 

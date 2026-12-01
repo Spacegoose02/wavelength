@@ -2,6 +2,7 @@ import type { MenuEntry } from '../lib/contextMenu';
 import { type Act, type CritterLook, type NpScene, type Skin, type Species, SKIN_GROUPS, SKINS } from '../store/settings';
 import { ACTS, critterLabel } from './critters/Critter';
 import { SPECIES } from './critters/species';
+import { VIZ_QUALITIES, type VizQuality } from '../lib/vizQuality';
 
 /** The bits of settings the scene menu shows (store/settings.ts). */
 export interface SceneMenuState {
@@ -12,6 +13,8 @@ export interface SceneMenuState {
   skin: Skin;
   seasonal: boolean;
   randomDaily: boolean;
+  /** visualizer quality on this device (lib/vizQuality.ts); the Quality list shows when it's given */
+  vizQuality?: VizQuality;
 }
 
 export interface SceneMenuActions {
@@ -21,6 +24,7 @@ export interface SceneMenuActions {
   setCritterLook(l: CritterLook): void;
   setSkin(s: Skin): void;
   setThemeMode(m: { seasonal?: boolean; randomDaily?: boolean }): void;
+  setVizQuality?(q: VizQuality): void;
   /** opens the mouth tuner; left out when it's switched off */
   tune?: () => void;
   /** Settings → Themes & critters */
@@ -91,6 +95,14 @@ export function sceneMenu(s: SceneMenuState, a: SceneMenuActions, scenes: { id: 
         }),
       ],
     },
+    // on a TV the remote's Menu key is the quickest way here: turn it down when the scenes stutter
+    ...(s.vizQuality && a.setVizQuality
+      ? [{
+          label: 'Quality',
+          note: VIZ_QUALITIES.find((x) => x.id === s.vizQuality)?.label,
+          items: VIZ_QUALITIES.map((x) => ({ label: x.label, checked: s.vizQuality === x.id, onSelect: () => a.setVizQuality!(x.id) })),
+        }]
+      : []),
     ...(a.tune && critters ? [{ label: 'Tune mouth', sep: true, onSelect: a.tune }] : []),
     { label: 'Theme and critter settings…', sep: !(a.tune && critters), onSelect: a.settings },
   ];

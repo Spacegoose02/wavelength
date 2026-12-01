@@ -9,6 +9,7 @@ import type { SmartPlaylist } from '../lib/smartPlaylists';
 import type { AiArtistPrefs } from '../../hub/src/api/aiArtists';
 import type { DontPlay } from '../../hub/src/api/dontPlay';
 import type { MotionPref } from '../lib/motion';
+import type { VizQuality } from '../lib/vizQuality';
 import { cleanTune, DEFAULT_TUNE, type MouthTune } from '../player/voice';
 import type { StreamQuality } from '../lib/streamQuality';
 
@@ -186,6 +187,9 @@ interface SettingsState {
   /** Reduce motion (lib/motion.ts): follow the system, always, or never. Synced. */
   motion: MotionPref;
   setMotion(m: MotionPref): void;
+  /** Visualizer quality (lib/vizQuality.ts): Automatic picks Low on a TV. Per device, not synced. */
+  vizQuality: VizQuality;
+  setVizQuality(q: VizQuality): void;
   /** Smart Shuffle (lib/smartShuffle.ts): shuffle with songs you might like mixed in. */
   smartShuffle: boolean;
   setSmartShuffle(on: boolean): void;
@@ -360,6 +364,8 @@ export const useSettings = create<SettingsState>()(
       setAiArtists: (p) => set((st) => ({ aiArtists: { ...st.aiArtists, ...p } })),
       motion: 'system',
       setMotion: (motion) => set({ motion }),
+      vizQuality: 'auto',
+      setVizQuality: (vizQuality) => set({ vizQuality }),
       smartShuffle: false,
       setSmartShuffle: (smartShuffle) => set({ smartShuffle }),
       playlistFolders: {},

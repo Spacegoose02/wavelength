@@ -5,6 +5,7 @@ import type { Viseme } from '../../player/visemes';
 import { createTempo, type Tempo } from '../../player/tempo';
 import { usePlayer } from '../../store/player';
 import { createPacer } from '../../lib/framePace';
+import { useVizProfile } from '../../lib/vizQuality';
 import { OPEN_AT, createFace } from './face';
 import { createFlourish, swell } from './flourish';
 
@@ -68,6 +69,7 @@ export interface RigOptions {
  */
 export function useCritterRig(root: RefObject<SVGSVGElement | null>, frame: (f: RigFrame) => void, opts: RigOptions = {}) {
   const { nod: nodScale = 10, talk = true, still = false } = opts;
+  const q = useVizProfile();
   useEffect(() => {
     const svg = root.current!;
     const cache = new Map<string, SVGElement | null>();
@@ -108,7 +110,8 @@ export function useCritterRig(root: RefObject<SVGSVGElement | null>, frame: (f: 
     let nextYawn = 6;
     let nextAdjust = 11;
     let singing = 0;
-    const pace = createPacer();
+    // the visualizer quality (lib/vizQuality.ts) caps the frame rate: a TV box can't push a whole SVG critter 60 times a second
+    const pace = createPacer(q.idleFps, undefined, q.fps);
     // species that move their own way (`Figure.move`, bodies.tsx): the sloth half a beat late, the frog hopping
     const move = svg.dataset.move;
     const late: [number, number][] = [];
@@ -275,5 +278,5 @@ export function useCritterRig(root: RefObject<SVGSVGElement | null>, frame: (f: 
       seen?.disconnect();
     };
     // `frame` is a new function each render; re-running on it would restart the scene
-  }, [still]);
+  }, [still, q]);
 }
