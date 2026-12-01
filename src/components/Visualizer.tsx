@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { engine } from '../player/engine';
 import { usePlayer } from '../store/player';
-import { createCanvasFit, createCssVars, createPacer, VIZ_MAX_FPS } from '../lib/framePace';
+import { createCanvasFit, createCssVars, createPacer } from '../lib/framePace';
+import { useVizProfile } from '../lib/vizQuality';
 
 interface Props {
   bars?: number;
@@ -14,6 +15,7 @@ interface Props {
 
 export function Visualizer({ bars = 32, mode = 'classic', className, off = false }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const q = useVizProfile();
 
   useEffect(() => {
     if (off) return;
@@ -24,9 +26,9 @@ export function Visualizer({ bars = 32, mode = 'classic', className, off = false
     let data = new Uint8Array(256);
     let raf = 0;
     let t = 0;
-    const pace = createPacer(undefined, undefined, VIZ_MAX_FPS);
+    const pace = createPacer(q.idleFps, undefined, q.fps);
     const cssVar = createCssVars(canvas);
-    const size = createCanvasFit(canvas);
+    const size = createCanvasFit(canvas, q.maxDpr);
     // The gradient (and, for classic, a pre-drawn lit column of segments) only change with the size or the skin,
     // so they are built once and reused: each frame is then one drawImage per bar instead of a fillRect per segment.
     let key = '';
@@ -117,7 +119,7 @@ export function Visualizer({ bars = 32, mode = 'classic', className, off = false
       cancelAnimationFrame(raf);
       size.stop();
     };
-  }, [bars, mode, off]);
+  }, [bars, mode, off, q]);
 
   return <canvas ref={ref} className={className} />;
 }
