@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.65.0
 - **What's this song?** Name a song from 10 seconds of sound, like Shazam: through the microphone (on the
   **Search** page), or from the radio station that's playing (in **Now Playing**, up front when the station sends
   no titles). The answer shows with **Play** / **Play next** when it's in your library, else **Get this song**
