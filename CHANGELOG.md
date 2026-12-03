@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.65.1
+- **The deemix queue lists finished downloads newest first.** deemix keeps finished downloads in the order they were
+  added, oldest first, and the panel only shows 50, so with hundreds done the album you just got fell past the end
+  and the list looked frozen; a weeks-old album with errors also sat above every finished one. Finished downloads
+  now come newest first, under whatever is still downloading or waiting, and ones with problems sit among them by
+  age (`displayOrder` in `src/lib/deemixQueue.ts`). The note under the list says how many older ones are hidden and
+  that **Clear finished** tidies it. See [Following downloads](docs/USER-GUIDE.md#following-downloads). App only.
+
 ## 0.65.0
 - **What's this song?** Name a song from 10 seconds of sound, like Shazam: through the microphone (on the
   **Search** page), or from the radio station that's playing (in **Now Playing**, up front when the station sends
