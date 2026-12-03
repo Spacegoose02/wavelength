@@ -1935,6 +1935,9 @@ Windows and Android only; a Hub admin can switch it off in **Settings → Featur
   rest carry on. If that doesn't help, restart deemix.
 - **Clean versions held by your Hub** wait at the top until deemix is free, saying what they're waiting for. You
   can cancel them there.
+- Finished downloads are listed **newest first**, under whatever is still downloading or waiting, so the album
+  you just got is at the top of them. Ones that had problems sit among them by age; the count at the top still says
+  how many had problems.
 - **Clear finished** tidies deemix's list.
 
 Inbox shows the same for requests, including the ones Release Radar gets automatically: a bar, the songs that

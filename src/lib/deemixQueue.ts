@@ -132,6 +132,20 @@ export function summary(items: DeemixItem[], clean: HubCleanJob[] = []) {
   };
 }
 
+/**
+ * The order the queue panel shows downloads in: a stuck one first, then the one downloading, then the ones
+ * waiting (next up first), then everything finished, newest first. deemix keeps finished downloads in the order
+ * they were added, oldest first, so without flipping them a long list shows weeks-old albums and the new ones
+ * end up past the end of the list. Problems sit among the finished ones by age, not above them.
+ */
+export function displayOrder(items: DeemixItem[]): DeemixItem[] {
+  const rank = (i: DeemixItem) => (i.stalled ? 0 : i.status === 'downloading' ? 1 : i.status === 'inQueue' ? 2 : 3);
+  return items
+    .map((i, at) => ({ i, at }))
+    .sort((a, b) => rank(a.i) - rank(b.i) || (rank(a.i) === 3 ? b.at - a.at : (a.i.position ?? 0) - (b.i.position ?? 0) || a.at - b.at))
+    .map(({ i }) => i);
+}
+
 const itemLink = (i: DeemixItem) => (i.type && /^\d+$/.test(i.id) ? `https://www.deezer.com/${i.type}/${i.id}` : null);
 
 // ---- the shared queue, read while anything on screen follows it ----

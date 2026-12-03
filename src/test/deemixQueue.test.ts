@@ -1,6 +1,6 @@
 import { describe as group, expect, test } from 'vitest';
 import { offerStatus, type CleanOffer } from '../lib/cleanVersions';
-import { DeemixWatch, describe, summary } from '../lib/deemixQueue';
+import { DeemixWatch, describe, displayOrder, summary } from '../lib/deemixQueue';
 
 const raw = () => ({
   queueOrder: ['album_1_9', 'album_2_9', 'album_3_9'],
@@ -32,6 +32,24 @@ group('deemix queue', () => {
     q.queue.album_1_9.downloaded = 6;
     now = 6000;
     expect(watch.read(q)[0].stalled).toBe(false);
+  });
+});
+
+group('deemix queue order', () => {
+  test('finished downloads show newest first, below what is still going', () => {
+    // deemix lists finished downloads oldest first, after the ones still in its queueOrder
+    const q: any = { queueOrder: [], queue: {} };
+    const add = (uuid: string, status: string, extra: object = {}) => (q.queue[uuid] = { uuid, type: 'album', id: 1, title: uuid, status, size: 10, ...extra });
+    add('oldBad', 'withErrors', { failed: 1, downloaded: 9 });
+    add('old', 'completed');
+    add('d', 'downloading');
+    add('w1', 'inQueue');
+    add('mid', 'completed');
+    add('w2', 'inQueue');
+    add('newest', 'completed');
+    q.queueOrder = ['d', 'w1', 'w2'];
+    const order = displayOrder(new DeemixWatch(() => 0).read(q)).map((i) => i.uuid);
+    expect(order).toEqual(['d', 'w1', 'w2', 'newest', 'mid', 'old', 'oldBad']);
   });
 });
 
