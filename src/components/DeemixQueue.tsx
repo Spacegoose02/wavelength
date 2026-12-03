@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { cancelClean, cancelDownload, clearFinished, describe, retryDownload, summary, useDeemixQueue, useFollowDeemix, type DeemixItem } from '../lib/deemixQueue';
+import { cancelClean, cancelDownload, clearFinished, describe, displayOrder, retryDownload, summary, useDeemixQueue, useFollowDeemix, type DeemixItem } from '../lib/deemixQueue';
 import type { HubCleanJob } from '../sources/hub';
 import { useUi } from '../store/ui';
 
@@ -26,9 +26,8 @@ export function DeemixQueuePanel() {
   };
   const waiting = clean.filter((j) => j.state === 'waiting');
   const s = summary(items, clean);
-  // what's happening first, then what's waiting, then what's finished
-  const rank = (i: DeemixItem) => (i.stalled ? 0 : i.status === 'downloading' ? 1 : i.status === 'inQueue' ? 2 : i.status === 'failed' || i.status === 'withErrors' ? 3 : 4);
-  const sorted = [...items].sort((a, b) => rank(a) - rank(b) || (a.position ?? 0) - (b.position ?? 0));
+  // what's happening first, then what's waiting, then what's finished, newest first
+  const sorted = displayOrder(items);
 
   return (
     <aside className="dl-queue">
@@ -46,7 +45,7 @@ export function DeemixQueuePanel() {
           cancel={() => act(i.uuid, () => cancelDownload(i))}
           retry={() => act(i.uuid, () => retryDownload(i))} />
       ))}
-      {items.length > 50 && <p className="muted small">…and {items.length - 50} more</p>}
+      {items.length > 50 && <p className="muted small">…and {items.length - 50} older ones. <b>Clear finished</b> tidies the list.</p>}
     </aside>
   );
 }
