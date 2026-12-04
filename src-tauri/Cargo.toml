@@ -31,7 +31,7 @@ tauri-plugin-global-shortcut = "2"
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_NetworkManagement_WNet", "Win32_Foundation", "Win32_Graphics_Dwm"] }
 windows-native-keyring-store = "1"
-wasapi = "0.27"
+wasapi = "0.28"
 
 [target.'cfg(target_os = "android")'.dependencies]
 android-native-keyring-store = "1"
