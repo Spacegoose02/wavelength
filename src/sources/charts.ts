@@ -498,6 +498,14 @@ export function previewExpired(url: string, now = Date.now()): boolean {
   return !!m && Number(m[1]) * 1000 < now + 60_000;
 }
 
+/** What a Deezer lookup found: link for deemix, 30s clip, explicit flag and the album's cover art. */
+export interface DeezerFound {
+  link?: string;
+  preview?: string;
+  explicit?: boolean;
+  cover?: string;
+}
+
 /** How many of the artist's own releases (newest first) the catalog fallback opens, at most. */
 const CATALOG_ALBUMS = 4;
 
@@ -516,7 +524,7 @@ const CATALOG_ALBUMS = 4;
  * Returns `{}` when Deezer doesn't have it; throws when Deezer couldn't be asked (offline, rate limited), so callers
  * can tell the two apart. `urgent` (a clip about to play) skips the pacing queue.
  */
-export async function deezerLookup(e: { title: string; artist: string }, urgent = false): Promise<{ link?: string; preview?: string; explicit?: boolean }> {
+export async function deezerLookup(e: { title: string; artist: string }, urgent = false): Promise<DeezerFound> {
   const artist = primaryArtist(e.artist);
   const title = e.title.replace(/\(.*?\)|\[.*?\]/g, '').trim();
   const wantTitle = norm(title);
@@ -534,6 +542,7 @@ export async function deezerLookup(e: { title: string; artist: string }, urgent 
     link: t.link ?? (t.id ? `https://www.deezer.com/track/${t.id}` : undefined),
     preview: t.preview || undefined,
     explicit: typeof t.explicit_lyrics === 'boolean' ? t.explicit_lyrics : undefined,
+    cover: t.album?.cover_medium || undefined,
   });
 
   let best: any;
@@ -567,11 +576,29 @@ async function deezerCatalogLookup(artist: string, wantArtist: string, wantTitle
     const hit = tracks.filter((t) => sameTitle(t)).sort((x, y) => (y.preview ? 1 : 0) - (x.preview ? 1 : 0))[0];
     if (!hit) continue;
     // album track lists name the track's own artist; the album's artist is the one asked for
-    const t = { ...hit, artist: hit.artist ?? { name: who.name } };
+    const t = { ...hit, artist: hit.artist ?? { name: who.name }, album: hit.album ?? a };
     if (t.preview) return t;
     fallback ??= t;
   }
   return fallback;
+}
+
+/** Lookups for chart rows, kept 30 minutes by song (clip links run out, see previewExpired) so tabs share them. */
+const lookups = new Map<string, { at: number; data: Promise<DeezerFound> }>();
+
+/**
+ * deezerLookup for a chart row that came without cover art or an explicit flag (Spotify's New Music Friday,
+ * RadioWave, some Billboard rows). The same song on another tab, or opened again, reuses the answer; a failed
+ * lookup is dropped so it can be tried again.
+ */
+export function chartLookup(e: { title: string; artist: string }): Promise<DeezerFound> {
+  const key = songKey(e);
+  const hit = lookups.get(key);
+  if (hit && Date.now() - hit.at < 30 * 60_000) return hit.data;
+  const data = deezerLookup(e);
+  data.catch(() => lookups.delete(key));
+  lookups.set(key, { at: Date.now(), data });
+  return data;
 }
 
 const cache = new Map<string, { at: number; data: Promise<Chart> }>();

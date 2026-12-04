@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+- **Discover charts show cover art for songs you don't have.** Spotify's New Music Friday (under **Editors' new
+  music**) and the RadioWave charts don't send any art, so every song not in your library showed initials. Discover
+  now looks those songs up on Deezer, top of the chart first, and fills the covers in as they're found; the same
+  answer also serves the 30-second preview and kid profiles' explicit check (`chartLookup` in
+  `src/sources/charts.ts`). See [Discover charts](docs/SOURCES.md#discover-charts--srcsourceschartsts). App only.
+
 ## 0.65.2
 - **A release Deezer lists twice shows once on the artist page.** Deezer's discography sometimes holds the same
   release under two album ids (a re-upload or a second distributor), with the same name, type and version, so the
