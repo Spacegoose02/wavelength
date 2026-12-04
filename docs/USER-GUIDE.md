@@ -459,6 +459,10 @@ Every artist page in your library has two things for getting more of their music
   Releases you already have say **✓ In library** instead of **Get**, the header counts them, and
   **Not in library** hides them so only what you could still get is left. Covers open the album page with its
   tracklist, where you can get single songs. **Back** walks back through what you opened, then to the artist.
+  Deezer sometimes lists the same release twice under two album ids (a re-upload, or a second distributor); it
+  shows once here, since both would be the same download and both would say **✓ In library** for your one copy.
+  An Explicit and a Clean version, a **(Deluxe)** or **(Live)** edition, or a single with the album's name still
+  show separately (`dedupeReleases` in `src/lib/deezerVersions.ts`).
 
 Deezer has to have an artist with exactly the artist's name (case and accents don't matter). Deezer often has
 several artists with the same name (there are a dozen "Drake"s, most of them small uploads with a compilation or

@@ -25,7 +25,7 @@ import { useHidden } from '../lib/kids';
 import { IconBack, IconDownload, IconPause, IconPlay } from '../components/Icons';
 import { FollowButton } from '../components/FollowButton';
 import { AiBadge, AiMarkButton, AiNote } from '../components/AiBadge';
-import { cleanOnly, ownVersion, withVersions } from '../lib/deezerVersions';
+import { cleanOnly, dedupeReleases, ownVersion, withVersions } from '../lib/deezerVersions';
 
 export type Browse = { type: 'artist' | 'album' | 'playlist'; id: number; title: string };
 export type SendStatus = { s: 'queued' | 'error' | 'sending'; msg?: string };
@@ -214,7 +214,7 @@ export function DeezerArtist({ id, ...p }: BrowseProps & { id: number }) {
   const related = data.related.filter((a) => !kidHidden.deezer(a));
   const allTop = withVersions(data.top);
   // a kid profile doesn't see what it mustn't, whichever chip is on
-  const allAlbums = withVersions(data.albums).filter((a) => !kidHidden.deezer(a));
+  const allAlbums = dedupeReleases(withVersions(data.albums)).filter((a) => !kidHidden.deezer(a));
   const top = p.clean ? cleanOnly(allTop) : allTop;
   const versioned = p.clean ? cleanOnly(allAlbums) : allAlbums;
   const hidden = allTop.length - top.length + allAlbums.length - versioned.length;
