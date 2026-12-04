@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+- **Discover charts show cover art for songs you don't have.** Spotify's New Music Friday (under **Editors' new
+  music**) and the RadioWave charts don't send any art, so every song not in your library showed initials. Discover
+  now looks those songs up on Deezer, top of the chart first, and fills the covers in as they're found; the same
+  answer also serves the 30-second preview and kid profiles' explicit check (`chartLookup` in
+  `src/sources/charts.ts`). See [Discover charts](docs/SOURCES.md#discover-charts--srcsourceschartsts). App only.
+
 ## 0.65.1
 - **The deemix queue lists finished downloads newest first.** deemix keeps finished downloads in the order they were
   added, oldest first, and the panel only shows 50, so with hundreds done the album you just got fell past the end

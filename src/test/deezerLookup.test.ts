@@ -19,7 +19,7 @@ vi.mock('../lib/http', () => ({
   }),
 }));
 
-const { deezerLookup, previewExpired } = await import('../sources/charts');
+const { chartLookup, deezerLookup, previewExpired } = await import('../sources/charts');
 
 const hit = (title: string, artist: string, preview = '') => ({ title, artist: { name: artist }, link: `https://www.deezer.com/track/${title}`, preview, explicit_lyrics: false });
 const quota = { error: { type: 'Exception', message: 'Quota limit exceeded', code: 4 } };
@@ -87,11 +87,12 @@ describe('deezerLookup', () => {
     answers.push(
       { data: [hit('Lose My Mind', 'Don Toliver', 'https://clip/other.mp3')] },
       { data: [{ id: 9, name: 'Don Toliver', nb_fan: 10 }, { id: 1, name: 'Don Toliver', nb_fan: 5_000_000 }] },
-      { data: [{ id: 50, title: 'Hardstone Psycho', release_date: '2024-06-14' }, { id: 51, title: 'Party With The Boys', release_date: '2026-11-07' }] },
+      { data: [{ id: 50, title: 'Hardstone Psycho', release_date: '2024-06-14' }, { id: 51, title: 'Party With The Boys', release_date: '2026-11-07', cover_medium: 'https://cover/51.jpg' }] },
       { data: [{ id: 4411282281, title: 'Party With The Boys', link: 'https://www.deezer.com/track/4411282281', preview: 'https://clip/new.mp3', explicit_lyrics: true }] },
     );
     const r = await run(deezerLookup({ title: 'Party With The Boys', artist: 'Don Toliver' }));
-    expect(r).toEqual({ link: 'https://www.deezer.com/track/4411282281', preview: 'https://clip/new.mp3', explicit: true });
+    // the album's cover goes with it: album track lists don't carry one
+    expect(r).toEqual({ link: 'https://www.deezer.com/track/4411282281', preview: 'https://clip/new.mp3', explicit: true, cover: 'https://cover/51.jpg' });
     // the artist with the most fans, and the release named like the song first
     expect(asked[2]).toContain('artist/1/albums');
     expect(asked[3]).toContain('album/51/tracks');
@@ -110,5 +111,25 @@ describe('deezerLookup', () => {
   test('nothing by the artist is not found, not an error', async () => {
     answers.push({ data: [hit('Espresso', 'Someone Else', 'x')] }, { data: [] });
     expect(await run(deezerLookup({ title: 'Espresso', artist: 'Sabrina Carpenter' }))).toEqual({});
+  });
+});
+
+describe('chartLookup', () => {
+  test("gives the album's cover art, for charts that don't send any", async () => {
+    answers.push({ data: [{ ...hit('nekromantik!', 'Slayyyter', 'https://clip/n.mp3'), album: { cover_medium: 'https://cover/n.jpg' } }] });
+    expect((await run(chartLookup({ title: 'nekromantik!', artist: 'Slayyyter' }))).cover).toBe('https://cover/n.jpg');
+  });
+
+  test('the same song on another tab is asked once', async () => {
+    answers.push({ data: [{ ...hit('Most Highest', 'Lil Baby', 'https://clip/m.mp3'), album: { cover_medium: 'https://cover/m.jpg' } }] });
+    await run(chartLookup({ title: 'Most Highest', artist: 'Lil Baby' }));
+    expect((await run(chartLookup({ title: 'Most Highest (feat. Someone)', artist: 'Lil Baby' }))).cover).toBe('https://cover/m.jpg');
+    expect(asked).toHaveLength(1);
+  });
+
+  test('a failed lookup is tried again next time', async () => {
+    answers.push(new Error('offline'), { data: [{ ...hit('Mirror', '2 Chainz', 'x'), album: { cover_medium: 'https://cover/x.jpg' } }] });
+    await expect(run(chartLookup({ title: 'Mirror', artist: '2 Chainz' }))).rejects.toThrow('offline');
+    expect((await run(chartLookup({ title: 'Mirror', artist: '2 Chainz' }))).cover).toBe('https://cover/x.jpg');
   });
 });
