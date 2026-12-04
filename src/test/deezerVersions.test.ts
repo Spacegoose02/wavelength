@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { cleanOnly, ownVersion, withVersions } from '../lib/deezerVersions';
+import { cleanOnly, dedupeReleases, ownVersion, withVersions } from '../lib/deezerVersions';
 import type { DeezerResult } from '../sources/deemix';
 
 const album = (id: number, title: string, explicit?: boolean, extra: Partial<DeezerResult> = {}): DeezerResult =>
@@ -35,5 +35,27 @@ describe('Deezer explicit and clean versions', () => {
       { type: 'artist', id: 9, title: 'Lil Wayne', artist: 'Lil Wayne', link: '' },
     ]);
     expect(cleanOnly(list).map((r) => r.id)).toEqual([2, 6, 9]);
+  });
+});
+
+describe('one card per release on an artist page', () => {
+  test('the same release listed twice under two ids shows once, the first one kept', () => {
+    const list = withVersions([
+      album(10, 'NITROUS', true, { recordType: 'album', releaseDate: '2026-11-20' }),
+      album(11, 'Nitrous', true, { recordType: 'album', releaseDate: '2026-11-14' }),
+    ]);
+    expect(dedupeReleases(list).map((a) => a.id)).toEqual([10]);
+  });
+
+  test('explicit and clean, deluxe, live, or a single with the same name all stay', () => {
+    const list = withVersions([
+      album(20, 'Rebirth', true, { recordType: 'album' }),
+      album(21, 'Rebirth', false, { recordType: 'album' }),
+      album(22, 'Rebirth (Deluxe)', true, { recordType: 'album' }),
+      album(23, 'Rebirth (Live)', true, { recordType: 'album' }),
+      album(24, 'Rebirth', true, { recordType: 'single' }),
+      album(25, 'Rebirth', true, { recordType: 'album', artist: 'Someone Else' }),
+    ]);
+    expect(dedupeReleases(list).map((a) => a.id)).toEqual([20, 21, 22, 23, 24, 25]);
   });
 });

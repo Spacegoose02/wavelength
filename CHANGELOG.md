@@ -7,6 +7,15 @@
   answer also serves the 30-second preview and kid profiles' explicit check (`chartLookup` in
   `src/sources/charts.ts`). See [Discover charts](docs/SOURCES.md#discover-charts--srcsourceschartsts). App only.
 
+## 0.65.2
+- **A release Deezer lists twice shows once on the artist page.** Deezer's discography sometimes holds the same
+  release under two album ids (a re-upload or a second distributor), with the same name, type and version, so the
+  artist page showed it twice and both said **✓ In library** for your one copy (NITROUS, for one). Releases with
+  the same artist, exact name, record type and Explicit / Clean version now show once, the newer upload kept;
+  Explicit and Clean versions, **(Deluxe)** and **(Live)** editions, and a single named like its album still show
+  separately (`dedupeReleases` in `src/lib/deezerVersions.ts`). See
+  [Browse an artist's releases](docs/USER-GUIDE.md#browse-an-artists-releases). App only.
+
 ## 0.65.1
 - **The deemix queue lists finished downloads newest first.** deemix keeps finished downloads in the order they were
   added, oldest first, and the panel only shows 50, so with hundreds done the album you just got fell past the end

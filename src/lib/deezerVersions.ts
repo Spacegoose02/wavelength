@@ -43,3 +43,21 @@ export function withVersions(list: DeezerResult[]): DeezerResult[] {
 
 /** Clean only: leave out explicit songs and albums. Artists and playlists stay, since they hold both. */
 export const cleanOnly = (list: DeezerResult[]) => list.filter((r) => r.version !== 'explicit');
+
+/**
+ * One card per release on an artist page. Deezer's discography sometimes lists the same release twice under two
+ * album ids (a label re-upload, or a second distributor), with the same name, type and version, so it showed up
+ * twice and both said **In library** for your one copy. Releases count as the same when they share artist, exact
+ * name (case and accents aside, "(Deluxe)", "(Live)" and the like kept), record type and Explicit / Clean version.
+ * The first one listed is kept, so with the list newest first, the newer upload wins. Call after `withVersions`.
+ */
+export function dedupeReleases(list: DeezerResult[]): DeezerResult[] {
+  const seen = new Set<string>();
+  return list.filter((r) => {
+    if (r.type !== 'album') return true;
+    const k = `${norm(primaryArtist(r.artist ?? ''))}|${norm(r.title)}|${r.recordType ?? ''}|${r.version ?? ''}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
