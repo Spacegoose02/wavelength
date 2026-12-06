@@ -456,6 +456,12 @@ device: **Plex**, **Audiobookshelf**, **SUB/WAVE**, **deemix** and **yt-dlp**, a
   Artist / Title / Title and its tags are set with ffmpeg afterwards: artist, title, album (the title) and album
   artist. The cover link, https only, is saved as `cover.jpg` next to it. Otherwise the uploader and the video
   title name it.
+  The image also installs yt-dlp's optional Python modules that Alpine packages: **mutagen** (puts the cover inside
+  .opus, .m4a and .flac files; `--embed-thumbnail` fails without it), **pycryptodomex** (AES-encrypted HLS),
+  **websockets**, **brotli**, **certifi** and **requests**. `curl_cffi` (browser impersonation) isn't packaged for
+  Alpine, so sites that need it may refuse. If yt-dlp reports a missing module anyway (an image older than 0.66,
+  or your own yt-dlp set with `WAVELENGTH_YTDLP`), the Hub downloads the song again without the cover inside it,
+  marks it **Done** and says on the job which module is missing; with known tags `cover.jpg` is still saved next to it.
 - **Per-person switches:** every listening server (not the downloaders, which **Autodownload** decides) has a switch
   for each person: `PUT /api/admin/services/:id/users/:userId/access { on }` (`keys.manage`, audited
   `service.user_on` / `service.user_off`). Off is a `service_users` row with `allowed = 0`, which wins over the

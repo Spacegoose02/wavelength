@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { readTags } from '../src/tags.ts';
+import { explain, missingModule } from '../src/ytdlp.ts';
 import { json, seeded } from './helpers.ts';
 import { makeZip, unzip } from './zipHelpers.ts';
 
@@ -274,6 +275,52 @@ exit 0
   assert.equal(tags.album, 'Song: Part 2/3');
   assert.equal(tags.albumArtist, 'Offset');
   assert.deepEqual(readdirSync(join(music, 'yt-dlp', 'Offset', 'Song Part 2 3')), ['Song Part 2 3.mp3']);
+});
+
+test('a yt-dlp without mutagen still gets the song, without the cover inside it, and says why', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wl-yt-mutagen-'));
+  const music = join(dir, 'music');
+  mkdirSync(music);
+  const argsFile = join(dir, 'args');
+  const bin = join(dir, 'yt-dlp');
+  // a stand-in yt-dlp whose Python has no mutagen: embedding the cover fails as the real one does
+  writeFileSync(bin, `#!/bin/sh
+echo "run: $*" >> '${argsFile}'
+for a in "$@"; do
+  if [ "$a" = "--embed-thumbnail" ]; then
+    echo "[ExtractAudio] Destination: x.opus"
+    echo 'ERROR: Postprocessing: module mutagen was not found. Please install using \`python3 -m pip install mutagen\`' >&2
+    exit 1
+  fi
+done
+echo "[wavelength] 100.0%"
+exit 0
+`);
+  chmodSync(bin, 0o755);
+  const { app, tokens } = await seeded({}, { musicDir: music, ytdlpBin: bin });
+  await json(app, 'POST', '/api/admin/services', { token: tokens.admin, body: { kind: 'ytdlp', config: { folder: 'yt-dlp', format: 'opus' } } });
+  const j = await json(app, 'POST', '/api/downloads/ytdlp/jobs', { token: tokens.admin, body: { url: 'https://www.youtube.com/watch?v=abc', title: 'Song' } });
+  assert.equal(j.status, 200, JSON.stringify(j.body));
+  let jobs: { status: string; message?: string }[] = [];
+  for (let i = 0; i < 100 && jobs[0]?.status !== 'done' && jobs[0]?.status !== 'error'; i++) {
+    await new Promise((r) => setTimeout(r, 20));
+    jobs = (await json(app, 'GET', '/api/downloads/ytdlp/jobs', { token: tokens.admin })).body.jobs;
+  }
+  assert.equal(jobs[0].status, 'done', JSON.stringify(jobs[0]));
+  assert.match(jobs[0].message ?? '', /without the cover inside the file/);
+  assert.match(jobs[0].message ?? '', /missing the Python module mutagen/);
+  const runs = readFileSync(argsFile, 'utf8').trim().split('\n');
+  assert.equal(runs.length, 2, 'tried once with the cover, once without');
+  assert.ok(runs[0].includes('--embed-thumbnail') && !runs[1].includes('--embed-thumbnail'));
+  assert.ok(runs[1].includes('--embed-metadata'), 'the tags still go in');
+});
+
+test('yt-dlp explains a missing module instead of its pip hint', () => {
+  const err = 'ERROR: Postprocessing: module mutagen was not found. Please install using `python3 -m pip install mutagen`\n';
+  assert.equal(missingModule(err), 'mutagen');
+  assert.match(explain(err), /Update the Hub's Docker image/);
+  assert.equal(missingModule('ERROR: [youtube] abc: Video unavailable'), undefined);
+  assert.equal(explain('ERROR: [youtube] abc: Video unavailable\n'), 'ERROR: [youtube] abc: Video unavailable');
 });
 
 test('yt-dlp says so when the Hub has no music folder', async () => {

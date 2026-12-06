@@ -83,6 +83,20 @@ const literal = (s: string) => s.replace(/%/g, '%%');
 const FILE_LINE = '[wavelength-file] ';
 
 const lastLine = (s: string) => s.split('\n').map((l) => l.trim()).filter(Boolean).pop() ?? 'yt-dlp failed';
+
+/**
+ * The Python module yt-dlp says it's missing, from its "module mutagen was not found" error. yt-dlp needs mutagen to
+ * put the cover inside .opus, .m4a and .flac files; an image built before 0.66 didn't have it, nor does a yt-dlp the
+ * admin set up by hand (WAVELENGTH_YTDLP) with a plain Python.
+ */
+export const missingModule = (err: string) => err.match(/module (\w+) was not found/i)?.[1];
+
+/** yt-dlp's error as the app shows it: the last line, with a missing module explained instead of yt-dlp's pip hint. */
+export function explain(err: string): string {
+  const mod = missingModule(err);
+  if (!mod) return lastLine(err);
+  return `The Hub's yt-dlp is missing the Python module ${mod}. Update the Hub's Docker image (0.66 or newer includes it), or install it where yt-dlp runs: python3 -m pip install ${mod}`;
+}
 const isUrl = (s: string) => /^https?:\/\/\S+$/i.test(s);
 
 export class YtdlpRunner {
@@ -171,9 +185,9 @@ export class YtdlpRunner {
     const out = t
       ? join(dir, literal(safeName(t.artist)), literal(safeName(album)), `${literal(safeName(t.title))}.%(ext)s`)
       : join(dir, '%(artist,creator,uploader)s', '%(album|Singles)s', '%(title)s.%(ext)s');
-    const args = [
+    const args = (cover: boolean) => [
       '-x', '--audio-format', format, '--audio-quality', '0',
-      '--embed-metadata', '--embed-thumbnail', '--convert-thumbnails', 'jpg',
+      '--embed-metadata', ...(cover ? ['--embed-thumbnail', '--convert-thumbnails', 'jpg'] : []),
       '--newline', '--no-warnings',
       '--progress-template', 'download:[wavelength] %(progress._percent_str)s',
       // --print makes yt-dlp quiet; --progress keeps the percent lines coming
@@ -183,24 +197,34 @@ export class YtdlpRunner {
       '--', job.url,
     ];
     let file: string | undefined;
+    const onLine = (line: string) => {
+      if (line.startsWith('[wavelength]')) {
+        const pct = parseFloat(line.slice(12));
+        if (Number.isFinite(pct)) job.percent = pct;
+      } else if (line.startsWith(FILE_LINE)) {
+        file = line.slice(FILE_LINE.length).trim();
+        job.status = 'processing';
+        job.percent = 100;
+      } else if (/^\[(ExtractAudio|Metadata|EmbedThumbnail)\]/.test(line)) {
+        job.status = 'processing';
+        job.percent = 100;
+      }
+    };
     try {
-      const r = await run(this.bin, args, (line) => {
-        if (line.startsWith('[wavelength]')) {
-          const pct = parseFloat(line.slice(12));
-          if (Number.isFinite(pct)) job.percent = pct;
-        } else if (line.startsWith(FILE_LINE)) {
-          file = line.slice(FILE_LINE.length).trim();
-          job.status = 'processing';
-          job.percent = 100;
-        } else if (/^\[(ExtractAudio|Metadata|EmbedThumbnail)\]/.test(line)) {
-          job.status = 'processing';
-          job.percent = 100;
-        }
-      });
+      let r = await run(this.bin, args(true), onLine);
+      // Putting the cover in the file is the only step that needs mutagen. Without it, get the song anyway, with
+      // its cover left next to it as a picture, and say what's missing.
+      let note: string | undefined;
+      if (r.code !== 0 && missingModule(r.err)) {
+        note = `Saved without the cover inside the file. ${explain(r.err)}`;
+        job.status = 'downloading';
+        r = await run(this.bin, args(false), onLine);
+      }
       if (r.code === 0) {
         if (t && file) await this.retag(job, file, t, album);
         Object.assign(job, { status: 'done', percent: 100 });
-      } else Object.assign(job, { status: 'error', message: lastLine(r.err) });
+        if (note) job.message = [note, job.message].filter(Boolean).join(' · ');
+      } else Object.assign(job, { status: 'error', message: explain(r.err) });
     } catch (e) {
       Object.assign(job, { status: 'error', message: (e as Error).message });
     }

@@ -16,7 +16,14 @@ FROM node:24-alpine
 # python3 + ffmpeg run yt-dlp, which the Hub uses to download into /music. yt-dlp is fetched fresh on
 # every image build (YouTube breaks old versions; hub.yml rebuilds weekly) and checked against the release's
 # SHA2-256SUMS. It uses Node, already here, for YouTube's player code.
+# The py3-* packages are yt-dlp's optional Python modules, which its plain `yt-dlp` download doesn't bundle:
+# mutagen puts the cover inside .opus/.m4a/.flac files (--embed-thumbnail fails without it), pycryptodomex
+# decrypts AES-encrypted HLS streams, websockets is for sites that stream over a websocket, brotli for brotli-
+# compressed replies, and certifi/requests give it an up-to-date CA list and HTTP client. The import check fails the
+# build if any is missing. (curl_cffi, for sites that check the browser, isn't packaged for Alpine.)
 RUN apk add --no-cache su-exec python3 ffmpeg \
+      py3-mutagen py3-pycryptodomex py3-websockets py3-brotli py3-certifi py3-requests \
+ && python3 -c 'import mutagen, Cryptodome, websockets, brotli, certifi, requests' \
  && wget -qO /tmp/yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp \
  && wget -qO /tmp/SHA2-256SUMS https://github.com/yt-dlp/yt-dlp/releases/latest/download/SHA2-256SUMS \
  && (cd /tmp && grep ' yt-dlp$' SHA2-256SUMS | sha256sum -c -) \
