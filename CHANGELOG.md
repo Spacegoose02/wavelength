@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.66.0
 - **yt-dlp downloads on the Hub no longer fail with "module mutagen was not found".** The Hub's image ran yt-dlp
   with Alpine's plain Python, which has none of yt-dlp's optional modules, so putting the cover inside an .opus,
   .m4a or .flac file (`--embed-thumbnail`) failed at the very end and the download showed as an error. The image now
@@ -16,15 +16,14 @@
   now looks those songs up on Deezer, top of the chart first, and fills the covers in as they're found; the same
   answer also serves the 30-second preview and kid profiles' explicit check (`chartLookup` in
   `src/sources/charts.ts`). See [Discover charts](docs/SOURCES.md#discover-charts--srcsourceschartsts). App only.
-
-## 0.65.2
 - **A release Deezer lists twice shows once on the artist page.** Deezer's discography sometimes holds the same
   release under two album ids (a re-upload or a second distributor), with the same name, type and version, so the
   artist page showed it twice and both said **✓ In library** for your one copy (NITROUS, for one). Releases with
   the same artist, exact name, record type and Explicit / Clean version now show once, the newer upload kept;
   Explicit and Clean versions, **(Deluxe)** and **(Live)** editions, and a single named like its album still show
   separately (`dedupeReleases` in `src/lib/deezerVersions.ts`). See
-  [Browse an artist's releases](docs/USER-GUIDE.md#browse-an-artists-releases). App only.
+  [Browse an artist's releases](docs/USER-GUIDE.md#browse-an-artists-releases). App only. Prepared
+  as 0.65.2, which was never published, so it ships here.
 
 ## 0.65.1
 - **The deemix queue lists finished downloads newest first.** deemix keeps finished downloads in the order they were
