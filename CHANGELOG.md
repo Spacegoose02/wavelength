@@ -1,6 +1,16 @@
 # Changelog
 
 ## Unreleased
+- **yt-dlp downloads on the Hub no longer fail with "module mutagen was not found".** The Hub's image ran yt-dlp
+  with Alpine's plain Python, which has none of yt-dlp's optional modules, so putting the cover inside an .opus,
+  .m4a or .flac file (`--embed-thumbnail`) failed at the very end and the download showed as an error. The image now
+  installs mutagen and the rest of yt-dlp's recommended extras that Alpine packages (pycryptodomex, websockets,
+  brotli, certifi, requests), and the build stops if any is missing (`hub/Dockerfile`). A Hub whose yt-dlp still
+  lacks a module (an older image, or your own yt-dlp in `WAVELENGTH_YTDLP`) now downloads the song again without the
+  cover inside it, finishes as **Done**, and says which module is missing and how to fix it, instead of failing with
+  yt-dlp's pip hint (`missingModule` / `explain` in `hub/src/ytdlp.ts`). The yt-dlp downloads panel now also shows a
+  finished download's note, such as a cover that couldn't be saved. See
+  [yt-dlp on the Hub](docs/HUB.md) and [Troubleshooting](docs/TROUBLESHOOTING.md). **Hub update needed.**
 - **Discover charts show cover art for songs you don't have.** Spotify's New Music Friday (under **Editors' new
   music**) and the RadioWave charts don't send any art, so every song not in your library showed initials. Discover
   now looks those songs up on Deezer, top of the chart first, and fills the covers in as they're found; the same
