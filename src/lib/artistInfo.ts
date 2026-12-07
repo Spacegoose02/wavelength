@@ -192,6 +192,48 @@ export async function musicBrainzId(name: string): Promise<string | null> {
   });
 }
 
+/** Who a name is on MusicBrainz, for telling when two library artists are one (lib/artistAliases.ts). */
+export interface AliasHit {
+  id: string;
+  /** MusicBrainz's name for them, which the library's names are shown under; missing for a hand-made match. */
+  name?: string;
+}
+
+/**
+ * The MusicBrainz artist this name belongs to, counting the other names they've gone by: "Young Jeezy" is Jeezy,
+ * "Puff Daddy" is Diddy. An artist MusicBrainz has by exactly this name wins; otherwise the one artist that lists
+ * the name as an alias (two that do is too unsure, so nobody). The hand-made match (Edit artist → Match) wins over
+ * both, and one matched to none is nobody. Kept for a week, like bios.
+ */
+export async function aliasOwner(name: string): Promise<AliasHit | null> {
+  const m = (await matchFor(name))?.musicbrainz;
+  if (m === 'none') return null;
+  if (m) return { id: m };
+  const k = norm(name);
+  if (!k) return null;
+  return cached(`alias.${k}`, 7 * DAY, async () => {
+    const found = await mb<{ artists: (MbArtist & { aliases?: { name: string }[] })[] }>(`/artist/?limit=10&query=${encodeURIComponent(`artist:${q(name)} OR alias:${q(name)}`)}`);
+    return pickAliasOwner(found.artists, name);
+  });
+}
+
+/** Pure: which of MusicBrainz's search results a name belongs to (see aliasOwner). Exported for tests. */
+export function pickAliasOwner(artists: { id: string; name: string; score?: number; aliases?: { name: string }[] }[], name: string): AliasHit | null {
+  const k = norm(name);
+  const exact = artists.find((a) => (a.score ?? 0) >= 80 && norm(a.name) === k);
+  if (exact) return { id: exact.id, name: exact.name };
+  const byAlias = artists.filter((a) => (a.score ?? 0) >= 90 && a.aliases?.some((x) => norm(x.name) === k));
+  return byAlias.length === 1 ? { id: byAlias[0].id, name: byAlias[0].name } : null;
+}
+
+/** Every name a MusicBrainz artist has gone by: their name first, then their aliases. Kept for a week. */
+export function aliasesOf(mbid: string): Promise<string[]> {
+  return cached(`aliases.${mbid.toLowerCase()}`, 7 * DAY, async () => {
+    const a = await mb<MbArtist & { aliases?: { name: string }[] }>(`/artist/${mbid}?inc=aliases`);
+    return [...new Set([a.name, ...(a.aliases ?? []).map((x) => x.name)].filter(Boolean))];
+  });
+}
+
 /** A MusicBrainz artist found by searching: enough to tell same-name artists apart. */
 export interface MbCandidate {
   id: string;

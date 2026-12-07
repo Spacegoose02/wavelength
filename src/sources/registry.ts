@@ -67,6 +67,7 @@ export function mergeArtists(lists: Artist[][]): Artist[] {
       if (existing) {
         existing.refs!.push(a);
         existing.coverUrl ??= a.coverUrl;
+        existing.mbid ??= a.mbid;
       } else map.set(key, { ...a, refs: [a] });
     }
   }

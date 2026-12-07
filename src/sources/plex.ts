@@ -1,3 +1,4 @@
+import { mbidOf } from '../lib/mbid';
 import { splitGenres } from '../lib/genreNames';
 import { http, qs, trimSlash } from '../lib/http';
 import { withoutTrackNumber } from '../lib/trackTitles';
@@ -85,6 +86,8 @@ export class PlexSource implements MusicSource {
     name: m.title,
     coverUrl: this.img(m.thumb),
     albumCount: m.childCount,
+    // Plex's music agent files the artist's MusicBrainz id as an "mbid://" guid (asked for with includeGuids)
+    mbid: mbidOf((Array.isArray(m.Guid) ? m.Guid : []).map((g: { id?: string }) => g.id ?? '').find((id: string) => id.startsWith('mbid://'))?.slice(7)),
   });
 
   private track = (m: any): Track => {
@@ -204,7 +207,7 @@ export class PlexSource implements MusicSource {
 
   async getArtists() {
     const all = await Promise.all(
-      (await this.musicSections()).map((s) => this.get(`/library/sections/${s}/all`, { type: 8, sort: 'titleSort' })),
+      (await this.musicSections()).map((s) => this.get(`/library/sections/${s}/all`, { type: 8, sort: 'titleSort', includeGuids: 1 })),
     );
     return all.flatMap((mc) => (mc.Metadata ?? []).map(this.artist));
   }

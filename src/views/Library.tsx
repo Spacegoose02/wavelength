@@ -2,11 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArtistAbout } from '../components/ArtistAbout';
 import { ArtistMembers } from '../components/ArtistMembers';
 import { useCatalog } from '../store/catalog';
+import { checkAliases, setApart, useArtistAliases } from '../lib/artistAliases';
 import { useCan, useHub } from '../store/hub';
 import { useSettings } from '../store/settings';
 import { useUi } from '../store/ui';
 import { usePlayer } from '../store/player';
-import { sourceFor, mergeAlbums } from '../sources/registry';
+import { sourceFor, mergeAlbums, norm } from '../sources/registry';
 import { stationToTrack } from '../sources/radio';
 import type { Album, Artist, SourceConfig, Track } from '../sources/types';
 import { browserFetchHint, gatewayHint, isTauri } from '../lib/http';
@@ -263,7 +264,7 @@ export function Artists() {
   const canEdit = useCan('library.edit');
   const [busy, setBusy] = useState<string>();
   const shown = useMemo(
-    () => queryArtists(artists.filter((a) => a.name.toLowerCase().includes(filter.toLowerCase()) && !hidden.artist(a)), albums, q, q.sort),
+    () => queryArtists(artists.filter((a) => [a.name, ...(a.aliases ?? [])].some((n) => n.toLowerCase().includes(filter.toLowerCase())) && !hidden.artist(a)), albums, q, q.sort),
     [artists, albums, filter, hidden, q, tagsAt], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const selectable = useMemo(() => shown.slice(0, 600), [shown]);
@@ -442,7 +443,48 @@ function useSourceCfg() {
   return (id: string) => sources.find((s) => s.id === id);
 }
 
-export function ArtistView({ artist }: { artist: Artist }) {
+/**
+ * The artist as the catalog has them now: a page opened before two names were found to be one artist
+ * (lib/artistAliases.ts) shows both names' albums once they are, and one set apart shows just its own.
+ */
+function useLiveArtist(opened: Artist): Artist {
+  const artists = useCatalog((s) => s.artists);
+  return useMemo(() => {
+    const first = (opened.refs ?? [opened])[0];
+    const holds = (a: Artist) => (a.refs ?? [a]).some((r) => r.sourceId === first.sourceId && r.id === first.id);
+    return artists.find(holds) ?? opened;
+  }, [artists, opened]);
+}
+
+/** "Also in your library as Young Jeezy", with a way to undo a wrong join, or to join again. */
+function ArtistAliases({ artist }: { artist: Artist }) {
+  const apart = useArtistAliases((s) => !!s.apart[norm(artist.name)]);
+  if (apart && !artist.aliases?.length) {
+    return (
+      <div className="muted small">
+        Shown on its own, not with its other names. <button className="link small" onClick={() => setApart(artist.name, false)}>Show them together again</button>
+      </div>
+    );
+  }
+  if (!artist.aliases?.length) return null;
+  return (
+    <div className="muted small artist-aliases">
+      Also in your library as{' '}
+      {artist.aliases.map((n, i) => (
+        <span key={n}>
+          {i > 0 && ', '}<b>{n}</b> <button className="link small" title={`Show ${n} as its own artist again (on this device)`} onClick={() => setApart(n)}>Not the same artist</button>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export function ArtistView({ artist: opened }: { artist: Artist }) {
+  const artist = useLiveArtist(opened);
+  // other names MusicBrainz has for this artist that are library artists too join this page (lib/artistAliases.ts)
+  useEffect(() => {
+    void checkAliases(artist, useCatalog.getState().artistNames).catch(() => undefined);
+  }, [artist.name]);
   const cfgOf = useSourceCfg();
   const canEditTags = useCan('library.edit');
   const kid = useIsKid();
@@ -495,6 +537,7 @@ export function ArtistView({ artist }: { artist: Artist }) {
           <div className="kicker">Artist</div>
           <h1>{artist.name}<AiBadge artist={artist.name} /></h1>
           <AiNote artist={artist.name} />
+          <ArtistAliases artist={artist} />
           <SourceDots sourceIds={(artist.refs ?? [artist]).map((r) => r.sourceId)} />
           <div className="hero-actions">
             <FollowButton name={artist.name} />
