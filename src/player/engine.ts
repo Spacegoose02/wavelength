@@ -7,6 +7,7 @@
  * ends (gapless), or fades in over the end of this one (`crossfade`). Songs on the plain element never overlap.
  */
 import { EQ_BANDS, type EqSettings } from './eq';
+import { HP_MAX_FILTERS, type HeadphoneEq } from './headphoneEq';
 
 type Listener = (e: Event, el: HTMLAudioElement) => void;
 
@@ -38,6 +39,10 @@ let bands: BiquadFilterNode[] = [];
 /** per deck: ReplayGain for its song, and the crossfade */
 const deckGain = new Map<HTMLAudioElement, GainNode>();
 let eqState: EqSettings | null = null;
+/** headphone correction (player/headphoneEq.ts): its preamp, then HP_MAX_FILTERS filters, after the analyser */
+let hpPreamp: GainNode | null = null;
+let hpFilters: BiquadFilterNode[] = [];
+let hpState: HeadphoneEq | null = null;
 let loadToken = 0;
 let fallbackPending = false;
 /** ReplayGain (player/replayGain.ts) for the song playing */
@@ -105,7 +110,15 @@ function ensureGraph() {
     f.Q.value = 1.41;
     return f;
   });
-  [preamp, ...bands, analyser, c.destination].reduce((a: AudioNode, b) => (a.connect(b), b));
+  // headphone correction comes last, after the analyser: it fixes the headphones, not the song, so the
+  // visualizer and the critters' singing don't see it. Unused filters are 0 dB peaking (no change).
+  hpPreamp = c.createGain();
+  hpFilters = Array.from({ length: HP_MAX_FILTERS }, () => {
+    const f = c.createBiquadFilter();
+    f.type = 'peaking'; // 0 dB until a profile sets it (the default, lowpass at 350 Hz, would muffle everything)
+    return f;
+  });
+  [preamp, ...bands, analyser, hpPreamp, ...hpFilters, c.destination].reduce((a: AudioNode, b) => (a.connect(b), b));
   // vocal taps: split the EQ'd signal into mid and side, each into its own analyser, then into a muted gain so
   // the browser keeps pulling them. Mono sources upmix to L = R (side silent).
   // (a splitter is always 'discrete', so a 2-channel 'speakers' gain in front does the mono → L = R upmix)
@@ -180,6 +193,22 @@ function applyEq() {
   // short ramps so dragging a slider doesn't click
   preamp.gain.setTargetAtTime(on ? Math.pow(10, eqState!.preamp / 20) : 1, now, 0.02);
   bands.forEach((f, i) => f.gain.setTargetAtTime(on ? eqState!.gains[i] ?? 0 : 0, now, 0.02));
+  applyHeadphones();
+}
+
+function applyHeadphones() {
+  if (!ctx || !hpPreamp) return;
+  const hp = hpState?.enabled ? hpState : null;
+  const now = ctx.currentTime;
+  hpPreamp.gain.setTargetAtTime(hp ? Math.pow(10, hp.preamp / 20) : 1, now, 0.02);
+  hpFilters.forEach((f, i) => {
+    const p = hp?.filters[i];
+    // a filter's type can't ramp, so a change of model may click once; that's when the user picks one
+    f.type = p?.type ?? 'peaking';
+    f.frequency.value = p?.freq ?? 1000;
+    f.Q.value = p?.q ?? 1;
+    f.gain.setTargetAtTime(p?.gain ?? 0, now, 0.02);
+  });
 }
 
 /** Set a deck's gain now (cancelling any fade on it). */
@@ -497,6 +526,11 @@ export const engine = {
   setEq(eq: EqSettings) {
     eqState = eq;
     applyEq();
+  },
+  /** Apply a headphone correction profile (player/headphoneEq.ts) now, or as soon as the audio graph exists. */
+  setHeadphoneEq(hp: HeadphoneEq) {
+    hpState = hp;
+    applyHeadphones();
   },
   /** False while playing through the plain (no-CORS) element, which the EQ can't reach. */
   eqAvailable() {

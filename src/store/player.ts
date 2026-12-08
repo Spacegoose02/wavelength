@@ -76,8 +76,10 @@ const savedVolume = (() => {
 engine.setVolume(savedVolume);
 // equalizer: apply the saved settings, then follow changes from the EQ panel
 engine.setEq(useSettings.getState().eq);
+engine.setHeadphoneEq(useSettings.getState().headphones);
 useSettings.subscribe((s, prev) => {
   if (s.eq !== prev.eq) engine.setEq(s.eq);
+  if (s.headphones !== prev.headphones) engine.setHeadphoneEq(s.headphones);
   if (s.playback !== prev.playback) applyLevel(usePlayer.getState().current());
 });
 

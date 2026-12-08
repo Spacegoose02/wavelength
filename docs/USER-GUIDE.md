@@ -884,6 +884,40 @@ and lifts the mids, so music sounds louder and clearer.
 The EQ can't change those streams, and the panel shows a note while one is playing. The same streams
 also show the idle visualiser animation.
 
+### Headphone correction
+
+Every pair of headphones colours the sound: more bass here, a peak in the treble there. Headphone
+correction undoes that for your model, so music sounds the way it was mixed. It's under the EQ sliders, in
+the same three places as the equalizer.
+
+<img src="screenshots/headphone-correction.png" alt="Equalizer with headphone correction on for the Sennheiser HD 600" width="60%">
+
+1. Tap **Pick headphones**. The first time, Wavelength downloads the list of models (about 8,800
+   headphones, earbuds and IEMs measured by the [AutoEq](https://github.com/jaakkopasanen/AutoEq) project).
+2. Type your model, such as `hd 600` or `airpods pro`. You can add the measurer's name too (`k371 oratory`).
+   Many models were measured by more than one person. The list puts oratory1990 first, then crinacle, then
+   Rtings, which are the usual first picks. Any of them is fine.
+3. Tap a result. Correction turns on right away.
+
+- **On/off.** The **Headphone correction** checkbox. It's separate from the EQ's own switch, so you can turn
+  the EQ off and keep the correction, or the other way round.
+- **With the EQ.** The correction runs after the EQ. Pick a preset or move the sliders as usual: they now
+  shape a neutral sound instead of your headphones' own.
+- **The curve.** While correction is on, the EQ curve shows it as a dashed line. It sits a few dB below zero
+  because each profile turns the level down (its preamp) so the boosts don't distort. Turn the volume up a
+  little to make up for it.
+- **Change** picks another model; **Remove** clears it.
+- **Import ParametricEQ.txt** loads a correction from a file instead, in Equalizer APO's parametric format.
+  That's what AutoEq's website and most EQ tools export, so you can use a custom target or a profile for
+  headphones the list doesn't have.
+
+The profile is saved on this device and works offline once picked. It isn't synced to your other devices,
+since a phone and a desktop are usually used with different headphones. Like the EQ, it can't change the
+few streams that don't allow audio processing.
+
+Only use it with the headphones you picked. On speakers or other headphones it makes the sound worse, not
+better.
+
 > **Developer notes.** The bands and presets are in `src/player/eq.ts`, and the filter chain is in
 > `ensureGraph()` in `src/player/engine.ts` (preamp → 31 Hz low shelf → 8 peaking bands, Q 1.41 → 16 kHz
 > high shelf → analyser). Settings are stored as `eq` in the settings store. `store/player.ts` subscribes

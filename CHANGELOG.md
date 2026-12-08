@@ -14,6 +14,13 @@
   one. See [Word by word](docs/USER-GUIDE.md#lyrics). Works without a Hub update; with one, the Hub's own `.lrc`
   reading also keeps the words before a line's first word time and the closing stamp, and no longer reads `[mm:ss]`
   word times inside a line as extra lines.
+- **Headphone correction.** Pick your headphones or earbuds from AutoEq's free list of about 8,800 measured
+  models, and Wavelength flattens their sound with that model's correction EQ. It runs after the 10-band EQ, so
+  the presets and sliders still work on top, and it has its own on/off. The EQ curve shows the correction as a
+  dashed line. You can also import an Equalizer APO `ParametricEQ.txt`. The profile is saved on the device (not
+  synced, since each device usually has its own headphones) and works offline once picked
+  (`src/player/headphoneEq.ts`, `HeadphoneCorrection` in `src/components/Equalizer.tsx`). See
+  [Headphone correction](docs/USER-GUIDE.md#headphone-correction).
 
 ## 0.67.0
 - **An artist under two names shows as one artist.** Navidrome and Plex make an artist out of each name in the

@@ -14,7 +14,8 @@ around in an afternoon, fix bugs without archaeology, and add features in the ho
    have already been met once.
 6. **[USER-GUIDE.md](USER-GUIDE.md)** — how features look and work for a listener, with screenshots
    (Deezer artist/album/playlist browsing, choosing Discover charts).
-7. **[RELEASING.md](RELEASING.md)** — ship a new version.
+7. **[RELEASING.md](RELEASING.md)** — ship a new version. **[WINDOWS-SIGNING.md](WINDOWS-SIGNING.md)** —
+   what to buy and set up so the Windows installer is signed.
 8. **[BRAND.md](BRAND.md)** — the look and the voice.
 9. **[USERS-AND-ADMIN.md](USERS-AND-ADMIN.md)** — design: user profiles, roles, admin-only features,
    the Wavelength Hub server, and the phased roadmap for the planned board cards.
