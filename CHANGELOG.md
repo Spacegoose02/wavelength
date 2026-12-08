@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.67.0
 - **An artist under two names shows as one artist.** Navidrome and Plex make an artist out of each name in the
   tags, so an artist who changed names showed up twice, each with half the albums (Jeezy and Young Jeezy). The
   library now joins names that are the same MusicBrainz artist into one entry whose page lists every album, with
@@ -12,6 +12,8 @@
   Search, filters, sorting by albums and the artist link on albums and songs find them by either name. Files aren't
   changed; **Merge into…** still retags them for good (`src/lib/artistAliases.ts`, `aliasOwner` in
   `src/lib/artistInfo.ts`). See [One artist under two names](docs/USER-GUIDE.md#one-artist-under-two-names). App only.
+- **Security:** updated the desktop app's `serde_json` library to 1.0.157 for two advisories published on
+  2026-12-06 (RUSTSEC-2026-0649 and RUSTSEC-2026-0650).
 
 ## 0.66.0
 - **yt-dlp downloads on the Hub no longer fail with "module mutagen was not found".** The Hub's image ran yt-dlp
