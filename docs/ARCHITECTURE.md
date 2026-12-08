@@ -32,7 +32,7 @@ admin-only controls. It's a control plane only: audio never goes through it. See
 | `main.tsx` | Boot: enables TV remote navigation and the Android media bridge, renders `<App/>`. |
 | `App.tsx` | Layout (sidebar or phone tab bar), keyboard shortcuts, back-button handling, the `View` router switch. |
 | `views/` | One file per page. Pages read stores and call source adapters; they don't fetch directly. |
-| `components/` | Reusable UI: `PlayerBar` (desktop deck + LCD), `MobileNav` (phone), `NowPlaying`, `Scenes` (Now Playing visualizers), `critters/` (the SVG critter scenes: any species from `species.tsx` (raccoon, shark, alien, grey alien, black and brown bears) playing any act from `Critter.tsx` (DJ, country, rapper, rocker, drums, theremin, synth, accordion), sharing one animation rig, singing mouths and the theme outfits), `Equalizer` (EQ panel + `EqButton` pop-over), `TrackList` (in `common.tsx`), `AddToPlaylist`, `Selection` (Plex-style multi-select on album and artist grids), `DownloadButton`, `ReleaseRadar` (+ `FollowButton`), `ArtistNews` (the newest release banner on artist pages), `Visualizer`, `ErrorBoundary`. |
+| `components/` | Reusable UI: `PlayerBar` (desktop deck + LCD), `MobileNav` (phone), `NowPlaying`, `Scenes` (Now Playing visualizers), `critters/` (the SVG critter scenes: any species from `species.tsx` (raccoon, shark, alien, grey alien, black and brown bears) playing any act from `Critter.tsx` (DJ, country, rapper, rocker, drums, theremin, synth, accordion), sharing one animation rig, singing mouths and the theme outfits), `Equalizer` (EQ panel + `EqButton` pop-over + `HeadphoneCorrection`, the AutoEq picker), `TrackList` (in `common.tsx`), `AddToPlaylist`, `Selection` (Plex-style multi-select on album and artist grids), `DownloadButton`, `ReleaseRadar` (+ `FollowButton`), `ArtistNews` (the newest release banner on artist pages), `Visualizer`, `ErrorBoundary`. |
 | `store/` | Global state (zustand). See §4. |
 | `sources/` | Adapters for each backend + chart/radio/download helpers. See [SOURCES.md](SOURCES.md). |
 | `player/engine.ts` | The audio engine. See §3. |
@@ -109,9 +109,18 @@ commands. Pictures, audio and requests may go to any address, because every musi
 
 - Two **decks** have `crossOrigin="anonymous"` and are routed through Web Audio:
   deck → its own `GainNode` (ReplayGain × crossfade) → preamp `GainNode` → 10 `BiquadFilterNode` EQ bands →
-  `AnalyserNode` (feeds the spectrum visualiser) → speakers. The EQ (`player/eq.ts` for bands and presets,
+  `AnalyserNode` (feeds the spectrum visualiser) → headphone correction (a preamp `GainNode` and 16
+  `BiquadFilterNode`s) → speakers. The EQ (`player/eq.ts` for bands and presets,
   `engine.setEq`) sits before the analyser, so the visualiser shows the equalised sound. When the EQ is off,
-  every gain is 0 dB, which leaves the audio unchanged. The analyser also feeds two **vocal taps**: a
+  every gain is 0 dB, which leaves the audio unchanged. **Headphone correction** (`player/headphoneEq.ts`, `engine.setHeadphoneEq`)
+  is a parametric EQ from [AutoEq](https://github.com/jaakkopasanen/AutoEq) that flattens one headphone model.
+  It comes after the analyser because it corrects the headphones, not the song: the visualiser and the vocal
+  taps don't see it. `loadHeadphoneIndex` fetches AutoEq's `results/INDEX.md` from raw.githubusercontent.com
+  (CORS is open) once per session, `searchHeadphones` matches every word of the query against model and measurer,
+  and `loadHeadphoneProfile` fetches the model's `ParametricEQ.txt`, which `parseParametric` reads (Equalizer
+  APO format; values clamped, at most 16 filters). The parsed filters are saved in the `headphones` setting,
+  so the model list is only needed to pick one. Unused filters stay 0 dB peaking. Web Audio's shelf filters
+  ignore Q (fixed slope 1), which matches AutoEq's shelves at Q 0.7 closely. The analyser also feeds two **vocal taps**: a
   channel splitter makes mid (L+R) and side (L−R) signals, each into its own `AnalyserNode` (`engine.voiceTaps`,
   2048-point, read by `player/voice.ts` for the critters' singing) and then into a muted gain so they keep
   running. While one deck plays, the other **preloads** the next
@@ -181,7 +190,7 @@ what lives on the servers themselves (server playlists, stars, ABS progress, SUB
 
 | Store / key | Contents | Persisted as |
 |---|---|---|
-| `store/settings.ts` | Sources (URLs, logins, tokens), saved radio stations and their order, hidden/ordered server stations (`hiddenStations`, `stationOrder`), skin plus `seasonal`/`randomDaily`, deemix + yt-dlp settings, Discover chart picks (`discoverCharts`) and songs marked Not interested (`discoverHidden`), equalizer (`eq`), smart offline (`smartOffline`) and dead zones (`deadZone`), both per device | `tonearm.settings` (versioned; `migrate` handles upgrades) |
+| `store/settings.ts` | Sources (URLs, logins, tokens), saved radio stations and their order, hidden/ordered server stations (`hiddenStations`, `stationOrder`), skin plus `seasonal`/`randomDaily`, deemix + yt-dlp settings, Discover chart picks (`discoverCharts`) and songs marked Not interested (`discoverHidden`), equalizer (`eq`), headphone correction (`headphones`, never synced), smart offline (`smartOffline`) and dead zones (`deadZone`), both per device | `tonearm.settings` (versioned; `migrate` handles upgrades) |
 | `store/library.ts` | Mixed-source playlists, local play history | `tonearm.library` in IndexedDB (`lib/bigStore.ts`; localStorage's 5 MB is too small), and each profile's copy `tonearm.library.of.<user>` |
 | `store/offline.ts` | Downloaded tracks (path, size), covers, downloaded collections (`album`, `playlist`, smart offline's `auto`, the dead zone cushion's `cushion`) | `tonearm.offline` (files in `<app data>/offline/`) |
 | `store/catalog.ts` | Merged albums/artists/books/podcasts loaded at start; an artist's names that are one MusicBrainz artist joined into one entry (`lib/artistAliases.ts`) | memory |
