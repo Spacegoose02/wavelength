@@ -17,6 +17,11 @@
 # Optional, for update signing (docs/RELEASING.md "Update signing"):
 #   TAURI_SIGNING_PRIVATE_KEY           private key from `npx tauri signer generate`
 #   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  its password
+# Optional, for a signed Windows installer and exe (docs/WINDOWS-SIGNING.md); without them Windows builds are unsigned:
+#   AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_CLIENT_SECRET   the App Registration allowed to sign
+#   AZURE_SIGNING_ENDPOINT   e.g. https://eus.codesigning.azure.net (the region of the Artifact Signing account)
+#   AZURE_SIGNING_ACCOUNT    the Artifact Signing account name
+#   AZURE_SIGNING_PROFILE    the certificate profile name
 name: Release builds
 
 on:
@@ -81,8 +86,71 @@ jobs:
 
       - run: npm ci
 
+      # Authenticode signing with Azure Artifact Signing (docs/WINDOWS-SIGNING.md). Without the AZURE_* secrets
+      # the build is unsigned, as before. With them, Tauri runs the sign command on Wavelength.exe before it goes
+      # into the installer, then on the uninstaller and the installer, so every exe a user runs carries the
+      # signature. This happens inside the build, before the update .sig below, which must hash the signed file.
+      - name: Windows code signing (only when the secrets are set)
+        id: winsign
+        shell: bash
+        env:
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          ENDPOINT: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+          ACCOUNT: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          PROFILE: ${{ secrets.AZURE_SIGNING_PROFILE }}
+        run: |
+          if [ -z "$AZURE_CLIENT_SECRET" ]; then
+            echo "::notice::No Azure signing secrets: building an unsigned Windows installer (see docs/WINDOWS-SIGNING.md)"
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Half-configured signing fails loudly rather than quietly shipping an unsigned build
+          for v in AZURE_TENANT_ID AZURE_CLIENT_ID ENDPOINT ACCOUNT PROFILE; do
+            if [ -z "${!v}" ]; then echo "::error::Windows signing secret for $v is missing (docs/WINDOWS-SIGNING.md)"; exit 1; fi
+          done
+          case "$ENDPOINT" in https://*.codesigning.azure.net|https://*.codesigning.azure.net/) ;; *)
+            echo "::error::AZURE_SIGNING_ENDPOINT should look like https://eus.codesigning.azure.net"; exit 1 ;;
+          esac
+          # Pinned, so a new release of the tool can't change what signs the installer
+          cargo install artifact-signing-cli --version 0.12.0 --locked
+          echo "$CARGO_HOME/bin" >> "$GITHUB_PATH"
+          # A config overlay rather than a change to tauri.conf.json, so local and test builds stay unsigned
+          node -e '
+            const [e, a, c] = process.argv.slice(1);
+            const cmd = `artifact-signing-cli -e ${e} -a ${a} -c ${c} -d Wavelength %1`;
+            require("fs").writeFileSync("src-tauri/tauri.signing.conf.json",
+              JSON.stringify({ bundle: { windows: { signCommand: cmd } } }, null, 2));
+            console.log("signCommand: " + cmd);' "$ENDPOINT" "$ACCOUNT" "$PROFILE"
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+
       - name: Build
-        run: npm run tauri build
+        shell: bash
+        env:
+          # read by artifact-signing-cli; empty (and unused) when signing is off
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+        run: |
+          if [ "${{ steps.winsign.outputs.enabled }}" = "true" ]; then
+            npm run tauri build -- --config src-tauri/tauri.signing.conf.json
+          else
+            npm run tauri build
+          fi
+
+      - name: Check the Windows signature
+        if: steps.winsign.outputs.enabled == 'true'
+        shell: pwsh
+        run: |
+          $v = "$env:TAG".TrimStart('v')
+          $files = "src-tauri/target/release/bundle/nsis/Wavelength_${v}_x64-setup.exe", "src-tauri/target/release/Wavelength.exe"
+          foreach ($f in $files) {
+            $sig = Get-AuthenticodeSignature $f
+            Write-Host "$f : $($sig.Status) : $($sig.SignerCertificate.Subject) : timestamped by $($sig.TimeStamperCertificate.Subject)"
+            if ($sig.Status -ne 'Valid') { Write-Error "$f is not validly signed ($($sig.StatusMessage))"; exit 1 }
+            if (-not $sig.TimeStamperCertificate) { Write-Error "$f has no timestamp, so it would stop validating when the certificate expires"; exit 1 }
+          }
 
       - name: Upload to release
         shell: bash
@@ -93,6 +161,7 @@ jobs:
         run: |
           V="${TAG#v}"
           FILES=("src-tauri/target/release/bundle/nsis/Wavelength_${V}_x64-setup.exe" "src-tauri/target/release/Wavelength.exe")
+          # Update .sig files are made after Authenticode signing (in Build), so they match the signed files
           # Apps with a key in src-tauri/update-key.pub only install updates that carry a matching .sig
           if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
             for f in "${FILES[@]}"; do npx tauri signer sign "$f"; FILES+=("$f.sig"); done

@@ -16,7 +16,7 @@ on GitHub, so creating the release in the web UI is enough:
 
 | Job | Runner | Attaches |
 | --- | --- | --- |
-| `windows` | `windows-latest` | `Wavelength_X.Y.Z_x64-setup.exe`, `Wavelength.exe` |
+| `windows` | `windows-latest` | `Wavelength_X.Y.Z_x64-setup.exe`, `Wavelength.exe` (signed when the Azure signing secrets are set, see [WINDOWS-SIGNING.md](WINDOWS-SIGNING.md)) |
 | `android` | `ubuntu-latest` | `Wavelength-X.Y.Z-android.apk` (arm64 + armv7, signed) |
 | `linux` | `ubuntu-22.04` | `Wavelength_X.Y.Z_amd64.AppImage`, `Wavelength_X.Y.Z_amd64.deb` |
 | `macos` | `macos-latest` | `Wavelength_X.Y.Z_universal.dmg` (Apple silicon + Intel; signed and notarised when the Apple secrets are set), and `Wavelength_X.Y.Z_universal.app.tar.gz` for in-app updates |
@@ -128,8 +128,9 @@ Encode the keystore on Windows (copies it to the clipboard):
 ```powershell
 [Convert]::ToBase64String([IO.File]::ReadAllBytes('src-tauri\gen\android\wavelength-release.jks')) | Set-Clipboard
 ```
-(macOS/Linux: `base64 -w0 wavelength-release.jks`.) The Windows job needs no secrets, apart from the optional
-update-signing ones ([Update signing](#update-signing)).
+(macOS/Linux: `base64 -w0 wavelength-release.jks`.) The Windows job needs no secrets. Optional ones sign updates
+([Update signing](#update-signing)) and sign the installer so SmartScreen stops calling it unknown
+([WINDOWS-SIGNING.md](WINDOWS-SIGNING.md)).
 
 ### Mac
 
