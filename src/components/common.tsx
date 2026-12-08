@@ -1,4 +1,6 @@
-import { Fragment, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { toast } from '../lib/dialogs';
+import { CARD_COVER_PX, ROW_COVER_PX, sizedCover } from '../lib/coverSize';
+import { Fragment, memo, useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { PlayedButton } from './PlayedButton';
 import { EpisodeVideoChip } from './VideoButton';
 import { useSettings } from '../store/settings';
@@ -32,7 +34,9 @@ export function fmtTime(s?: number) {
   return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
 }
 
-export function Cover({ src, alt, round, className }: { src?: string; alt: string; round?: boolean; className?: string }) {
+export function Cover({ src: full, alt, round, className, px }: { src?: string; alt: string; round?: boolean; className?: string; px?: number }) {
+  // the small row covers (className tiny) always come small
+  const src = sizedCover(full, px ?? (className?.split(' ').includes('tiny') ? ROW_COVER_PX : undefined));
   // the picture that failed to load (or was a 1×1 placeholder, which SUB/WAVE serves for a DJ with no picture):
   // a new picture for the same card gets its own try
   const [failed, setFailed] = useState<string>();
@@ -90,7 +94,8 @@ const cardClass = (selected?: boolean, pickable?: boolean) =>
   `card ${selected !== undefined || pickable ? 'selectable' : ''} ${selected ? 'selected' : ''}`;
 
 /** `selected`: the card is in a list being picked from (Albums → Select); tapping it ticks it instead of opening it. */
-export function AlbumCard({ album, onOpen, selected, badge, onPick }: { album: Album } & Pickable<Album>) {
+/** Memoized: a grid redraws only the cards whose album, tick or badge changed (pass steady `onOpen` / `onPick`, see useSteady). */
+export const AlbumCard = memo(function AlbumCard({ album, onOpen, selected, badge, onPick }: { album: Album } & Pickable<Album>) {
   const hidden = useHidden();
   const otherVersion = useVersionHidden();
   useRatings((s) => s.ratings);
@@ -100,7 +105,7 @@ export function AlbumCard({ album, onOpen, selected, badge, onPick }: { album: A
   return (
     <button className={cardClass(selected, !!onPick)} onClick={(e) => onOpen(album, e)} aria-pressed={selected}>
       <PickMarks x={album} selected={selected} badge={badge} onPick={onPick} />
-      <Cover src={albumArt(album)} alt={album.title} />
+      <Cover src={albumArt(album)} alt={album.title} px={CARD_COVER_PX} />
       <div className="card-title" title={album.title}><Rating explicit={explicitOfAlbum(album)} />{album.title}</div>
       <div className="card-sub">
         <SourceDots sourceIds={(album.refs ?? [album]).map((r) => r.sourceId)} />
@@ -108,24 +113,60 @@ export function AlbumCard({ album, onOpen, selected, badge, onPick }: { album: A
       </div>
     </button>
   );
-}
+});
 
-export function ArtistCard({ artist, onOpen, selected, badge, onPick }: { artist: Artist } & Pickable<Artist>) {
+export const ArtistCard = memo(function ArtistCard({ artist, onOpen, selected, badge, onPick }: { artist: Artist } & Pickable<Artist>) {
   const hidden = useHidden();
   useArtworkList();
   if (hidden.artist(artist)) return null;
   return (
     <button className={cardClass(selected, !!onPick)} onClick={(e) => onOpen(artist, e)} aria-pressed={selected}>
       <PickMarks x={artist} selected={selected} badge={badge} onPick={onPick} />
-      <Cover src={artistArt(artist)} alt={artist.name} round />
+      <Cover src={artistArt(artist)} alt={artist.name} round px={CARD_COVER_PX} />
       <div className="card-title center">{artist.name}<AiBadge artist={artist.name} /></div>
       <div className="card-sub center"><SourceDots sourceIds={(artist.refs ?? [artist]).map((r) => r.sourceId)} /></div>
     </button>
   );
-}
+});
 
 export function Grid({ children }: { children: ReactNode }) {
   return <div className="grid">{children}</div>;
+}
+
+/**
+ * A function that keeps the same identity across renders but always runs the latest version: for card callbacks,
+ * so memoized cards aren't all redrawn because a new arrow was made on each render.
+ */
+export function useSteady<A extends unknown[], R>(fn: (...args: A) => R): (...args: A) => R {
+  const ref = useRef(fn);
+  ref.current = fn;
+  return useCallback((...args: A) => ref.current(...args), []);
+}
+
+/** Cards a growing grid draws at first, and adds each time its end comes into view. */
+export const GROW_CARDS = 120;
+
+/**
+ * How many of `total` cards to draw, growing as the end of the grid scrolls into view (like a TrackList with
+ * `grow`), so a big library scrolls all the way without drawing thousands of cards up front. Starts over when
+ * `reset` changes (a new filter or sort). Put `end` on an element after the grid.
+ */
+export function useGrowing(total: number, reset: unknown) {
+  const [count, setCount] = useState(GROW_CARDS);
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    setCount(GROW_CARDS);
+  }, [reset]);
+  useEffect(() => {
+    const el = end.current;
+    if (!el || count >= total || typeof IntersectionObserver === 'undefined') return;
+    const seen = new IntersectionObserver((e) => {
+      if (e.some((x) => x.isIntersecting)) setCount((n) => n + GROW_CARDS);
+    }, { rootMargin: '800px' });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [count, total]);
+  return { count: typeof IntersectionObserver === 'undefined' ? total : Math.min(count, total), end };
 }
 
 interface TrackListProps {
@@ -214,8 +255,8 @@ export function TrackList({ tracks, showAlbum, showCover, meta, sub, onRemove, o
               <div className="track-actions">
                 {onMove && <button className="chip" disabled={i === 0} onClick={() => onMove(i, i - 1)} title="Move up">▲</button>}
                 {onMove && <button className="chip" disabled={i === tracks.length - 1} onClick={() => onMove(i, i + 1)} title="Move down">▼</button>}
-                <button className="chip" onClick={() => playNext([t])}>Next</button>
-                <button className="chip" onClick={() => enqueue([t])}>+ Queue</button>
+                <button className="chip" onClick={() => { playNext([t]); toast(`Playing next: ${t.title}`); }}>Next</button>
+                <button className="chip" onClick={() => { enqueue([t]); toast(`Added to queue: ${t.title}`); }}>+ Queue</button>
                 {t.kind !== 'book' && <AddToPlaylist tracks={[t]} />}
                 {t.kind === 'episode' && <PlayedButton track={t} />}
                 {t.kind === 'episode' && <EpisodeVideoChip track={t} />}

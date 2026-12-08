@@ -1,3 +1,4 @@
+import { ask, tell } from '../lib/dialogs';
 import { useEffect, useState, type ReactElement } from 'react';
 import { findStationLogo, radioBrowser, sameStream, stationToTrack } from '../sources/radio';
 import { sourceFor } from '../sources/registry';
@@ -75,13 +76,13 @@ export function Radio() {
 
   const removeFromServer = async (s: Station) => {
     const cfg = sources.find((c) => c.id === s.sourceId);
-    if (!cfg || !confirm(`Delete "${s.name}" from ${cfg.name} for everyone? This can't be undone.`)) return;
+    if (!cfg || !(await ask(`Delete "${s.name}" from ${cfg.name} for everyone? This can't be undone.`))) return;
     try {
       await sourceFor(cfg).deleteStation!(s.id);
       setStationHidden(keyOf(s), false);
       setReload((n) => n + 1);
     } catch (e) {
-      alert(`Couldn't delete it: ${(e as Error).message ?? e}. Only admins can delete stations; you can still hide it on this device.`);
+      void tell(`Couldn't delete it: ${(e as Error).message ?? e}. Only admins can delete stations; you can still hide it on this device.`);
     }
   };
 

@@ -55,7 +55,7 @@ describe('DJ Trash Panda only runs what it started', () => {
     expect(useStation.getState().on).toBe(true);
   });
 
-  test('your own music is never queued as the DJ’s; a queue you start drops the AI DJ chat’s songs', () => {
+  test('your own music is never queued as the DJ\'s; a queue you start drops the AI DJ chat\'s songs', () => {
     const mine = [song('m1'), song('m2'), song('m3')];
     usePlayer.getState().playTracks(mine);
     expect(useStation.getState().on).toBe(false);

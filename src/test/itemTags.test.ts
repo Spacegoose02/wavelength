@@ -6,7 +6,7 @@ describe('tagKey', () => {
   it('ignores case, accents, apostrophes and punctuation like the Hub', () => {
     expect(tagKey('Beyoncé')).toBe('beyonce');
     expect(tagKey('*NSYNC')).toBe('nsync');
-    expect(tagKey('It’s Only Me')).toBe('its only me');
+    expect(tagKey('It\'s Only Me')).toBe('its only me');
     expect(tagKey('Simon & Garfunkel')).toBe('simon and garfunkel');
     expect(tagKey('AC/DC')).toBe('ac dc');
   });

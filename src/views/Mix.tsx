@@ -191,7 +191,7 @@ export function BlendView() {
   return (
     <div className="page narrow">
       <header className="page-head"><h1>Blend</h1></header>
-      <p className="muted">A mix of what you and the people you pick listen to: songs by artists you share first, then each person’s favorites in turn. Everyone in a Blend has to turn Blends on, since it shows a little of what they play.</p>
+      <p className="muted">A mix of what you and the people you pick listen to: songs by artists you share first, then each person's favorites in turn. Everyone in a Blend has to turn Blends on, since it shows a little of what they play.</p>
       {err && <div className="errors">{err}</div>}
       {!data ? <Spinner /> : (
         <>
@@ -202,10 +202,10 @@ export function BlendView() {
           {data.optedIn && (
             <>
               <h2>Blend with</h2>
-              {!data.people.length && <p className="muted">There’s nobody to blend with yet.</p>}
+              {!data.people.length && <p className="muted">There's nobody to blend with yet.</p>}
               <div className="chips">
                 {data.people.map((p) => (
-                  <button key={p.id} className={`chip ${pick.includes(p.id) ? 'on' : ''}`} disabled={!p.optedIn} title={p.optedIn ? '' : `${p.displayName} hasn’t turned Blends on`}
+                  <button key={p.id} className={`chip ${pick.includes(p.id) ? 'on' : ''}`} disabled={!p.optedIn} title={p.optedIn ? '' : `${p.displayName} hasn't turned Blends on`}
                     onClick={() => setPick((x) => (x.includes(p.id) ? x.filter((i) => i !== p.id) : [...x, p.id]))}>
                     {p.displayName}{!p.optedIn && ' (not on yet)'}
                   </button>
@@ -242,7 +242,7 @@ export function MadeForYou() {
   return (
     <section>
       <h2>Made for you</h2>
-      {on && !mixes.length && <p className="muted small">Your mixes appear here once you’ve played some music. They’re made fresh every day.</p>}
+      {on && !mixes.length && <p className="muted small">Your mixes appear here once you've played some music. They're made fresh every day.</p>}
       <div className="row-scroll">
         {mixes.map((m) => (
           <button key={m.id} className="card" onClick={() => go({ view: 'mix', id: m.id })}>

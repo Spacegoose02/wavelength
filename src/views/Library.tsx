@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { ask, tell, toast } from '../lib/dialogs';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { ArtistAbout } from '../components/ArtistAbout';
 import { ArtistMembers } from '../components/ArtistMembers';
 import { useCatalog } from '../store/catalog';
@@ -12,7 +13,7 @@ import { stationToTrack } from '../sources/radio';
 import type { Album, Artist, SourceConfig, Track } from '../sources/types';
 import { browserFetchHint, gatewayHint, isTauri } from '../lib/http';
 import { SOURCE_COLORS } from '../sources/types';
-import { AlbumCard, ArtistCard, ArtistCredit, Cover, Rating, Empty, Grid, SourceDots, Spinner, TrackList, fmtTime } from '../components/common';
+import { AlbumCard, ArtistCard, ArtistCredit, Cover, Rating, Empty, Grid, SourceDots, Spinner, TrackList, fmtTime, useGrowing, useSteady } from '../components/common';
 import { IconDownload, IconPlay, IconShuffle } from '../components/Icons';
 import { AddToPlaylist } from '../components/AddToPlaylist';
 import { ShareButton } from '../components/ShareButton';
@@ -27,9 +28,7 @@ import { shelves } from '../lib/releaseKind';
 import { AlbumTagChips, ArtistTagChips } from '../components/TagChips';
 import { AiBadge, AiMarkButton, AiNote } from '../components/AiBadge';
 import { useItemTags } from '../lib/itemTags';
-import { EditAlbumButton, EditAlbumTagsButton } from './AlbumEditor';
-import { BulkEditAlbumsButton } from './BulkAlbumEditor';
-import { EditArtistButton } from './ArtistEditor';
+import { BulkEditAlbumsButton, EditAlbumButton, EditAlbumTagsButton, EditArtistButton } from './EditButtons';
 import { confirmMerge, forgetAlbums, forgetArtists, MergeIntoButton } from '../components/MergeInto';
 import { SelectBar, useSelection, type Selection } from '../components/Selection';
 import { QueueAllOnSubwave } from '../components/TrackButtons';
@@ -70,7 +69,7 @@ export function Home() {
   if (!sources.length) {
     return (
       <Empty title="Welcome to Wavelength">
-        <p>Connect to your Wavelength Hub, or add your Navidrome, Plex, Audiobookshelf and SubWave servers to build one catalog.</p>
+        <p>Connect to your Wavelength Hub, or add your Navidrome, Plex, Audiobookshelf and SUB/WAVE servers to build one catalog.</p>
         <div className="row gap" style={{ justifyContent: 'center' }}>
           <button className="btn primary" onClick={() => go({ view: 'settings', tab: 'account' })}>Connect to a Hub</button>
           <button className="btn" onClick={() => go({ view: 'settings', tab: 'sources' })}>Add a source</button>
@@ -160,7 +159,7 @@ function QuietNotice({ errors }: { errors: Record<string, string> }) {
   if (!names.length) return null;
   return (
     <p className="quiet-notice" title={Object.entries(errors).map(([n, m]) => `${n}: ${m}`).join('\n')}>
-      {names.join(' and ')} didn’t answer, so some books, podcasts or stations may be missing.{' '}
+      {names.join(' and ')} didn't answer, so some books, podcasts or stations may be missing.{' '}
       <button className="link small" disabled={loading} onClick={() => load()}>Try again</button>{' · '}
       <button className="link small" onClick={() => go({ view: 'settings' })}>Check Sources</button>
     </p>
@@ -204,19 +203,26 @@ export function Albums() {
   const setQ = useBrowseFilters((s) => s.setAlbums);
   // the Hub's styles, moods and collections, which the filters read
   const tagsAt = useItemTags().albums;
+  // typing stays quick: the grid catches up a moment later
+  const typed = useDeferredValue(filter);
   const shown = useMemo(() => {
-    const f = filter.toLowerCase();
+    const f = typed.toLowerCase();
     return queryAlbums(albums.filter(
       (a) => (!f || a.title.toLowerCase().includes(f) || a.artist.toLowerCase().includes(f)) &&
         (!only || (a.refs ?? [a]).some((r) => r.sourceId === only)) && !hidden.album(a),
     ), q, q.sort);
-  }, [albums, filter, only, hidden, q, tagsAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [albums, typed, only, hidden, q, tagsAt]); // eslint-disable-line react-hooks/exhaustive-deps
   const musicSources = sources.filter((s) => s.enabled && (s.kind === 'navidrome' || s.kind === 'plex'));
   const cardKey = (a: Album) => `${a.sourceId}:${a.id}`;
   // what can be ticked: the cards on screen (a version hidden by Settings → Playback isn't)
   const otherVersion = useVersionHidden();
-  const selectable = useMemo(() => shown.slice(0, 600).filter((a) => !otherVersion(a)), [shown, otherVersion]);
+  const selectable = useMemo(() => shown.filter((a) => !otherVersion(a)), [shown, otherVersion]);
   const sel = useSelection(selectable, cardKey);
+  // the whole library scrolls; cards are drawn as they come near the screen
+  // starts over on a new filter or sort, not when a card's heart or tags change
+  const grow = useGrowing(shown.length, `${typed}|${only}|${JSON.stringify(q)}`);
+  const open = useSteady((x: Album, e?: React.MouseEvent) => sel.click(x, e) || openAlbum(x));
+  const pick = useSteady(sel.pick);
   return (
     <div className="page">
       <header className="page-head">
@@ -243,11 +249,11 @@ export function Albums() {
       )}
       <BrowseFilters albums={albums} q={q} set={setQ} sorts={ALBUM_SORTS} />
       {!filter && !isFiltered(q) && <NoLibrary count={albums.length} />}
-      <Grid>{shown.slice(0, 600).map((a) => (
-        <AlbumCard key={cardKey(a)} album={a} onOpen={(x, e) => sel.click(x, e) || openAlbum(x)} onPick={sel.pick}
+      <Grid>{shown.slice(0, grow.count).map((a) => (
+        <AlbumCard key={cardKey(a)} album={a} onOpen={open} onPick={pick}
           selected={sel.isPicked(a)} badge={sel.badge(a)} />
       ))}</Grid>
-      {shown.length > 600 && <p className="muted center">Showing 600 of {shown.length} — filter to narrow down.</p>}
+      <div ref={grow.end} aria-hidden />
     </div>
   );
 }
@@ -263,12 +269,16 @@ export function Artists() {
   const kid = useIsKid();
   const canEdit = useCan('library.edit');
   const [busy, setBusy] = useState<string>();
+  const typed = useDeferredValue(filter);
   const shown = useMemo(
-    () => queryArtists(artists.filter((a) => [a.name, ...(a.aliases ?? [])].some((n) => n.toLowerCase().includes(filter.toLowerCase())) && !hidden.artist(a)), albums, q, q.sort),
-    [artists, albums, filter, hidden, q, tagsAt], // eslint-disable-line react-hooks/exhaustive-deps
+    () => queryArtists(artists.filter((a) => [a.name, ...(a.aliases ?? [])].some((n) => n.toLowerCase().includes(typed.toLowerCase())) && !hidden.artist(a)), albums, q, q.sort),
+    [artists, albums, typed, hidden, q, tagsAt], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const selectable = useMemo(() => shown.slice(0, 600), [shown]);
+  const selectable = shown;
   const sel = useSelection(selectable, (a: Artist) => `${a.sourceId}:${a.id}`);
+  const grow = useGrowing(shown.length, `${typed}|${JSON.stringify(q)}`);
+  const open = useSteady((x: Artist, e?: React.MouseEvent) => sel.click(x, e) || go({ view: 'artist', artist: x }));
+  const pick = useSteady(sel.pick);
   const chosen = sel.chosen;
   const play = (how: PlayHow) => withBusy(setBusy, 'Loading songs…', async () => playAll(await tracksOfArtists(chosen), how));
   const merge = () => withBusy(setBusy, 'Reading tags…', async () => {
@@ -294,11 +304,12 @@ export function Artists() {
       <BrowseFilters albums={albums} q={q} set={setQ} sorts={ARTIST_SORTS} />
       {!filter && !isFiltered(q) && <NoLibrary count={artists.length} />}
       <Grid>
-        {selectable.map((a) => (
-          <ArtistCard key={`${a.sourceId}:${a.id}`} artist={a} onOpen={(x, e) => sel.click(x, e) || go({ view: 'artist', artist: x })} onPick={sel.pick}
+        {shown.slice(0, grow.count).map((a) => (
+          <ArtistCard key={`${a.sourceId}:${a.id}`} artist={a} onOpen={open} onPick={pick}
             selected={sel.isPicked(a)} badge={sel.badge(a)} />
         ))}
       </Grid>
+      <div ref={grow.end} aria-hidden />
     </div>
   );
 }
@@ -325,7 +336,7 @@ function NoLibrary({ count }: { count: number }) {
   }
   if (failed.length) {
     return (
-      <Empty title="Couldn’t load your music">
+      <Empty title="Couldn't load your music">
         {failed.map(([name, e]) => <p key={name}>{name}: {e}</p>)}
       </Empty>
     );
@@ -343,9 +354,9 @@ function AlbumSelectActions({ sel, busy, setBusy }: { sel: Selection<Album>; bus
   const chosen = sel.chosen;
   const removeChosen = async () => {
     const copies = chosen.flatMap((a) => navidromeRefs(a));
-    if (!copies.length) return alert(`None of these are on ${libraryServer() === 'the Hub' ? 'the Hub\'s library' : 'a Navidrome server the Hub can delete from'}.`);
+    if (!copies.length) return void tell(`None of these are on ${libraryServer() === 'the Hub' ? 'the Hub\'s library' : 'a Navidrome server the Hub can delete from'}.`);
     const names = chosen.slice(0, 8).map((a) => `• ${a.title} – ${a.artist}`).join('\n') + (chosen.length > 8 ? `\n…and ${chosen.length - 8} more` : '');
-    if (!confirm(`Delete ${chosen.length} album${chosen.length === 1 ? '' : 's'} (${copies.length} cop${copies.length === 1 ? 'y' : 'ies'}) from your server?\n\n${names}\n\nTheir files go to the Hub's trash. You can put them back under Settings → Server → Deleted albums for 30 days.`)) return;
+    if (!(await ask(`Delete ${chosen.length} album${chosen.length === 1 ? '' : 's'} (${copies.length} cop${copies.length === 1 ? 'y' : 'ies'}) from your server?\n\n${names}\n\nTheir files go to the Hub's trash. You can put them back under Settings → Server → Deleted albums for 30 days.`))) return;
     const failed: string[] = [];
     let n = 0;
     await deleteAlbums(copies, (a, r) => {
@@ -354,7 +365,8 @@ function AlbumSelectActions({ sel, busy, setBusy }: { sel: Selection<Album>; bus
     });
     setBusy(undefined);
     sel.clear();
-    alert(failed.length ? `Deleted ${copies.length - failed.length} of ${copies.length}. These couldn't be deleted:\n${failed.slice(0, 10).join('\n')}` : `Deleted ${copies.length} album${copies.length === 1 ? '' : 's'}. They're in the Hub's trash for 30 days.`);
+    if (failed.length) void tell(`Deleted ${copies.length - failed.length} of ${copies.length}. These couldn't be deleted:\n${failed.slice(0, 10).join('\n')}`);
+    else toast(`Deleted ${copies.length} album${copies.length === 1 ? '' : 's'}. They're in the Hub's trash for 30 days.`, { ms: 5000 });
   };
   const play = (how: PlayHow) => withBusy(setBusy, 'Loading songs…', async () => playAll(await tracksOfAlbums(chosen, pref), how));
   const merge = () => withBusy(setBusy, 'Reading tags…', async () => {
@@ -392,17 +404,26 @@ async function withBusy(setBusy: (s?: string) => void, label: string, fn: () => 
   try {
     await fn();
   } catch (e) {
-    alert(String((e as Error).message ?? e));
+    void tell(String((e as Error).message ?? e));
   } finally {
     setBusy(undefined);
   }
 }
 
 function playAll(tracks: Track[], how: PlayHow) {
-  if (!tracks.length) return alert('No songs found on those.');
+  if (!tracks.length) return void tell('No songs found on those.');
   const p = usePlayer.getState();
-  if (how === 'next') return p.playNext(tracks);
-  if (how === 'queue') return p.enqueue(tracks);
+  const songs = `${tracks.length} song${tracks.length === 1 ? '' : 's'}`;
+  if (how === 'next') {
+    p.playNext(tracks);
+    toast(`Playing ${songs} next`);
+    return;
+  }
+  if (how === 'queue') {
+    p.enqueue(tracks);
+    toast(`Added ${songs} to the queue`);
+    return;
+  }
   if (how === 'shuffle' && !p.shuffle) p.toggleShuffle();
   if (how === 'play' && p.shuffle) p.toggleShuffle();
   p.playTracks(tracks, how === 'shuffle' ? Math.floor(Math.random() * tracks.length) : 0);
@@ -775,14 +796,15 @@ function splitParts(ref: Album, copies: Album[]): Album[] {
 function DeleteAlbumButton({ album }: { album: Album }) {
   const [busy, setBusy] = useState(false);
   const del = async () => {
-    if (!confirm(`Delete ${album.title} by ${album.artist} from your server?\n\nIts files go to the Hub's trash. You can put it back under Settings → Server → Deleted albums for 30 days.`)) return;
+    if (!(await ask(`Delete ${album.title} by ${album.artist} from your server?\n\nIts files go to the Hub's trash. You can put it back under Settings → Server → Deleted albums for 30 days.`))) return;
     setBusy(true);
     try {
       const r = await deleteAlbum(album);
-      alert(`Deleted ${r.label} (${r.files} song${r.files === 1 ? '' : 's'})${r.failed.length ? `. ${r.failed.length} couldn't be moved: ${r.failed[0]}` : ''}`);
+      if (r.failed.length) void tell(`Deleted ${r.label} (${r.files} song${r.files === 1 ? '' : 's'}). ${r.failed.length} couldn't be moved: ${r.failed[0]}`);
+      else toast(`Deleted ${r.label} (${r.files} song${r.files === 1 ? '' : 's'})`);
       window.history.back(); // pops the album page's history entry too (App.tsx onPop goes back)
     } catch (e) {
-      alert(String((e as Error).message ?? e));
+      void tell(String((e as Error).message ?? e));
     } finally {
       setBusy(false);
     }

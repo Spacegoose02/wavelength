@@ -95,7 +95,7 @@ export function DjStationPanel({ sheet = false }: { sheet?: boolean }) {
         <button className="tbtn small" title={s.on ? 'Stop DJ mode' : 'Close'} onClick={stopStation}><IconX /></button>
       </div>
       {s.on && s.intro && <p className="dj-station-intro">“{s.intro}”</p>}
-      {!s.on && <p className="muted small">Pick a segment or one of your playlists, tell me what you’re in the mood for, or let me mix it up. I’ll keep it going from there.</p>}
+      {!s.on && <p className="muted small">Pick a segment or one of your playlists, tell me what you're in the mood for, or let me mix it up. I'll keep it going from there.</p>}
       {s.error && <p className="errors small">{s.error}</p>}
       {s.busy && !s.on && <p className="dj-station-busy small"><span className="spinner" /> Picking songs and writing the intro. This can take a little while…</p>}
       <div className="chips">
@@ -168,7 +168,7 @@ function MissingSongs({ songs, title }: { songs: HubMixSong[]; title: string }) 
   const left = songs.filter((x) => !sends[songKey(x)]).length;
   return (
     <details className="dj-station-missing">
-      <summary>{songs.length} {songs.length === 1 ? 'song' : 'songs'} on {title || 'this list'} you don’t have</summary>
+      <summary>{songs.length} {songs.length === 1 ? 'song' : 'songs'} on {title || 'this list'} you don't have</summary>
       <ul>
         {songs.map((x) => {
           const k = songKey(x);

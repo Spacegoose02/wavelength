@@ -43,13 +43,13 @@ export function canHearPlaying(): boolean {
  */
 export async function listen(from: ListenFrom, seconds = CLIP_SECONDS): Promise<Clip> {
   if (from === 'mic') {
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') throw new Error('This device can’t record from a microphone');
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') throw new Error('This device can\'t record from a microphone');
     let stream: MediaStream;
     try {
       // no echo cancelling or noise suppression: they take the music out, which is the part we want
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
     } catch {
-      throw new Error('Wavelength isn’t allowed to use the microphone');
+      throw new Error('Wavelength isn\'t allowed to use the microphone');
     }
     return record(stream, seconds, () => stream.getTracks().forEach((t) => t.stop()));
   }
@@ -57,7 +57,7 @@ export async function listen(from: ListenFrom, seconds = CLIP_SECONDS): Promise<
   if (tap) return record(tap.stream, seconds, tap.stop);
   const t = usePlayer.getState().current();
   if (t?.kind === 'radio' && t.streamUrl) return grabStream(t.streamUrl, seconds);
-  throw new Error('Can’t listen to what’s playing here. Try the microphone instead');
+  throw new Error('Can\'t listen to what\'s playing here. Try the microphone instead');
 }
 
 function record(stream: MediaStream, seconds: number, release: () => void): Clip {
@@ -89,7 +89,7 @@ function grabStream(url: string, seconds: number): Clip {
   const done = (async (): Promise<Blob | null> => {
     const res = await http(url, { signal: ctl.signal });
     const type = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
-    if (!res.ok || !res.body || /mpegurl|x-scpls|text\//.test(type)) throw new Error('Can’t listen to this station directly. Try the microphone instead');
+    if (!res.ok || !res.body || /mpegurl|x-scpls|text\//.test(type)) throw new Error('Can\'t listen to this station directly. Try the microphone instead');
     const reader = res.body.getReader();
     const parts: Uint8Array[] = [];
     let size = 0;

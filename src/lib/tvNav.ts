@@ -25,8 +25,8 @@ function nearest(from: Element, dir: Dir): HTMLElement | undefined {
   const ax = a.left + a.width / 2;
   const ay = a.top + a.height / 2;
   // stay inside an open overlay (Now Playing, menus) if focus is in one
-  // and inside the sign-in screen, which covers the app: focus mustn't slip behind it
-  const scope = from.closest('.np, .menu, .queue, .web-signin') ?? document;
+  // and inside the sign-in screen, which covers the app, or a dialog (components/Dialogs.tsx): focus mustn't slip behind it
+  const scope = from.closest('[aria-modal="true"], .np, .menu, .queue, .web-signin') ?? document;
   let best: HTMLElement | undefined;
   let bestScore = Infinity;
   for (const el of scope.querySelectorAll<HTMLElement>(FOCUSABLE)) {

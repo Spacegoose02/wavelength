@@ -148,7 +148,7 @@ export interface MergePlan {
 async function songsOf(albumIds: string[]) {
   const ids = [...new Set(albumIds)];
   const out = { songs: [] as Song[], missing: [] as string[] };
-  if (ids.length > 1000) throw new Error('That’s more than 1000 albums; merge fewer at once');
+  if (ids.length > 1000) throw new Error('That\'s more than 1000 albums; merge fewer at once');
   for (let i = 0; i < ids.length; i += 200) {
     const r = await hubClient()!.tagAlbums(ids.slice(i, i + 200));
     out.songs.push(...r.songs);
@@ -162,12 +162,12 @@ export async function planAlbums(albums: Album[]): Promise<MergePlan> {
   if (albums.length < 2) throw new Error('Pick at least two albums: the first one is the one the others merge into');
   const [first, ...rest] = albums;
   const targetIds = navidromeRefs(first).map((r) => r.id);
-  if (!targetIds.length) throw new Error(`${first.title} isn’t on ${libraryServer() === 'the Hub' ? 'the Hub\'s library' : 'a Navidrome server'}, so the Hub can’t merge into it`);
+  if (!targetIds.length) throw new Error(`${first.title} isn't on ${libraryServer() === 'the Hub' ? 'the Hub\'s library' : 'a Navidrome server'}, so the Hub can't merge into it`);
   // a copy that is also one of the target's (the same album ticked twice) stays as it is
   const otherIds = rest.flatMap((a) => navidromeRefs(a).map((r) => r.id)).filter((id) => !targetIds.includes(id));
   if (!otherIds.length) throw new Error(`None of the other albums are on ${libraryServer() === 'the Hub' ? 'the Hub\'s library' : 'a Navidrome server the Hub can retag'}`);
   const [t, o] = await Promise.all([songsOf(targetIds), songsOf(otherIds)]);
-  if (!t.songs.length) throw new Error(`The Hub can’t find ${first.title}’s files in its music folder`);
+  if (!t.songs.length) throw new Error(`The Hub can't find ${first.title}’s files in its music folder`);
   const target = albumTarget(t.songs, first);
   return {
     into: `${target.album} – ${target.albumArtist}`,

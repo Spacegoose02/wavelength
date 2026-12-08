@@ -90,7 +90,7 @@ export function AlarmSettings() {
       {a.error && <p className="errors">{a.error}</p>}
       <p className="muted small">
         {isAndroid
-          ? 'Android wakes Wavelength for it, even when it’s closed and the phone is locked. An alarm icon shows in the status bar.'
+          ? 'Android wakes Wavelength for it, even when it\'s closed and the phone is locked. An alarm icon shows in the status bar.'
           : 'Wavelength has to be running at that time (it can wait in the tray). Leave the computer awake.'}{' '}
         It starts quiet and comes up to your volume. Snooze waits {a.snoozeMinutes} minutes.
       </p>
@@ -106,7 +106,7 @@ export function AlarmBanner() {
     <div className="alarm-banner" role="alertdialog" aria-label="Wake-up alarm">
       <span>⏰ {error ?? 'Good morning!'}</span>
       <button className="btn primary" onClick={snooze}>Snooze {snoozeMinutes} min</button>
-      <button className="btn" onClick={keepPlaying}>I’m up</button>
+      <button className="btn" onClick={keepPlaying}>I'm up</button>
       <button className="btn" onClick={stopAlarm}>Stop</button>
     </div>
   );

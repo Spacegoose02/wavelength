@@ -1,3 +1,4 @@
+import { tell } from '../lib/dialogs';
 import { useEffect, useMemo, useState } from 'react';
 import { AlbumCard, ArtistCard, Empty, Grid, Spinner } from '../components/common';
 import { IconPlay, IconShuffle } from '../components/Icons';
@@ -36,7 +37,7 @@ export function Browse(slice: BrowseSlice) {
   }, [signedIn]);
   const albums = useMemo(() => all.filter((a) => !hidden.album(a)), [all, hidden]);
   const tree = useMemo(() => genreTree(albums), [albums]);
-  if (!albums.length) return loading ? <div className="page"><Spinner /></div> : <div className="page"><Empty title="Nothing to browse yet">Add a Navidrome or Plex server under Settings → Sources.</Empty></div>;
+  if (!albums.length) return loading ? <div className="page"><Spinner /></div> : <div className="page"><Empty title="Nothing to browse yet">Connect your Hub under Settings → Account, or add a Navidrome or Plex server under Settings → Sources.</Empty></div>;
   const any = slice.genre || slice.decade !== undefined || slice.style || slice.mood || slice.collection;
   return any
     ? <Slice key={`${Object.keys(tagsAt).length}:${songsAt}`} albums={albums} artists={artists} tree={tree} q={slice} />
@@ -175,7 +176,7 @@ function Slice({ albums, artists, tree, q }: { albums: Album[]; artists: ReturnT
       const from = shuffle ? sample(shown, 25) : shown.slice(0, 25);
       // a mood or style: an album that has it plays whole, else only its songs that have it
       const tracks = onlyTagged(await tracksOf(from), from, q);
-      if (!tracks.length) return alert('No songs found.');
+      if (!tracks.length) return void tell('No songs found.');
       const list = shuffle ? sample(tracks, 300) : tracks;
       const p = usePlayer.getState();
       if (p.shuffle) p.toggleShuffle();

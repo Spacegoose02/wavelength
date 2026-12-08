@@ -56,7 +56,7 @@ describe('Deezer album pages', () => {
     expect(page.tracks.map((t) => [t.title, t.discNumber, t.trackNumber])).toEqual([['A', 1, 1], ['B', 2, 1], ['C', 2, 2]]);
   });
 
-  test('number the songs in order when /tracks can’t be fetched', async () => {
+  test('number the songs in order when /tracks can\'t be fetched', async () => {
     delete pages['/album/9/tracks'];
     const page = await getDeezerAlbum(9);
     expect(page.tracks.map((t) => [t.title, t.discNumber, t.trackNumber])).toEqual([['A', undefined, 1], ['B', undefined, 2], ['C', undefined, 3]]);

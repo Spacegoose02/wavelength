@@ -131,7 +131,7 @@ export class PlexSource implements MusicSource {
   async getSmartRules(id: string): Promise<PlexSmartRules> {
     const mc = await this.get(`/playlists/${id}`);
     const content: string | undefined = mc.Metadata?.[0]?.content;
-    if (!content) throw new Error('Plex didn’t send this smart playlist’s rules');
+    if (!content) throw new Error('Plex didn\'t send this smart playlist\'s rules');
     const parsed = parsePlexSmart(content);
     const refs = plexTagRefs(parsed.rules);
     const names: Record<string, string> = {};

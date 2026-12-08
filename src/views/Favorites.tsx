@@ -23,7 +23,7 @@ export function Favorites() {
   const [tab, setTab] = useState(sources[0]?.id);
   const cfg = sources.find((s) => s.id === tab) ?? sources[0];
 
-  if (!cfg) return <Empty title="No favorites source">Connect Navidrome or your Hub to see favorites.</Empty>;
+  if (!cfg) return <Empty title="No favorites source">Connect your Hub, or a Navidrome server, to see favorites.</Empty>;
   return (
     <div className="page">
       <header className="page-head"><h1>Favorites</h1></header>

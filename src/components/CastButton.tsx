@@ -47,7 +47,7 @@ export function CastButton({ className = 'tbtn small' }: { className?: string })
               <p className="muted small">No speakers found. They need to be on the same Wi-Fi as this device.</p>
             )}
             <button className="btn small" disabled={searching} onClick={() => void discover()}>Look again</button>
-            <p className="muted small">Songs you downloaded play from the server while casting, since the speaker can’t reach this device’s files.</p>
+            <p className="muted small">Songs you downloaded play from the server while casting, since the speaker can't reach this device's files.</p>
           </div>
         </div>
       )}

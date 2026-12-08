@@ -3,7 +3,7 @@ import { checkPin, unlockKidTime, useKidTime } from '../lib/kidTime';
 import { useIsKid } from '../lib/kids';
 import { useHub } from '../store/hub';
 import { ProfileSwitcher } from './ProfileSwitcher';
-import { SignedOut } from '../views/HubSettings';
+import { SignedOut } from './SignedOutLazy';
 
 /** Ask for the grown-up PIN. `check` throws with the Hub's message when the PIN is wrong. */
 export function PinDialog({ title, note, submitLabel = 'OK', check, onDone, onCancel }: { title: string; note?: string; submitLabel?: string; check(pin: string): Promise<void>; onDone(pin: string): void; onCancel(): void }) {

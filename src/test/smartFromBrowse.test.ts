@@ -9,7 +9,7 @@ describe('smart playlists from Browse', () => {
   beforeEach(() => useItemTagStore.setState({
     albums: {
       [albumKey('NSYNC', 'Home for Christmas')]: { kind: 'album', artist: 'NSYNC', title: 'Home for Christmas', facets: { style: ['Christmas Pop'], collection: ['Christmas'] }, sources: {}, updatedAt: 1 },
-      [albumKey('Lil Baby', 'It’s Only Me')]: { kind: 'album', artist: 'Lil Baby', title: 'It’s Only Me', facets: { style: ['Southern Rap'], mood: ['Reckless'] }, sources: {}, updatedAt: 1 },
+      [albumKey('Lil Baby', 'It\'s Only Me')]: { kind: 'album', artist: 'Lil Baby', title: 'It\'s Only Me', facets: { style: ['Southern Rap'], mood: ['Reckless'] }, sources: {}, updatedAt: 1 },
     },
     artists: {},
   } as never));
@@ -30,7 +30,7 @@ describe('smart playlists from Browse', () => {
 
   test('albums fit by genre, year, style, mood and collection, and a collection can be left out', () => {
     const xmas = album('*NSYNC', 'Home for Christmas', 1998, ['Christmas', 'Pop']);
-    const baby = album('Lil Baby', 'It’s Only Me', 2022, ['Rap']);
+    const baby = album('Lil Baby', 'It\'s Only Me', 2022, ['Rap']);
     const base = fromBrowse({}, 'x');
     expect(albumFits({ ...base, styles: ['southern rap'] }, baby)).toBe(true);
     expect(albumFits({ ...base, styles: ['southern rap'] }, xmas)).toBe(false);

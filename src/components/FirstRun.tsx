@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useWebHub } from '../lib/webHub';
 import { useHub } from '../store/hub';
 import { useSettings } from '../store/settings';
-import { SignedOut } from '../views/HubSettings';
+import { SignedOut } from './SignedOutLazy';
 
 /**
  * The welcome screen on a fresh install (docs/USER-GUIDE.md "Getting started"): one box for the server's address, so
@@ -76,7 +76,7 @@ export function FirstRun() {
       <div className="web-signin-card">
         <div className="brand"><span className="brand-mark" />Wavelength</div>
         <SignedOut firstRun />
-        <button className="btn ghost" onClick={skip}>Skip, I’m not using a Hub</button>
+        <button className="btn ghost" onClick={skip}>Skip, I'm not using a Hub</button>
         <p className="muted small first-run-note">You can connect later in Settings → Account, or add Navidrome, Plex and other servers yourself under Settings → Sources.</p>
       </div>
     </div>

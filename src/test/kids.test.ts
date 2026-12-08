@@ -18,7 +18,7 @@ describe('clean versions next to a checked explicit album', () => {
     expect(explicitOfTrack({ artist: 'Rihanna', album: 'Loud', title: 'Only Girl' })).toBeUndefined();
   });
 
-  test('"(Clean)" in the album title wins over the explicit album’s rating', () => {
+  test('"(Clean)" in the album title wins over the explicit album\'s rating', () => {
     expect(explicitOfAlbum({ artist: 'Rihanna', title: 'Loud (Clean)' })).toBe('clean');
     expect(explicitOfTrack({ artist: 'Rihanna', album: 'Loud (Clean)', title: 'S&M' })).toBe('clean');
     expect(explicitOfTrack({ artist: 'Rihanna', album: 'Loud [Edited]', title: 'S&M' })).toBe('clean');
@@ -31,7 +31,7 @@ describe('clean versions next to a checked explicit album', () => {
 });
 
 describe('admin flags', () => {
-  test('hiding the explicit album from kids doesn’t hide its clean version', async () => {
+  test('hiding the explicit album from kids doesn\'t hide its clean version', async () => {
     const { useFlags, albumNotForKids } = await import('../lib/kids');
     useRatings.setState({ ratings: [] });
     useFlags.setState({ flags: [{ id: 1, kind: 'album', artist: 'Rihanna', title: 'Loud', verdict: 'block' } as never] });
@@ -45,7 +45,7 @@ describe('explicit and clean copies of the same album, flagged separately', () =
   const flag = (id: number, kind: string, title: string, verdict: string, version?: string) => ({ id, kind, artist: 'Rihanna', title, verdict, version }) as never;
   beforeEach(() => useRatings.setState({ ratings: [rating('album'), rating('track', 'S&M')] }));
 
-  test('"OK for kids" on the clean version’s song leaves the explicit song hidden', () => {
+  test('"OK for kids" on the clean version\'s song leaves the explicit song hidden', () => {
     useFlags.setState({ flags: [flag(1, 'track', 'S&M', 'allow', trackVersion(t('Loud (Clean)', 'S&M')))] });
     expect(trackNotForKids(t('Loud (Clean)', 'S&M'))).toBe(false);
     expect(trackNotForKids(t('Loud', 'S&M'))).toBe(true);
@@ -91,14 +91,14 @@ describe('explicit and clean copies of the same album, flagged separately', () =
     expect(albumVersion({ title: 'Loud' })).toBe('');
   });
 
-  test('a flag from an older Hub (no version): "(Clean)" in its title makes it the clean version’s', () => {
+  test('a flag from an older Hub (no version): "(Clean)" in its title makes it the clean version\'s', () => {
     useFlags.setState({ flags: [flag(1, 'album', 'Loud (Clean)', 'block')] });
     expect(albumNotForKids({ artist: 'Rihanna', title: 'Loud (Clean)' } as Album)).toBe(true);
     expect(trackNotForKids(t('Loud', 'Only Girl'))).toBe(false);
   });
 });
 
-describe('the library check’s clean version', () => {
+describe('the library check\'s clean version', () => {
   const tracks = (...t: [string, boolean][]) => ({ data: t.map(([title, explicit_lyrics]) => ({ title, explicit_lyrics })) });
   test('only an edited release with no explicit songs counts', () => {
     expect(isCleanEdition({ explicit_lyrics: false, explicit_content_lyrics: 3, tracks: tracks(['S&M', false]) }, ['S&M'])).toBe(true);
@@ -115,7 +115,7 @@ describe('the library check’s clean version', () => {
 
 describe('albums Navidrome lists in parts', () => {
   const part = (id: string, explicit?: 'explicit' | 'clean', title = 'Underground Luxury') => ({ id, sourceId: 'nd', artist: 'B.o.B', title, explicit }) as Album;
-  test('a part tagged clean (its only song is clean) stays with the explicit album, and isn’t a clean version', () => {
+  test('a part tagged clean (its only song is clean) stays with the explicit album, and isn\'t a clean version', () => {
     useRatings.setState({ ratings: [] });
     const merged = mergeAlbums([[part('a', 'explicit'), part('b', 'clean')]]);
     expect(merged.map((x) => x.refs!.length)).toEqual([2]);

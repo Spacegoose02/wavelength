@@ -1,3 +1,4 @@
+import { everyVisible } from './everyVisible';
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { Deemix } from '../sources/deemix';
@@ -55,14 +56,14 @@ const ERRIDS: Record<string, string> = {
   wrongBitrate: 'Not available at the chosen quality',
   wrongBitrateNoAlternative: 'Not available at the chosen quality, and there is no other version',
   no360RA: 'No 360 Reality Audio version',
-  notLoggedIn: 'deemix isn’t logged in to Deezer',
-  wrongLicense: 'Your Deezer account can’t stream at this quality',
-  isNotAlbum: 'Deezer doesn’t treat this as an album',
+  notLoggedIn: 'deemix isn\'t logged in to Deezer',
+  wrongLicense: 'Your Deezer account can\'t stream at this quality',
+  isNotAlbum: 'Deezer doesn\'t treat this as an album',
 };
 
 function songError(e: any): DeemixSongError {
   const errid = text(e?.errid, 100);
-  return { title: text(e?.data?.title), artist: text(e?.data?.artist), message: text(e?.message) || ERRIDS[errid] || errid || 'deemix couldn’t get it' };
+  return { title: text(e?.data?.title), artist: text(e?.data?.artist), message: text(e?.message) || ERRIDS[errid] || errid || 'deemix couldn\'t get it' };
 }
 
 /** Reads deemix's raw `/api/getQueue`, remembering when each download last moved. */
@@ -184,7 +185,7 @@ export async function refreshDeemix() {
 }
 
 let followers = 0;
-let timer: number | undefined;
+let stop: (() => void) | undefined;
 
 /** Keep the queue fresh while the calling component is on screen. */
 export function useFollowDeemix(on = true) {
@@ -192,10 +193,10 @@ export function useFollowDeemix(on = true) {
     if (!on) return;
     if (!followers++) {
       void refreshDeemix();
-      timer = window.setInterval(() => void refreshDeemix(), 4000);
+      stop = everyVisible(() => void refreshDeemix(), 4000);
     }
     return () => {
-      if (!--followers) window.clearInterval(timer);
+      if (!--followers) stop?.();
     };
   }, [on]);
 }
@@ -214,7 +215,7 @@ export async function retryDownload(i: DeemixItem) {
   if (hub) await hub.deemixRetry(i.uuid);
   else {
     const d = direct(), link = itemLink(i);
-    if (!d || !link) throw new Error('deemix doesn’t have that download any more');
+    if (!d || !link) throw new Error('deemix doesn\'t have that download any more');
     await d.removeFromQueue(i.uuid);
     await d.addToQueue(link, i.bitrate ?? useSettings.getState().deemix.bitrate);
   }

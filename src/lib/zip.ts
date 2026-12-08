@@ -33,7 +33,7 @@ export async function readZip(blob: Blob): Promise<ZipEntry[]> {
       break;
     }
   }
-  if (end < 0) throw new Error('That isn’t a zip file, or it’s damaged');
+  if (end < 0) throw new Error('That isn\'t a zip file, or it\'s damaged');
   const count = u16(tail, end + 10);
   const dirSize = u32(tail, end + 12);
   const dirAt = u32(tail, end + 16);
@@ -62,7 +62,7 @@ export async function readZip(blob: Blob): Promise<ZipEntry[]> {
         const start = local + 30 + u16(head, 26) + u16(head, 28);
         const data = blob.slice(start, start + packed);
         if (method === 0) return data.text();
-        if (method !== 8) throw new Error(`${name} is packed in a way Wavelength can’t read`);
+        if (method !== 8) throw new Error(`${name} is packed in a way Wavelength can't read`);
         const stream = data.stream().pipeThrough(new DecompressionStream('deflate-raw'));
         return new Response(stream).text();
       },

@@ -8,6 +8,7 @@
  * (lib/artistReleases.ts). The library artist page's **Browse releases** (views/ArtistReleases.tsx) opens the
  * same pages.
  */
+import { ask } from '../lib/dialogs';
 import { Fragment, useEffect, useState } from 'react';
 import { mustRequest, requestMusic, useMustRequest } from '../lib/inbox';
 import { deemixClient } from '../lib/hubServices';
@@ -232,7 +233,7 @@ export function DeezerArtist({ id, ...p }: BrowseProps & { id: number }) {
           <div className="hero-actions">
             <FollowButton id={artist.id} name={artist.title} picture={artist.cover} className="btn small" />
             <AiMarkButton artist={artist.title} className="btn small" />
-            <GetButton r={artist} send={(r) => confirm(`Send ${artist.title}'s whole discography (${allAlbums.length} releases) to ${mustRequest() ? 'your Hub admin' : 'deemix'}?`) && p.send(r)} status={p.status} label="Get discography" />
+            <GetButton r={artist} send={(r) => void ask(`Send ${artist.title}'s whole discography (${allAlbums.length} releases) to ${mustRequest() ? 'your Hub admin' : 'deemix'}?`).then((ok) => { if (ok) void (p.send(r)); })} status={p.status} label="Get discography" />
           </div>
           {p.status[statusKey(artist)]?.s === 'error' && <div className="card-err">{p.status[statusKey(artist)].msg}</div>}
         </div>
@@ -373,7 +374,7 @@ export function DeezerPlaylist({ id, ...p }: BrowseProps & { id: number }) {
           </div>
           {description && <p className="muted small dz-desc">{description}</p>}
           <div className="hero-actions">
-            <GetButton r={playlist} send={(r) => (tracks.length <= 50 || confirm(`Send all ${tracks.length} songs in "${playlist.title}" to ${mustRequest() ? 'your Hub admin' : 'deemix'}?`)) && p.send(r)} status={p.status} label="Get playlist" />
+            <GetButton r={playlist} send={async (r) => (tracks.length <= 50 || (await ask(`Send all ${tracks.length} songs in "${playlist.title}" to ${mustRequest() ? 'your Hub admin' : 'deemix'}?`))) && p.send(r)} status={p.status} label="Get playlist" />
           </div>
           {p.status[statusKey(playlist)]?.s === 'error' && <div className="card-err">{p.status[statusKey(playlist)].msg}</div>}
         </div>

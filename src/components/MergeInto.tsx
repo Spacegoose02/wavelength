@@ -1,3 +1,4 @@
+import { ask, tell, toast } from '../lib/dialogs';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { applyMerge, navidromeRefs, planAlbums, planArtists, type MergePlan } from '../lib/merge';
 import type { Album, Artist } from '../sources/types';
@@ -96,7 +97,7 @@ export function MergeIntoButton(props: Props) {
         }
       }
     } catch (e) {
-      alert(String((e as Error).message ?? e));
+      void tell(String((e as Error).message ?? e));
     } finally {
       setBusy(undefined);
       setQ('');
@@ -128,15 +129,16 @@ export function MergeIntoButton(props: Props) {
 /** Show what a merge will change, ask, and save it. True when it was saved. */
 export async function confirmMerge(plan: MergePlan, others: string[], setBusy: (s?: string) => void) {
   if (!plan.changes.length) {
-    alert(`Nothing to change: ${others.join(', ')} already ${others.length === 1 ? 'has' : 'have'} the same tags as ${plan.into}.${plan.missing.length ? ` (${plan.missing.length} files weren't found in the Hub's music folder.)` : ''}`);
+    void tell(`Nothing to change: ${others.join(', ')} already ${others.length === 1 ? 'has' : 'have'} the same tags as ${plan.into}.${plan.missing.length ? ` (${plan.missing.length} files weren't found in the Hub's music folder.)` : ''}`);
     return false;
   }
   const list = others.slice(0, 8).map((x) => `• ${x}`).join('\n') + (others.length > 8 ? `\n…and ${others.length - 8} more` : '');
-  const missing = plan.missing.length ? `\n\n${plan.missing.length} file${plan.missing.length === 1 ? ' isn’t' : 's aren’t'} in the Hub's music folder and will be left out.` : '';
-  if (!confirm(`Merge into ${plan.into}?\n\n${list}\n\nThis rewrites the tags of ${plan.changes.length} song${plan.changes.length === 1 ? '' : 's'}. The audio isn't touched, and you can undo it under Settings → Server → Tag edits.${missing}`)) return false;
+  const missing = plan.missing.length ? `\n\n${plan.missing.length} file${plan.missing.length === 1 ? ' isn\'t' : 's aren\'t'} in the Hub's music folder and will be left out.` : '';
+  if (!(await ask(`Merge into ${plan.into}?\n\n${list}\n\nThis rewrites the tags of ${plan.changes.length} song${plan.changes.length === 1 ? '' : 's'}. The audio isn't touched, and you can undo it under Settings → Server → Tag edits.${missing}`))) return false;
   setBusy('Merging…');
   const r = await applyMerge(plan);
-  alert(`Merged: ${r.changed.length} song${r.changed.length === 1 ? '' : 's'} retagged${r.failed.length ? `; ${r.failed.length} failed (${r.failed[0].error})` : ''}. ${LibraryServer()} rescans in a minute or two to show it.`);
+  const say = r.failed.length ? (m: string) => void tell(m) : (m: string) => toast(m, { ms: 6000 });
+  say(`Merged: ${r.changed.length} song${r.changed.length === 1 ? '' : 's'} retagged${r.failed.length ? `; ${r.failed.length} failed (${r.failed[0].error})` : ''}. ${LibraryServer()} rescans in a minute or two to show it.`);
   // the library refreshes once Navidrome has had time to rescan
   window.setTimeout(() => void useCatalog.getState().load(), 120_000);
   return r.changed.length > 0;

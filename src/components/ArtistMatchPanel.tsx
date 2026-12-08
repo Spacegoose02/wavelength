@@ -83,7 +83,7 @@ export function ArtistMatchPanel({ name, mb, dz, onChange }: { name: string; mb:
       : link ? deezerArtistById(link.id).then((a) => [a])
       : searchDeezerArtists(t, 10);
     await Promise.all([
-      mbSearch.then((r) => setMbHits(r), (x) => setMbHits(link ? 'MusicBrainz has no artist with that id' : `Couldn’t reach MusicBrainz: ${errText(x)}`)),
+      mbSearch.then((r) => setMbHits(r), (x) => setMbHits(link ? 'MusicBrainz has no artist with that id' : `Couldn't reach MusicBrainz: ${errText(x)}`)),
       dzSearch.then(async (r) => {
         if (!r) return setDzHits(undefined);
         setDzHits(r);
@@ -91,7 +91,7 @@ export function ArtistMatchPanel({ name, mb, dz, onChange }: { name: string; mb:
         if (!yours) return;
         const counted = await Promise.all(r.slice(0, 5).map(async (c) => ({ ...c, inLibrary: await inLibraryCount(c, owned, (x) => getDeezerReleases(x.id, { id: x.id, name })) })));
         setDzHits([...counted, ...r.slice(5)]);
-      }, (x) => setDzHits(link ? 'Deezer has no artist with that id' : `Couldn’t reach Deezer: ${errText(x)}`)),
+      }, (x) => setDzHits(link ? 'Deezer has no artist with that id' : `Couldn't reach Deezer: ${errText(x)}`)),
     ]);
     setSearching(false);
   };
@@ -101,7 +101,7 @@ export function ArtistMatchPanel({ name, mb, dz, onChange }: { name: string; mb:
 
   const status = <T,>(w: Who<T>, chosen: boolean, none: boolean, show: (it: T) => React.ReactNode) =>
     w.state === 'loading' ? <Spinner />
-      : w.state === 'error' ? <span className="warn">Couldn’t look them up: {w.error}</span>
+      : w.state === 'error' ? <span className="warn">Couldn't look them up: {w.error}</span>
       : none ? <span>Not on this site (set by hand). Nothing is looked up.</span>
       : w.state === 'none' ? <span className="warn">{chosen ? 'Not found' : 'Not found by name'}</span>
       : <span>{chosen ? 'Matched by hand: ' : 'Found by name: '}{show(w.it)}{w.extra ? <span className="warn"> ({w.extra})</span> : null}</span>;
@@ -114,7 +114,7 @@ export function ArtistMatchPanel({ name, mb, dz, onChange }: { name: string; mb:
           {status(mbNow, !!mb && mb !== 'none', mb === 'none', (b) => (
             <><b>{b.name}</b>{mbLine(b) && <span className="muted"> · {mbLine(b)}</span>}{b.mbid && <> · <a href={`https://musicbrainz.org/artist/${b.mbid}`} target="_blank" rel="noreferrer">Open</a></>}</>
           ))}
-          {!info && <p className="muted small">Artist bios and credits are turned off, so this only shows once they’re on.</p>}
+          {!info && <p className="muted small">Artist bios and credits are turned off, so this only shows once they're on.</p>}
           <div className="row gap small">
             {mb !== null && <button type="button" className="btn small ghost" onClick={() => onChange({ mb: null })}>Automatic</button>}
             {mb !== 'none' && <button type="button" className="btn small ghost" onClick={() => onChange({ mb: 'none' })}>Not on MusicBrainz</button>}
@@ -175,7 +175,7 @@ export function ArtistMatchPanel({ name, mb, dz, onChange }: { name: string; mb:
 
       <div className="row gap small match-foot">
         {(mb !== null || dz !== null) && <button type="button" className="link small" onClick={() => onChange({ mb: null, dz: null })}>Back to automatic</button>}
-        {(mb !== 'none' || dz !== 'none') && <button type="button" className="link small" onClick={() => onChange({ mb: 'none', dz: 'none' })}>Don’t match (on neither site)</button>}
+        {(mb !== 'none' || dz !== 'none') && <button type="button" className="link small" onClick={() => onChange({ mb: 'none', dz: 'none' })}>Don't match (on neither site)</button>}
       </div>
     </div>
   );

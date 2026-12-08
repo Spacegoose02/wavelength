@@ -25,7 +25,7 @@ describe('Get this song on the radio follows the download', () => {
   test('a failed download says why and can be tried again', () => {
     const s = radioGetStatus(sent, queue('failed', { errors: [{ errid: 'notLoggedIn' }] }), true, 1000);
     expect(s).toMatchObject({ label: 'Failed · try again', kind: 'error' });
-    expect(s.detail).toMatch(/isn’t logged in/);
+    expect(s.detail).toMatch(/isn't logged in/);
   });
 
   test('another song in the queue is not this one', () => {
@@ -53,7 +53,7 @@ describe('Icecast now-playing pages', () => {
     expect(parseNowPlaying(two, 'https://radio.example/live')).toBe('The Mamas & The Papas - California Dreamin\'');
   });
 
-  test('never takes another stream’s title when none matches', () => {
+  test('never takes another stream\'s title when none matches', () => {
     expect(parseNowPlaying(two, 'https://radio.example/other')).toBeUndefined();
   });
 
@@ -62,7 +62,7 @@ describe('Icecast now-playing pages', () => {
   });
 });
 
-describe('the DJ list’s Get', () => {
+describe('the DJ list\'s Get', () => {
   test('a row says how its song is going, and only a failure can be pressed again', async () => {
     const { songSendStatus } = await import('../lib/radioGet');
     expect(songSendStatus(undefined, [], true)).toMatchObject({ label: '', canGet: true });

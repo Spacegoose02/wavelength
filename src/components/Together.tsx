@@ -1,3 +1,5 @@
+import { ask, copyText } from '../lib/dialogs';
+import { everyVisible } from '../lib/everyVisible';
 import { useEffect, useRef, useState } from 'react';
 import { joinParty, leaveParty, setJam, setRules, startParty, useTogether } from '../lib/together';
 import { hubClient, useHub } from '../store/hub';
@@ -19,8 +21,7 @@ function PartyPanel() {
     if (party) return;
     const load = () => hubClient()?.parties().then((r) => setList(r.parties), () => {});
     load();
-    const t = setInterval(load, 4000);
-    return () => clearInterval(t);
+    return everyVisible(load, 4000);
   }, [party]);
 
   if (!party) {
@@ -57,7 +58,7 @@ function PartyPanel() {
       <h3>{party.name}</h3>
       <p className="muted small">
         {party.isHost
-          ? 'You’re the host: everyone hears what you play. Others join from their Party button.'
+          ? 'You\'re the host: everyone hears what you play. Others join from their Party button.'
           : `${party.host} is choosing the music${party.guestsAdd ? '. “+ Queue” and “Next” on any song send it to the party' : ''}.`}
       </p>
       {note && <p className="small ok">{note}</p>}
@@ -85,7 +86,7 @@ function PartyPanel() {
               <span className="small">Anyone with this link can see the queue and add songs from your library, no app or account needed.</span>
               <Qr text={party.jam} />
               <div className="row gap">
-                <button type="button" className="btn small" onClick={() => void navigator.clipboard?.writeText(party.jam!).catch(() => undefined)}>Copy link</button>
+                <button type="button" className="btn small" onClick={() => void copyText(party.jam!, 'Link copied')}>Copy link</button>
                 <button type="button" className="btn small ghost" onClick={() => run(() => setJam(false))}>Turn off</button>
               </div>
             </>
@@ -98,7 +99,7 @@ function PartyPanel() {
         </div>
       )}
       <div className="row gap" style={{ marginTop: 8 }}>
-        <button className="btn small ghost" onClick={() => (!party.isHost || confirm('End the party for everyone?')) && void leaveParty()}>{party.isHost ? 'End party' : 'Leave'}</button>
+        <button className="btn small ghost" onClick={async () => (!party.isHost || (await ask('End the party for everyone?'))) && void leaveParty()}>{party.isHost ? 'End party' : 'Leave'}</button>
       </div>
     </div>
   );

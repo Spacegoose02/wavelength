@@ -1,3 +1,5 @@
+import { ask, askText, tell } from '../lib/dialogs';
+import { everyVisible } from '../lib/everyVisible';
 import { useEffect, useState } from 'react';
 import { refreshInbox, requestStatus, useInbox } from '../lib/inbox';
 import { cleanTitle, findTrackOnSource, pool, primaryArtist } from '../lib/match';
@@ -64,8 +66,7 @@ function useWhileDownloading(data: HubRequest[] | undefined, reload: () => void)
   const downloading = !!data?.some((r) => r.status === 'approved' && !r.downloadedAt);
   useEffect(() => {
     if (!downloading) return;
-    const h = window.setInterval(reload, 10_000);
-    return () => window.clearInterval(h);
+    return everyVisible(reload, 10_000);
   }, [downloading]);
 }
 
@@ -170,7 +171,7 @@ function Sent() {
   if (!data) return <Spinner />;
   if (!data.length) return <Empty title="You haven't shared anything yet">Use <b>Share</b> on a playlist, album, artist, station or your favorites.</Empty>;
   const unshare = async (s: HubShare) => {
-    if (!confirm(`Stop sharing "${s.title}"?`)) return;
+    if (!(await ask(`Stop sharing "${s.title}"?`))) return;
     await hubClient()?.unshare(s.id);
     setData(data.filter((x) => x.id !== s.id));
   };
@@ -208,7 +209,7 @@ function DownloadProgress({ p }: { p: NonNullable<HubRequest['progress']> }) {
       {p.stuck && <small className="card-err">deemix has stopped moving. An admin can cancel the stuck download under Downloads, or restart deemix.</small>}
       {p.errors.length > 0 && (
         <small className="muted" title={p.errors.map((e) => `${e.title}: ${e.message}`).join('\n')}>
-          Couldn’t get {p.errors.length === 1 ? `“${p.errors[0].title || 'a song'}”: ${p.errors[0].message}` : `${p.failed} songs (${p.errors[0].message}${p.errors.length > 1 ? ', …' : ''})`}
+          Couldn't get {p.errors.length === 1 ? `“${p.errors[0].title || 'a song'}”: ${p.errors[0].message}` : `${p.failed} songs (${p.errors[0].message}${p.errors.length > 1 ? ', …' : ''})`}
         </small>
       )}
     </div>
@@ -295,7 +296,7 @@ function Approve() {
     try {
       await fn();
     } catch (e) {
-      alert(String((e as Error).message ?? e));
+      void tell(String((e as Error).message ?? e));
     } finally {
       setBusy(undefined);
       reload();
@@ -325,8 +326,8 @@ function Approve() {
                 )}
                 {r.status === 'pending' && <>
                   <button className="btn small" disabled={busy === r.id} onClick={() => act(r, () => hubClient()!.haveRequest(r.id))}>Already have</button>
-                  <button className="btn small ghost" disabled={busy === r.id} onClick={() => {
-                    const reason = prompt(`Why not "${r.title}"? (${r.displayName} sees this)`, '');
+                  <button className="btn small ghost" disabled={busy === r.id} onClick={async () => {
+                    const reason = (await askText(`Why not "${r.title}"? (${r.displayName} sees this)`, { initial: '' }));
                     if (reason !== null) act(r, () => hubClient()!.rejectRequest(r.id, reason));
                   }}>Reject</button>
                 </>}

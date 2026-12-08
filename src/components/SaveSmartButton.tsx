@@ -1,3 +1,4 @@
+import { askText } from '../lib/dialogs';
 import { useState } from 'react';
 import type { BrowseQuery } from '../lib/browse';
 import { fromBrowse } from '../lib/smartPlaylists';
@@ -13,8 +14,8 @@ export function SaveSmartButton({ q, name }: { q: BrowseQuery; name: string }) {
   const hasNavidrome = useSettings((s) => s.sources.some((x) => x.enabled && x.kind === 'navidrome'));
   const [saved, setSaved] = useState<string>();
   if (!hasNavidrome) return null;
-  const save = () => {
-    const n = prompt('Name the smart playlist', name)?.trim();
+  const save = async () => {
+    const n = (await askText('Name the smart playlist', { initial: name }))?.trim();
     if (!n) return;
     useSettings.getState().saveSmartPlaylist(fromBrowse(q, n));
     setSaved(n);

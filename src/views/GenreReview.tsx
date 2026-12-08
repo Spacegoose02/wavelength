@@ -1,3 +1,4 @@
+import { ask } from '../lib/dialogs';
 import { useEffect, useState } from 'react';
 import type { HubGenreReview, HubGenreRule, HubGenreSettings } from '../sources/hub';
 import { hubClient } from '../store/hub';
@@ -74,7 +75,7 @@ export function GenreReview() {
         songs += r.changed.length;
         failed += r.failed.length + r.missing.length;
       }
-      setMsg(`Changed the genre of ${plural(songs, 'song')} in ${plural(ids.length, 'album')}${failed ? `; ${failed} couldn’t be changed` : ''}. ${LibraryServer()} shows it after its rescan.`);
+      setMsg(`Changed the genre of ${plural(songs, 'song')} in ${plural(ids.length, 'album')}${failed ? `; ${failed} couldn't be changed` : ''}. ${LibraryServer()} shows it after its rescan.`);
     } catch (e) {
       setMsg(errText(e));
     }
@@ -129,7 +130,7 @@ export function GenreReview() {
       <h2>Genres</h2>
       <p className="muted small">
         One genre for each kind of music, with its sub-genres next to it: “Hip Hop” and “Rap/Hip Hop” become <b>Rap; Hip-Hop</b>, “Trap”
-        becomes <b>Rap; Hip-Hop; Trap</b>, “EDM” becomes <b>Electronic</b> and “Deep House” <b>Electronic; Deep House</b>. Navidrome lists a
+        becomes <b>Rap; Hip-Hop; Trap</b>, “EDM” becomes <b>Electronic</b> and “Deep House” <b>Electronic; Deep House</b>. Your library lists a
         song under each, and Browse shows sub-genres inside their genre. The rules below say what becomes what. Every change can be undone
         under Tag edits.
       </p>
@@ -153,7 +154,7 @@ export function GenreReview() {
       {review && (
         <>
           <h3>To change <small className="muted">{albums.length} of {review.total} albums{review.kept ? ` · ${review.kept} kept as they are` : ''}</small></h3>
-          {!albums.length ? <p className="muted small">Every album’s genre is tidy.</p> : (
+          {!albums.length ? <p className="muted small">Every album's genre is tidy.</p> : (
             <>
               <div className="row clean-bar">
                 <label className="check">
@@ -162,7 +163,7 @@ export function GenreReview() {
                 </label>
                 <span className="grow" />
                 <button className="btn" disabled={busy || !picked.size} onClick={() => apply([...picked])}>Apply selected{picked.size ? ` (${picked.size})` : ''}</button>
-                <button className="btn primary" disabled={busy} onClick={() => confirm(`Change the genre of all ${albums.length} albums?`) && apply(albums.map((a) => a.id))}>Apply all</button>
+                <button className="btn primary" disabled={busy} onClick={() => void ask(`Change the genre of all ${albums.length} albums?`).then((ok) => { if (ok) void (apply(albums.map((a) => a.id))); })}>Apply all</button>
               </div>
               <div className="tracklist">
                 {albums.map((a) => (
@@ -181,7 +182,7 @@ export function GenreReview() {
                       onChange={(e) => setPick({ ...pick, [a.id]: e.target.value })} />
                     <div className="share-actions">
                       <button className="btn small" disabled={busy || !pick[a.id]?.trim()} onClick={() => apply([a.id])}>Apply</button>
-                      <button className="btn small ghost" disabled={busy} title="Leave this album’s genre as it is and stop suggesting a change" onClick={() => keep(a.id)}>Keep</button>
+                      <button className="btn small ghost" disabled={busy} title="Leave this album's genre as it is and stop suggesting a change" onClick={() => keep(a.id)}>Keep</button>
                     </div>
                   </div>
                 ))}
@@ -260,7 +261,7 @@ export function GenreReview() {
           <label className="check small"><input type="checkbox" checked={ruleSub} onChange={(e) => setRuleSub(e.target.checked)} /> and stays a sub-genre</label>
           <button className="btn small" disabled={busy || !rule.from.trim() || !rule.to.trim()}>Add rule</button>
           {!s.defaults && <button type="button" className="btn small ghost" disabled={busy}
-            onClick={() => confirm('Go back to the default rules? Rules you added are removed.') && saveRules(null, 'Back to the default rules')}>Reset to defaults</button>}
+            onClick={() => void ask('Go back to the default rules? Rules you added are removed.').then((ok) => { if (ok) void (saveRules(null, 'Back to the default rules')); })}>Reset to defaults</button>}
         </form>
       </details>
     </section>

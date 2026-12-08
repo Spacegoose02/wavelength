@@ -43,12 +43,12 @@ export function AiArtistsView() {
       </header>
       <p className="muted">
         Artists {admin ? 'you and other admins' : 'your Hub admin'} marked as AI-generated. They have a <span className="ai-badge">✦ AI</span> badge
-        everywhere. {admin && 'Mark more from Edit artist, an artist’s Deezer page or a song’s menu.'}
+        everywhere. {admin && 'Mark more from Edit artist, an artist\'s Deezer page or a song\'s menu.'}
       </p>
       {signedIn && <AiArtistSwitches />}
       {err && <div className="errors">{err}</div>}
       {!list.length ? (
-        <Empty title="No AI artists yet">{signedIn ? (admin ? 'Mark an artist as AI from Edit artist or a song’s menu.' : 'Your Hub admin hasn’t marked any yet.') : 'Marking AI artists needs a Wavelength Hub.'}</Empty>
+        <Empty title="No AI artists yet">{signedIn ? (admin ? 'Mark an artist as AI from Edit artist or a song\'s menu.' : 'Your Hub admin hasn\'t marked any yet.') : 'Marking AI artists needs a Wavelength Hub.'}</Empty>
       ) : (
         <>
           {inLibrary.length > 0 && (

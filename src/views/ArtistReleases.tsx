@@ -72,9 +72,9 @@ export function ArtistReleases({ artist, open: first }: { artist: Artist; open?:
           ) : lookup.state === 'loading' || (dz && !stack.length) ? (
             <div className="row gap muted small"><Spinner /> Finding {artist.name} on Deezer…</div>
           ) : notOnDeezer ? (
-            <Empty title="Not on Deezer">{artist.name} is matched to no Deezer artist (Edit artist → Match), so there’s no discography to browse.</Empty>
+            <Empty title="Not on Deezer">{artist.name} is matched to no Deezer artist (Edit artist → Match), so there's no discography to browse.</Empty>
           ) : notOneArtist(artist.name) ? (
-            <Empty title="No one artist">“{artist.name}” isn’t one artist, so there’s no discography to browse.</Empty>
+            <Empty title="No one artist">“{artist.name}” isn't one artist, so there's no discography to browse.</Empty>
           ) : (
             <NotOnDeezer artist={artist} error={lookup.state === 'error' ? lookup.error : undefined} open={openFromSearch} browse={browse} />
           )}
@@ -100,7 +100,7 @@ function NotOnDeezer({ artist, error, open, browse }: { artist: Artist; error?: 
   }, [artist.name]);
   return (
     <>
-      <p className="muted">{error ? `Couldn’t reach Deezer: ${error}` : `Deezer has no artist called exactly “${artist.name}”.`}{results?.length ? ' Is it one of these?' : ''}{canMatch ? ' To use one for good, match them in Edit artist → Match.' : ''}</p>
+      <p className="muted">{error ? `Couldn't reach Deezer: ${error}` : `Deezer has no artist called exactly “${artist.name}”.`}{results?.length ? ' Is it one of these?' : ''}{canMatch ? ' To use one for good, match them in Edit artist → Match.' : ''}</p>
       {!results ? <Spinner /> : results.map((r) => <DzRow key={statusKey(r)} r={r} {...browse} open={open} />)}
     </>
   );

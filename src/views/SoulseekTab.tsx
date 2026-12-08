@@ -1,3 +1,4 @@
+import { everyVisible } from '../lib/everyVisible';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Spinner } from '../components/common';
 import type { SlskdDownload, SlskdFolder } from '../sources/hub';
@@ -116,10 +117,10 @@ function SlskdQueue() {
     let alive = true;
     const load = () => hubClient()?.slskdDownloads().then((r) => alive && setList(r.downloads), () => undefined);
     load();
-    const t = setInterval(load, 5000);
+    const stop = everyVisible(load, 5000);
     return () => {
       alive = false;
-      clearInterval(t);
+      stop();
     };
   }, []);
   if (!list?.length) return null;

@@ -120,7 +120,7 @@ function hubAudio(text: string): Promise<Blob | null> {
   return hub
     .djSpeak({ text, voice: s.hubVoice || undefined, speed: s.rate, style: s.style })
     .then((b) => { djVoiceProblem = ''; return b; })
-    .catch((e: unknown) => { djVoiceProblem = `The Hub’s voice didn’t work: ${String((e as Error)?.message ?? e)}`; return null; });
+    .catch((e: unknown) => { djVoiceProblem = `The Hub's voice didn't work: ${String((e as Error)?.message ?? e)}`; return null; });
 }
 
 /** Whether DJ mode is on air with talking on (lib/djStation.ts sets this, so the two files don't import each other). */

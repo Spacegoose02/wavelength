@@ -4,7 +4,7 @@ import { lyricQueries } from '../lib/lyrics';
 import { artistOfAlbum } from '../lib/trackLinks';
 
 describe('track numbers in titles', () => {
-  test('padded numbers and the song’s own number come off', () => {
+  test('padded numbers and the song\'s own number come off', () => {
     expect(withoutTrackNumber("04 - God's Plan")).toBe("God's Plan");
     expect(withoutTrackNumber("04. God's Plan")).toBe("God's Plan");
     expect(withoutTrackNumber('04 – Nice For What')).toBe('Nice For What');
@@ -25,7 +25,7 @@ describe('track numbers in titles', () => {
     expect(withoutTrackNumber('')).toBe('');
   });
 
-  test('a number followed by the song’s own artist comes off with the artist, whatever the number', () => {
+  test('a number followed by the song\'s own artist comes off with the artist, whatever the number', () => {
     expect(withoutTrackNumber('50 - The Clash - Should I Stay or Should I Go (Remastered)', 3, 'The Clash')).toBe('Should I Stay or Should I Go (Remastered)');
     expect(withoutTrackNumber('7. Clash - Train in Vain', undefined, 'The Clash')).toBe('Train in Vain');
     expect(withoutTrackNumber('04 - The Clash - London Calling', 4, 'The Clash')).toBe('London Calling');
@@ -68,11 +68,11 @@ describe("an album's artist link", () => {
   test('by the artist id', () => {
     expect(artistOfAlbum(album, [{ id: 'x', sourceId: 'nd', name: 'Future' }, drake])).toBe(drake);
   });
-  test('by name when the id isn’t in the artist list', () => {
+  test('by name when the id isn\'t in the artist list', () => {
     expect(artistOfAlbum({ ...album, artistId: 'other' }, [drake])).toBe(drake);
     expect(artistOfAlbum({ ...album, artist: 'Drake & Future', artistId: undefined }, [drake])).toBe(drake);
   });
-  test('else the server’s artist id', () => {
+  test('else the server\'s artist id', () => {
     expect(artistOfAlbum({ ...album, artistId: 'ar9' }, [])).toEqual({ id: 'ar9', sourceId: 'nd', name: 'Drake' });
     expect(artistOfAlbum({ ...album, artistId: undefined }, [])).toBeUndefined();
   });

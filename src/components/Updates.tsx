@@ -84,7 +84,7 @@ export function UpdatesTab() {
                     ? 'The AppImage is replaced in place and restarted.'
                     : target === 'mac'
                       ? 'Wavelength.app is replaced in place and opened again.'
-                  : 'The installer runs with a progress bar, closes Wavelength and opens it again when it’s done.'}
+                  : 'The installer runs with a progress bar, closes Wavelength and opens it again when it\'s done.'}
             </p>
           </div>
         ) : lastChecked && phase !== 'error' ? <p className="ok">You're on the latest version.</p> : null}

@@ -1,3 +1,4 @@
+import { ask } from '../lib/dialogs';
 import { useState } from 'react';
 import type { Track } from '../sources/types';
 import { canDownload, trackKey, useOffline } from '../store/offline';
@@ -36,7 +37,7 @@ export function DownloadButton({ id, kind, name, subtitle, cover, tracks, classN
   if (saved && !missing) {
     return (
       <button className={`${className} downloaded`} title="Saved on this device — click to remove the download"
-        onClick={() => confirm(`Remove the downloaded copy of "${name}" from this device?`) && useOffline.getState().remove(id)}>
+        onClick={() => void ask(`Remove the downloaded copy of "${name}" from this device?`).then((ok) => { if (ok) void (useOffline.getState().remove(id)); })}>
         ✓ Downloaded
       </button>
     );

@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
+import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import { extname, join, normalize, sep } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 
@@ -55,7 +56,26 @@ export function webRoutes(app: FastifyInstance, webDir: string) {
   }
   const index = readFileSync(join(root, 'index.html'));
 
-  const send = (reply: import('fastify').FastifyReply, file: string | null) => {
+  /**
+   * The app's built files never change (their names carry a content hash), so each is read and zipped once, at
+   * full strength, and kept in memory: smaller downloads, and no zipping again on every page load.
+   */
+  const packed = new Map<string, { raw: Buffer; br?: Buffer; gz?: Buffer }>();
+  const pack = (file: string) => {
+    let p = packed.get(file);
+    if (!p) {
+      const raw = readFileSync(file);
+      p = { raw };
+      if (raw.length >= 1024 && /^(text\/|application\/(json|manifest|wasm))|svg/.test(TYPES[extname(file).toLowerCase()] ?? '')) {
+        p.br = brotliCompressSync(raw, { params: { [constants.BROTLI_PARAM_QUALITY]: 11, [constants.BROTLI_PARAM_SIZE_HINT]: raw.length } });
+        p.gz = gzipSync(raw, { level: 9 });
+      }
+      packed.set(file, p);
+    }
+    return p;
+  };
+
+  const send = (reply: import('fastify').FastifyReply, file: string | null, accept = '') => {
     reply
       .header('x-content-type-options', 'nosniff')
       .header('referrer-policy', 'no-referrer')
@@ -64,17 +84,23 @@ export function webRoutes(app: FastifyInstance, webDir: string) {
     if (!file) return reply.header('content-type', TYPES['.html']).header('cache-control', 'no-cache').send(index);
     // Vite names built files by content hash, so they never change
     const hashed = file.includes(`${sep}assets${sep}`);
-    return reply
+    reply
       .header('content-type', TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream')
-      .header('cache-control', hashed ? 'public, max-age=31536000, immutable' : 'no-cache')
-      .send(readFileSync(file));
+      .header('cache-control', hashed ? 'public, max-age=31536000, immutable' : 'no-cache');
+    if (!hashed) return reply.send(readFileSync(file));
+    const p = pack(file);
+    if (!p.br) return reply.send(p.raw);
+    reply.header('vary', 'accept-encoding');
+    if (/\bbr\b/.test(accept)) return reply.header('content-encoding', 'br').send(p.br);
+    if (/\bgzip\b/.test(accept)) return reply.header('content-encoding', 'gzip').send(p.gz);
+    return reply.send(p.raw);
   };
 
   app.get('/*', async (req, reply) => {
     const path = decodeURIComponent(req.url.split('?')[0]);
     if (HUB_PATHS.test(path)) return reply.code(404).send({ error: 'Not found' });
     const file = normalize(join(root, path));
-    if (file.startsWith(root + sep) && existsSync(file) && statSync(file).isFile()) return send(reply, file);
+    if (file.startsWith(root + sep) && existsSync(file) && statSync(file).isFile()) return send(reply, file, String(req.headers['accept-encoding'] ?? ''));
     // a missing file with an extension is a real 404, not an app page
     if (extname(path)) return reply.code(404).send({ error: 'Not found' });
     return send(reply, null);

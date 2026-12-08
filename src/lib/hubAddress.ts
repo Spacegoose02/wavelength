@@ -53,7 +53,7 @@ export class HubNotFound extends Error {}
  */
 export async function findHub(typed: string, opts: { timeoutMs?: number; health?: (url: string) => Promise<HubHealth> } = {}): Promise<{ url: string; health: HubHealth }> {
   const list = hubCandidates(typed);
-  if (!list.length) throw new HubNotFound('Type your server’s address');
+  if (!list.length) throw new HubNotFound('Type your server\'s address');
   const timeout = opts.timeoutMs ?? 8000;
   const ask = opts.health ?? ((url: string) => new HubClient(url).health());
   let notHub = false;
@@ -81,7 +81,7 @@ export async function findHub(typed: string, opts: { timeoutMs?: number; health?
   const shown = typed.trim();
   throw new HubNotFound(
     notHub
-      ? `${shown} answered, but it isn’t a Wavelength Hub. Use the address you open Wavelength at in a browser.`
-      : `Couldn’t find a Wavelength Hub at ${shown}. Check the address (it’s the one you open Wavelength at in a browser, often with :${HUB_PORT} at the end) and that this device is on the same network.`,
+      ? `${shown} answered, but it isn't a Wavelength Hub. Use the address you open Wavelength at in a browser.`
+      : `Couldn't find a Wavelength Hub at ${shown}. Check the address (it's the one you open Wavelength at in a browser, often with :${HUB_PORT} at the end) and that this device is on the same network.`,
   );
 }

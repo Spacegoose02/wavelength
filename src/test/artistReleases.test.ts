@@ -10,7 +10,7 @@ const album = (title: string, extra: Partial<Album> = {}): Album => ({ id: title
 
 const opts = { today: '2026-10-31', windowDays: 42, pref: 'both' as const };
 
-describe('an artist’s releases next to the library', () => {
+describe('an artist\'s releases next to the library', () => {
   test('a release you have is found by artist and name, ignoring "(Deluxe)"-style extras the versions ignore', () => {
     const owned = ownedIndex([album('Tha Carter V'), album('Free Weezy Album [2015 Remaster]')]);
     expect(owned(release(1, 'Tha Carter V', '2018-09-28'))?.title).toBe('Tha Carter V');
@@ -19,7 +19,7 @@ describe('an artist’s releases next to the library', () => {
     expect(owned(release(1, 'Tha Carter V', '2018-09-28', { artist: 'Someone Else' }))).toBeUndefined();
   });
 
-  test('having the explicit album doesn’t make its clean release "in library", and the other way round', () => {
+  test('having the explicit album doesn\'t make its clean release "in library", and the other way round', () => {
     const explicitOnly = ownedIndex([album('Rebirth', { explicit: 'explicit' })]);
     expect(explicitOnly(release(1, 'Rebirth', '2010-02-02', { version: 'explicit' }))).toBeDefined();
     expect(explicitOnly(release(2, 'Rebirth (Edited)', '2010-02-02', { version: 'clean' }))).toBeUndefined();
@@ -39,20 +39,20 @@ describe('an artist’s releases next to the library', () => {
 });
 
 describe('the newest release banner', () => {
-  test('picks the newest release that’s out, and says it’s new within the window', () => {
+  test('picks the newest release that\'s out, and says it\'s new within the window', () => {
     const n = newestRelease([release(1, 'Old', '2024-01-01'), release(2, 'Fresh', '2026-10-24', { recordType: 'single' }), release(3, 'Middle', '2026-01-01')], opts);
     expect(n.latest?.title).toBe('Fresh');
     expect(n.isNew).toBe(true);
     expect(n.upcoming).toBeUndefined();
   });
 
-  test('older than the window it’s the latest release, not a new one', () => {
+  test('older than the window it\'s the latest release, not a new one', () => {
     const n = newestRelease([release(1, 'Last Year', '2025-10-31')], opts);
     expect(n.latest?.title).toBe('Last Year');
     expect(n.isNew).toBe(false);
   });
 
-  test('the window counts whole days: 42 days ago is still new, 43 isn’t', () => {
+  test('the window counts whole days: 42 days ago is still new, 43 isn\'t', () => {
     expect(newestRelease([release(1, 'A', '2026-09-19')], opts).isNew).toBe(true);
     expect(newestRelease([release(1, 'A', '2026-09-18')], opts).isNew).toBe(false);
   });
@@ -81,7 +81,7 @@ describe('the newest release banner', () => {
     expect(newestRelease([], opts).latest).toBeUndefined();
   });
 
-  test('today is the device’s own date', () => {
+  test('today is the device\'s own date', () => {
     expect(localToday(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05');
   });
 });

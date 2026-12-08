@@ -1,3 +1,4 @@
+import { ask, askText } from '../lib/dialogs';
 import { useEffect, useState, type FormEvent } from 'react';
 import { sharedTrack } from '../lib/inbox';
 import { findInLibrary, pool } from '../lib/match';
@@ -177,12 +178,12 @@ export function HouseholdPlaylistView({ id }: { id: number }) {
               </select>
             )}
             {mine && <PlaylistCoverButton coverKey={householdCoverKey(p.id)} name={p.name} tracks={tracks} auto="mosaic" />}
-            {mine && <button className="btn ghost" onClick={() => {
-              const name = prompt('Rename the playlist', p.name);
+            {mine && <button className="btn ghost" onClick={async () => {
+              const name = (await askText('Rename the playlist', { initial: p.name }));
               if (name?.trim()) void act(() => hubClient()!.renameHouseholdPlaylist(p.id, name.trim()));
             }}>Rename</button>}
             {mine && <button className="btn ghost" onClick={async () => {
-              if (!confirm(`Delete “${p.name}” for everyone?`)) return;
+              if (!(await ask(`Delete “${p.name}” for everyone?`))) return;
               forgetPlaylistCover(householdCoverKey(p.id));
               await act(() => hubClient()!.deleteHouseholdPlaylist(p.id));
               useUi.getState().go({ view: 'playlists' });

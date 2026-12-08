@@ -1,3 +1,4 @@
+import { ask } from '../lib/dialogs';
 import { useState } from 'react';
 import { checkPin, useKidTime } from '../lib/kidTime';
 import { profilePinHash, sameFamily, useHub, type SavedProfile } from '../store/hub';
@@ -35,7 +36,7 @@ export function ProfileSwitcher({ onAdd }: { onAdd?: () => void }) {
           <span key={p.user.id} className="row gap">
             <button className="btn small" disabled={kid && !pinSet} onClick={() => go(p)}>{p.user.displayName}{p.pin ? ' 🔒' : ''}</button>
             {!kid && <button className="btn small ghost" title={`Sign ${p.user.displayName} out of this device`}
-              onClick={() => confirm(`Sign ${p.user.displayName} out of this device?`) && removeProfile(p.user.id)}>✕</button>}
+              onClick={() => void ask(`Sign ${p.user.displayName} out of this device?`).then((ok) => { if (ok) void (removeProfile(p.user.id)); })}>✕</button>}
           </span>
         ))}
         {!kid && onAdd && <button className="btn small ghost" onClick={onAdd}>+ Add someone</button>}

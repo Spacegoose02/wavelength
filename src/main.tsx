@@ -13,7 +13,7 @@ if (isMini) {
   // Logins come out of the OS keychain (lib/secrets.ts), and playlists out of IndexedDB (lib/bigStore.ts), before
   // the saved stores load, so everything that reads them is imported after.
   Promise.all([loadSecrets(), loadBigStore()]).finally(async () => {
-    const [{ default: App }, { enableTvNavigation }, { enableNativeMedia }, { ErrorBoundary }, { enableSharedLyrics }, { enableSmartShuffle }, { startMotion }, { startVizQuality }] = await Promise.all([
+    const [{ default: App }, { enableTvNavigation }, { enableNativeMedia }, { ErrorBoundary }, { enableSharedLyrics }, { enableSmartShuffle }, { startMotion }, { startVizQuality }, { DialogHost }] = await Promise.all([
       import('./App'),
       import('./lib/tvNav'),
       import('./lib/nativeMedia'),
@@ -22,6 +22,7 @@ if (isMini) {
       import('./lib/smartShuffle'),
       import('./lib/motion'),
       import('./lib/vizQuality'),
+      import('./components/Dialogs'),
     ]);
     enableTvNavigation();
     enableNativeMedia();
@@ -35,6 +36,8 @@ if (isMini) {
         <ErrorBoundary>
           <App />
         </ErrorBoundary>
+        {/* question boxes and toasts (lib/dialogs.ts), above every screen including sign-in and the kid lock */}
+        <DialogHost />
       </React.StrictMode>,
     );
   });

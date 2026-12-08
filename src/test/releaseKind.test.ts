@@ -13,7 +13,7 @@ describe('artist page shelves', () => {
     expect(kindOfTag(['live'])).toBeUndefined();
   });
 
-  it('uses the tag, else Navidrome’s compilation flag, else the song count', () => {
+  it('uses the tag, else Navidrome\'s compilation flag, else the song count', () => {
     expect(releaseKind(al('Senseless', { releaseTypes: ['single'], trackCount: 12 }))).toBe('single');
     expect(releaseKind(al('Hits', { compilation: true, trackCount: 20 }))).toBe('compilation');
     expect(releaseKind(al('These Streets', { trackCount: 1 }))).toBe('single');
@@ -22,7 +22,7 @@ describe('artist page shelves', () => {
     expect(releaseKind(al('Unknown'))).toBe('album');
   });
 
-  it('orders albums as the artist’s setting says', () => {
+  it('orders albums as the artist\'s setting says', () => {
     const list = [al('B', { year: 2018 }), al('a', { year: 2025 }), al('C')];
     expect(sortAlbums(list, '').map((a) => a.title)).toEqual(['a', 'B', 'C']);
     expect(sortAlbums(list, 'oldest').map((a) => a.title)).toEqual(['B', 'a', 'C']);
@@ -34,7 +34,7 @@ describe('artist page shelves', () => {
     expect(got.map((s) => [s.title, s.albums.map((a) => a.title)])).toEqual([['Albums', ['LP']], ['Singles & EPs', ['EP', 'Single']]]);
   });
 
-  it('reads mixtape and leak tags, MusicBrainz’s "mixtape/street" too', () => {
+  it('reads mixtape and leak tags, MusicBrainz\'s "mixtape/street" too', () => {
     expect(kindOfTag('Mixtape')).toBe('mixtape');
     expect(kindOfTag('album; mixtape/street')).toBe('mixtape');
     expect(kindOfTag(['album', 'mixtape/street'])).toBe('mixtape');

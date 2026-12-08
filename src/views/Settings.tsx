@@ -1,3 +1,4 @@
+import { ask } from '../lib/dialogs';
 import { AlarmSettings } from '../components/AlarmSettings';
 import { StreamingSettings } from '../components/StreamingSettings';
 import { DesktopSettings } from '../components/DesktopSettings';
@@ -37,7 +38,7 @@ import { UpdatesTab } from '../components/Updates';
 import { SEASONS, activeSkin, seasonFor } from '../lib/seasons';
 import { CHART_LABELS, GENRES, chartProvider, chartsFor, defaultSourcesFor, sourcesFor, type ChartSource, type Genre } from '../sources/charts';
 import { useTabStrip } from '../components/TabStrip';
-import { libraryServers } from '../lib/serverName';
+import { hubServesLibrary, libraryServers } from '../lib/serverName';
 
 /** Settings → Discover charts: tick which charts feed each genre's tabs and Mix. */
 function DiscoverCharts() {
@@ -221,19 +222,21 @@ function SourcesTab() {
               </div>
               <button className="icon-btn" disabled={i === 0} onClick={() => moveSource(s.id, -1)}>▲</button>
               <button className="icon-btn" disabled={i === sources.length - 1} onClick={() => moveSource(s.id, 1)}>▼</button>
-              <label className="switch"><input type="checkbox" checked={s.enabled} onChange={(e) => {
-                if (!e.target.checked && isLastMusicSource(sources, s) && !confirm(lastMusicSourceWarning(s))) return;
-                upsertSource({ ...s, enabled: e.target.checked });
+              <label className="switch"><input type="checkbox" checked={s.enabled} onChange={async (e) => {
+                // read before asking: the switch snaps back to its old state while the question is open
+                const on = e.target.checked;
+                if (!on && isLastMusicSource(sources, s) && !(await ask(lastMusicSourceWarning(s), { ok: 'Turn off' }))) return;
+                upsertSource({ ...s, enabled: on });
                 useCatalog.getState().load();
               }} /><span /></label>
               {canKeys && s.hubId === undefined && hubKeeps(s.kind) && (
-                <button className="btn small" onClick={() => confirm(`Move ${s.name} to your Hub? Everyone signed in to the Hub gets it${s.kind === 'subwave' ? ' (the SUB/WAVE admin login goes to admins only)' : ''}.`) && hubDo(() => saveSourceToHub(s))}>Move to Hub</button>
+                <button className="btn small" onClick={() => void ask(`Move ${s.name} to your Hub? Everyone signed in to the Hub gets it${s.kind === 'subwave' ? ' (the SUB/WAVE admin login goes to admins only)' : ''}.`).then((ok) => { if (ok) void (hubDo(() => saveSourceToHub(s))); })}>Move to Hub</button>
               )}
               {(s.hubId === undefined || canKeys) && <button className="btn small" onClick={() => setEditing(s)}>Edit</button>}
               {s.hubId === undefined ? (
-                <button className="btn small ghost" onClick={() => confirm(`Remove ${s.name}?`) && removeSource(s.id)}>Remove</button>
+                <button className="btn small ghost" onClick={() => void ask(`Remove ${s.name}?`).then((ok) => { if (ok) void (removeSource(s.id)); })}>Remove</button>
               ) : canKeys && (
-                <button className="btn small ghost" onClick={() => confirm(`Remove ${s.name} from your Hub? It goes from every signed-in device.`) && hubDo(() => hubClient()!.deleteService(s.hubId!))}>Remove</button>
+                <button className="btn small ghost" onClick={() => void ask(`Remove ${s.name} from your Hub? It goes from every signed-in device.`).then((ok) => { if (ok) void (hubDo(() => hubClient()!.deleteService(s.hubId!))); })}>Remove</button>
               )}
             </div>
             {canKeys && s.hubId !== undefined && editing?.id === s.id && <HubAccess serviceId={s.hubId} kind={s.kind} />}
@@ -363,7 +366,7 @@ function DownloadsTab() {
             </>
           ) : (
             <>
-              <p className="muted small">For anything deemix can't find: YouTube, YouTube Music, SoundCloud, Bandcamp and more. Point the folder at your Navidrome music library (a mapped drive or <code>\\server\music</code> share works) so downloads show up after a rescan.</p>
+              <p className="muted small">For anything deemix can't find: YouTube, YouTube Music, SoundCloud, Bandcamp and more. Point the folder at your music library (a mapped drive or <code>\\server\music</code> share works) so downloads show up after the next library scan.</p>
               <div className="editor-grid">
                 <label className="span2">Download folder<input value={ytdlp.outDir} onChange={(e) => setYtdlp({ outDir: e.target.value })} placeholder="\\nas\music\yt-dlp  or  D:\Music\yt-dlp" /></label>
                 <label>Audio format<select value={ytdlp.format} onChange={(e) => setYtdlp({ format: e.target.value })}>{YT_FORMATS}</select></label>
@@ -437,7 +440,7 @@ function SlskdSettings() {
         <p className="muted small">
           Find albums people share on Soulseek, often in FLAC, from the <b>Soulseek</b> tab in Downloads and from requests in the Inbox.
           Your Hub talks to slskd for you; its API key stays on the Hub. Set slskd to save downloads into a folder inside your music
-          library (e.g. <code>/music/slskd</code>), so Navidrome picks them up.
+          library (e.g. <code>/music/slskd</code>), so the next library scan picks them up.
         </p>
         {canKeys ? (
           <div className="editor-grid">
@@ -456,7 +459,7 @@ function SlskdSettings() {
             }
           }}>Test slskd</button>}
           {canKeys && svc && <button className="btn ghost" onClick={async () => {
-            if (!confirm('Remove slskd from your Hub?')) return;
+            if (!(await ask('Remove slskd from your Hub?'))) return;
             await hubClient()!.deleteService(svc.id).catch(() => undefined);
             await loadHubServices();
             setMsg('Removed');
@@ -772,7 +775,7 @@ const TABS: { id: SettingsTab; label: string; admin?: boolean; manager?: boolean
  * What the settings search finds: each section's heading on its tab (plus a few other words people search for).
  * Picking one opens the tab and scrolls to the heading. Keep in step with the <h2>s when adding a section.
  */
-const SEARCH_INDEX: { tab: SettingsTab; heading: string; also?: string; sub?: LookSub }[] = [
+const SEARCH_INDEX: { tab: SettingsTab; heading: string; also?: string; sub?: LookSub; navidromeOnly?: boolean }[] = [
   { tab: 'account', heading: 'Wavelength Hub', also: 'sign in sign out password two-step 2fa pin profile' },
   { tab: 'account', heading: 'Signed-in devices', also: 'devices sessions' },
   { tab: 'account', heading: 'Devices', also: 'listening now house activity share what i play privacy remote control' },
@@ -813,7 +816,7 @@ const SEARCH_INDEX: { tab: SettingsTab; heading: string; also?: string; sub?: Lo
   { tab: 'server', heading: 'Load', also: 'cpu memory slow' },
   { tab: 'server', heading: 'Storage', also: 'disk space' },
   { tab: 'server', heading: 'Library updates', also: 'scan rescan navidrome login' },
-  { tab: 'server', heading: 'Navidrome accounts' },
+  { tab: 'server', heading: 'Navidrome accounts', navidromeOnly: true },
   { tab: 'server', heading: 'Containers', also: 'docker restart' },
   { tab: 'server', heading: 'Push notifications', also: 'ntfy' },
   { tab: 'server', heading: 'Backup', also: 'restore' },
@@ -830,7 +833,9 @@ const SEARCH_INDEX: { tab: SettingsTab; heading: string; also?: string; sub?: Lo
 export function searchSettings(q: string, tabs: SettingsTab[]): typeof SEARCH_INDEX {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return [];
-  return SEARCH_INDEX.filter((e) => tabs.includes(e.tab) && words.every((w) => `${e.heading} ${e.also ?? ''}`.toLowerCase().includes(w))).slice(0, 8);
+  // with the Hub as the music server there's no Navidrome to give accounts on
+  const noNavidrome = hubServesLibrary(useSettings.getState().sources);
+  return SEARCH_INDEX.filter((e) => tabs.includes(e.tab) && !(noNavidrome && e.navidromeOnly) && words.every((w) => `${e.heading} ${e.also ?? ''}`.toLowerCase().includes(w))).slice(0, 8);
 }
 
 /** Explicit / clean versions (lib/versions.ts). Kid profiles always get the clean one. */
@@ -842,8 +847,8 @@ function PlaybackOptions() {
     <section id="between-songs">
       <h2>Volume levelling and crossfade</h2>
       <p className="muted small">
-        <b>ReplayGain</b> plays every song at about the same loudness, using the loudness tags in your files (Navidrome
-        passes them on). <b>Album</b> keeps an album's quiet and loud songs as they were meant.
+        <b>ReplayGain</b> plays every song at about the same loudness, using the loudness tags in your files (the Hub
+        or Navidrome passes them on). <b>Album</b> keeps an album's quiet and loud songs as they were meant.
       </p>
       <div className="chips">
         {([['off', 'Off'], ['track', 'Track'], ['album', 'Album']] as const).map(([v, label]) => (
@@ -890,7 +895,7 @@ function VersionsPicker() {
       <h2>Explicit and clean versions</h2>
       <p className="muted small">
         When the library has both versions of an album, the album page has an Explicit / Clean switch. Pick one here to see only
-        that version in album lists and open albums on it.{kid ? ' On this profile it’s always the clean version.' : ''}
+        that version in album lists and open albums on it.{kid ? ' On this profile it\'s always the clean version.' : ''}
       </p>
       <div className="chips">
         {([['both', 'Show both'], ['clean', 'Prefer clean'], ['explicit', 'Prefer explicit']] as const).map(([v, label]) => (

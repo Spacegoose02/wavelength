@@ -21,7 +21,7 @@ const discographies: Record<number, DeezerResult[]> = {
 const releasesOf = async (c: ArtistCandidate) => discographies[c.id] ?? [];
 
 describe('finding a library artist on Deezer', () => {
-  test('only exact names count (case, accents and "The" don’t matter), most fans first', () => {
+  test('only exact names count (case, accents and "The" don\'t matter), most fans first', () => {
     expect(sameNameArtists('drake', search).map((a) => a.id)).toEqual([246791, 501, 502]);
     expect(sameNameArtists('Beatles', [{ id: 1, name: 'The Beatles', nb_fan: 5 }])[0]?.id).toBe(1);
     expect(sameNameArtists('Nobody', search)).toEqual([]);
@@ -41,7 +41,7 @@ describe('finding a library artist on Deezer', () => {
     expect(small?.sure).toBe(true);
   });
 
-  test('when none has your albums it’s the one with the most fans, but not sure', async () => {
+  test('when none has your albums it\'s the one with the most fans, but not sure', async () => {
     const m = await matchArtist(sameNameArtists('Drake', search), [album('Some Mixtape')], releasesOf);
     expect(m?.artist.id).toBe(246791);
     expect(m?.sure).toBe(false);
@@ -50,14 +50,14 @@ describe('finding a library artist on Deezer', () => {
     expect(lone?.sure).toBe(false);
   });
 
-  test('with nothing in the library to check, it’s sure when alone or far ahead on fans', async () => {
+  test('with nothing in the library to check, it\'s sure when alone or far ahead on fans', async () => {
     expect((await matchArtist(sameNameArtists('Drake', search), [], releasesOf))?.sure).toBe(true);
     expect((await matchArtist([{ id: 1, name: 'X', fans: 0 }], [], releasesOf))?.sure).toBe(true);
     const close = [{ id: 1, name: 'X', fans: 500 }, { id: 2, name: 'X', fans: 400 }];
     expect((await matchArtist(close, [], releasesOf))?.sure).toBe(false);
   });
 
-  test('a discography that can’t be fetched counts as none of your albums', async () => {
+  test('a discography that can\'t be fetched counts as none of your albums', async () => {
     const m = await matchArtist(sameNameArtists('Drake', search), [album('Take Care')], async () => {
       throw new Error('offline');
     });

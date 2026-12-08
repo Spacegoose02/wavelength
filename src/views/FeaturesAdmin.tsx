@@ -1,3 +1,4 @@
+import { everyVisible } from '../lib/everyVisible';
 import { useEffect, useState } from 'react';
 import { FEATURE_INFO, type FeatureKey } from '../lib/features';
 import { hubClient, useHub } from '../store/hub';
@@ -19,8 +20,7 @@ function SonicProgress() {
     const c = hubClient();
     const load = () => c?.sonicStatus().then(setSt).catch(() => undefined);
     load();
-    const id = setInterval(load, 10_000);
-    return () => clearInterval(id);
+    return everyVisible(load, 10_000);
   }, []);
   if (!st) return null;
   const pct = st.total ? Math.round((st.analysed / st.total) * 100) : 0;
@@ -29,7 +29,7 @@ function SonicProgress() {
       {st.blocked ? <span className="errors">{st.blocked}</span> : (
         <span className="muted">
           {st.total ? `${st.analysed} of ${st.total} songs analyzed (${pct}%)` : 'Listing the library…'}
-          {st.failed ? `, ${st.failed} couldn’t be read` : ''}{st.current ? ` · now: ${st.current}` : ''}
+          {st.failed ? `, ${st.failed} couldn't be read` : ''}{st.current ? ` · now: ${st.current}` : ''}
         </span>
       )}
       {' '}<button className="link small" onClick={() => hubClient()?.sonicRescan().then(setSt)}>Look for new songs</button>
@@ -94,7 +94,7 @@ function SongIdSetup() {
         ))}
       </div>
       <div className="row gap wrap">
-        <input type="password" value={key} placeholder={st.keySet ? `${acr ? 'Access key' : 'Token'} saved (${st.hint ?? 'can’t be read'})` : acr ? 'ACRCloud access key' : 'AudD API token'} onChange={(e) => setKey(e.target.value)} />
+        <input type="password" value={key} placeholder={st.keySet ? `${acr ? 'Access key' : 'Token'} saved (${st.hint ?? 'can\'t be read'})` : acr ? 'ACRCloud access key' : 'AudD API token'} onChange={(e) => setKey(e.target.value)} />
         <button className="btn small" disabled={!key.trim()} onClick={() => save({ key }, 'Key saved')}>Save</button>
         {st.keySet && <button className="btn small" onClick={() => save({ key: '' }, 'Key removed')}>Remove</button>}
       </div>
@@ -114,10 +114,10 @@ function SongIdSetup() {
         </label>
         <span className="muted">{st.used} used this month</span>
       </div>
-      {st.unreadable && <span className="errors">The saved key can’t be read (the Hub’s secret key changed). Enter it again.</span>}
+      {st.unreadable && <span className="errors">The saved key can't be read (the Hub's secret key changed). Enter it again.</span>}
       <span className="muted">
         {acr
-          ? <>A project from <a href="https://console.acrcloud.com/" target="_blank" rel="noreferrer">ACRCloud’s console</a> (Audio &amp; Video Recognition, with the music bucket): its host, access key and secret.</>
+          ? <>A project from <a href="https://console.acrcloud.com/" target="_blank" rel="noreferrer">ACRCloud's console</a> (Audio &amp; Video Recognition, with the music bucket): its host, access key and secret.</>
           : <>A token from <a href="https://dashboard.audd.io/" target="_blank" rel="noreferrer">dashboard.audd.io</a>. A family can use its own token (Settings → Families).</>}
         {' '}Both charge per lookup after a free allowance; the limit stops lookups for the whole household until next month. It stays on the Hub. {msg}
       </span>

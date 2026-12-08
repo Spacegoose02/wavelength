@@ -11,7 +11,7 @@ const DAY = 86_400_000;
 const NOW = Date.UTC(2026, 10, 9);
 
 const country = album('Luke Combs', 'Gettin’ Old', 2023, ['Country'], { labels: ['Columbia Nashville'], releaseTypes: ['album'], plays: 12 });
-const rap = album('Lil Baby', 'It’s Only Me', 2022, ['Rap', 'Hip-Hop'], { starred: true });
+const rap = album('Lil Baby', 'It\'s Only Me', 2022, ['Rap', 'Hip-Hop'], { starred: true });
 const xmas = album('*NSYNC', 'Home for Christmas', 1998, ['Pop'], { compilation: false, releaseTypes: ['album'] });
 
 describe('advanced smart playlist rules', () => {
@@ -76,14 +76,14 @@ describe('advanced smart playlist rules', () => {
     expect(evalGroup(label, { album: rap, track: track('x', 'y'), facts: facts({ label: 'Quality Control; Motown' }) })).toBe(true);
   });
 
-  test('a song’s own mood: albums with no song that has it are left out before reading them', () => {
+  test('a song\'s own mood: albums with no song that has it are left out before reading them', () => {
     const g: RuleGroup = { match: 'all', rules: [{ field: 'trackMood', op: 'is', value: 'reckless' }] };
     // songs' moods not loaded yet: maybe
     expect(evalGroup(g, { album: rap })).toBeUndefined();
     useItemTagStore.setState({
       songsAt: 1,
-      songs: { [songKey('Lil Baby', 'It’s Only Me', 'Heyy')]: { mood: ['Reckless'] } },
-      songAlbums: { [albumKey('Lil Baby', 'It’s Only Me')]: { mood: ['Reckless'] } },
+      songs: { [songKey('Lil Baby', 'It\'s Only Me', 'Heyy')]: { mood: ['Reckless'] } },
+      songAlbums: { [albumKey('Lil Baby', 'It\'s Only Me')]: { mood: ['Reckless'] } },
     } as never);
     expect(evalGroup(g, { album: rap })).toBeUndefined();
     expect(evalGroup(g, { album: country })).toBe(false);

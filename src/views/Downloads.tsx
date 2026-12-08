@@ -1,3 +1,4 @@
+import { everyVisible } from '../lib/everyVisible';
 import { useEffect, useState } from 'react';
 import { useHubRuns } from '../lib/hubServices';
 import { requestMusic, requestStatus, useMustRequest } from '../lib/inbox';
@@ -263,8 +264,7 @@ function MyRequestsAside() {
   useEffect(() => {
     const load = () => hubClient()?.myRequests().then((r) => setList(r.requests)).catch(() => setList([]));
     load();
-    const h = window.setInterval(load, 10000);
-    return () => window.clearInterval(h);
+    return everyVisible(load, 10_000);
   }, []);
   return (
     <aside className="dl-queue">

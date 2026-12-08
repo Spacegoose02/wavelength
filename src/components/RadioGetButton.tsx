@@ -81,7 +81,7 @@ export function RadioGetButton({ text, song: given, className = 'chip' }: { text
     }
   };
   const status = sent ? radioGetStatus(sent, items, read) : undefined;
-  const label = sending ? 'Sending…' : status ? status.label : error ? (error.length < 24 ? error : 'Couldn’t get it') : 'Get this song';
+  const label = sending ? 'Sending…' : status ? status.label : error ? (error.length < 24 ? error : 'Couldn\'t get it') : 'Get this song';
   const title = status ? status.detail ?? status.label : error ?? `Get ${song.title} by ${song.artist}`;
   // a failed send or download can be tried again; anything else waits
   const canClick = mine === null && !sending && (!sent || status?.kind === 'error') && error !== 'Not on Deezer';

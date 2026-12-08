@@ -27,7 +27,7 @@ export function MicButton({ onText, disabled, className = 'btn small' }: { onTex
       live.current = null;
       setState('idle');
       if (text) onText(text);
-      else setError('Didn’t catch that. Try again?');
+      else setError('Didn\'t catch that. Try again?');
     } catch (e) {
       live.current = null;
       setState('idle');

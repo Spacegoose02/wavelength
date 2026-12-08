@@ -164,7 +164,7 @@ export async function runAppTool(chatId: number, call: HubDjCall): Promise<{ con
       return out({ total: all.length, songs: all.slice(0, limit).map((t) => songOut(r, t)) });
     }
   }
-  return { content: `This app doesn’t know the tool ${call.name}. It may need updating.`, isError: true };
+  return { content: `This app doesn't know the tool ${call.name}. It may need updating.`, isError: true };
 }
 
 /** The playlist the DJ saved last in each chat, so the chat can link to it. */
@@ -200,7 +200,7 @@ const LABELS: Record<string, string> = {
   search_library: 'Searching your library',
   find_songs: 'Checking which songs you have',
   library_albums: 'Looking at your albums',
-  now_playing: 'Checking what’s playing',
+  now_playing: 'Checking what\'s playing',
   play: 'Queueing it up',
   save_playlist: 'Saving the playlist',
   list_playlists: 'Looking at your playlists',

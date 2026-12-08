@@ -121,7 +121,7 @@ export function ArtistTagEditor({ artist }: { artist: Artist }) {
       </header>
       <p className="muted small">
         Rename {artist.name} in every song on their albums, or merge two spellings: rename one to the other (pick it from the
-        list). The Hub writes the files; the audio isn’t touched, and the Save can be undone here or under Settings → Server →
+        list). The Hub writes the files; the audio isn't touched, and the Save can be undone here or under Settings → Server →
         Tag edits.
       </p>
       <TagLists />
@@ -143,7 +143,7 @@ export function ArtistTagEditor({ artist }: { artist: Artist }) {
             )}
             <label className="check">
               <input type="checkbox" checked={credits} onChange={(e) => setCredits(e.target.checked)} />
-              <small>Also where they’re credited with others (“{from || 'Artist'} feat. …”, “… & {from || 'Artist'}”)</small>
+              <small>Also where they're credited with others (“{from || 'Artist'} feat. …”, “… & {from || 'Artist'}”)</small>
             </label>
             <div className="row gap">
               <button className="btn primary" onClick={save} disabled={busy || !included.length}>Save {included.length ? `(${included.length} song${included.length === 1 ? '' : 's'})` : ''}</button>

@@ -60,13 +60,13 @@ export function DjVoiceSettings() {
             }}>
               {hubHas && (
                 <optgroup label={`DJ voices (${engineName(hub!.engine)})`}>
-                  <option value="hub:">{hub!.default ? `${voiceLabel(hub!.default, hub!.engine)} (the Hub’s pick)` : 'The Hub’s pick'}</option>
+                  <option value="hub:">{hub!.default ? `${voiceLabel(hub!.default, hub!.engine)} (the Hub's pick)` : 'The Hub\'s pick'}</option>
                   {hub!.voices.filter((x) => x !== hub!.default).map((x) => <option key={x} value={`hub:${x}`}>{voiceLabel(x, hub!.engine)}</option>)}
                   {v.hubVoice && !hub!.voices.includes(v.hubVoice) && <option value={`hub:${v.hubVoice}`}>{voiceLabel(v.hubVoice, hub!.engine)}</option>}
                 </optgroup>
               )}
               {canSpeak && (
-                <optgroup label="This device’s voices">
+                <optgroup label="This device's voices">
                   <option value="device:">System default</option>
                   {list.map((x) => <option key={x.name} value={`device:${x.name}`}>{x.name} ({x.lang})</option>)}
                 </optgroup>
@@ -83,7 +83,7 @@ export function DjVoiceSettings() {
             <input type="range" min={0.7} max={1.4} step={0.1} value={v.rate} onChange={(e) => set({ rate: Number(e.target.value) })} style={{ ['--pct' as string]: `${((v.rate - 0.7) / 0.7) * 100}%` }} />
           </label>
           <button className="btn small" onClick={() => void say(`Hi${v.name ? ` ${v.name}` : ''}, this is DJ Trash Panda. Here's how I sound.`).then(() => redraw((n) => n + 1))}>Hear the voice</button>
-          {hub?.error && <p className="muted small">The Hub’s voice isn’t available right now ({hub.error}), so this device’s voice reads it.</p>}
+          {hub?.error && <p className="muted small">The Hub's voice isn't available right now ({hub.error}), so this device's voice reads it.</p>}
           {djVoiceProblem && <p className="errors">{djVoiceProblem}</p>}
         </>}
       </>}

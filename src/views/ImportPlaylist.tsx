@@ -1,3 +1,4 @@
+import { ask as askYes } from '../lib/dialogs';
 import { useEffect, useRef, useState } from 'react';
 import { getSong, NotOnDeezer } from '../lib/getSong';
 import { useMustRequest } from '../lib/inbox';
@@ -116,7 +117,7 @@ export function ImportPlaylist({ link: given }: { link?: string } = {}) {
             }}>Save playlist ({owned.length})</button>
             {canGet && (
               <button className="btn small" disabled={matching || !missing.length} onClick={async () => {
-                if (!confirm(ask ? `Request ${missing.length} missing songs from your Hub admin?` : `Get ${missing.length} missing songs?`)) return;
+                if (!(await askYes(ask ? `Request ${missing.length} missing songs from your Hub admin?` : `Get ${missing.length} missing songs?`))) return;
                 for (const { i } of missing) await get(i);
               }}><IconDownload /> {ask ? 'Request' : 'Get'} missing ({missing.length})</button>
             )}

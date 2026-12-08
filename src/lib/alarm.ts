@@ -12,7 +12,7 @@ import { persist } from 'zustand/middleware';
 import { engine } from '../player/engine';
 import { usePlayer } from '../store/player';
 import type { Track } from '../sources/types';
-import { nextAlarm } from './alarmTime';
+import { fadeInLevel, nextAlarm } from './alarmTime';
 import { kidSafe } from './kids';
 import { featureOn } from './features';
 
@@ -87,7 +87,7 @@ export function schedule() {
   try {
     if (at && n?.setAlarm) {
       const { play } = useAlarm.getState();
-      if (!n.setAlarm(at, `Wavelength: ${play.name}`)) useAlarm.setState({ error: 'Android didn’t allow an exact alarm. Allow “Alarms & reminders” for Wavelength in Android settings.' });
+      if (!n.setAlarm(at, `Wavelength: ${play.name}`)) useAlarm.setState({ error: 'Android didn\'t allow an exact alarm. Allow “Alarms & reminders” for Wavelength in Android settings.' });
     } else n?.cancelAlarm?.();
   } catch {
     /* an older app build without alarms: the in-app check still runs while Wavelength is open */
@@ -131,11 +131,10 @@ async function fire(at: number) {
   const ok = await startPlaying(a.play).catch(() => false);
   if (!ok) {
     engine.setVolume(fullVolume);
-    useAlarm.setState({ error: `Couldn’t play ${a.play.name}`, ringing: true });
+    useAlarm.setState({ error: `Couldn't play ${a.play.name}`, ringing: true });
     return;
   }
   const started = Date.now();
-  const { fadeInLevel } = await import('./alarmTime');
   ramp = window.setInterval(() => {
     const k = fadeInLevel((Date.now() - started) / 1000, useAlarm.getState().fadeIn);
     engine.setVolume(fullVolume * k);

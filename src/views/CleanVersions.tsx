@@ -1,3 +1,5 @@
+import { ask } from '../lib/dialogs';
+import { everyVisible } from '../lib/everyVisible';
 import { useEffect, useState } from 'react';
 import { getAllClean, getClean, offerCover, offerStatus, previewTracks, refreshCleanQueue, useCleanOffers, useCleanVersions, wanted, type CleanOffer } from '../lib/cleanVersions';
 import { useMustRequest } from '../lib/inbox';
@@ -35,8 +37,7 @@ export function CleanVersions() {
   useEffect(() => {
     if (request || !sentAny) return;
     refreshCleanQueue();
-    const h = window.setInterval(refreshCleanQueue, 5000);
-    return () => window.clearInterval(h);
+    return everyVisible(refreshCleanQueue, 5000);
   }, [request, sentAny]);
 
   if (!offers.length) {
@@ -164,7 +165,7 @@ function CleanCheck() {
   const remove = async () => {
     const list = chosen.filter(onNavidrome);
     if (!list.length) return;
-    if (!confirm(`Delete ${list.length} clean cop${list.length === 1 ? 'y' : 'ies'} that may not be clean from your server?\n\nTheir files go to the Hub's trash; Settings → Server → Deleted albums can put them back for 30 days. The explicit albums stay.`)) return;
+    if (!(await ask(`Delete ${list.length} clean cop${list.length === 1 ? 'y' : 'ies'} that may not be clean from your server?\n\nTheir files go to the Hub's trash; Settings → Server → Deleted albums can put them back for 30 days. The explicit albums stay.`))) return;
     setBusy('Deleting…');
     await deleteAlbums(list.map((x) => x.album), (a, r) => setDone((d) => ({ ...d, [`${a.sourceId}:${a.id}`]: 'error' in r ? r.error : 'Deleted' })));
     setBusy(undefined);
@@ -188,7 +189,7 @@ function CleanCheck() {
     <section className="clean-check">
       <div className="row">
         <span className="muted small grow">
-          Some clean versions found before Wavelength 0.17.2 weren’t really clean. Check them, and the clean copies you already downloaded.
+          Some clean versions found before Wavelength 0.17.2 weren't really clean. Check them, and the clean copies you already downloaded.
         </span>
         <button className="btn small" disabled={running} onClick={() => void checkCleanVersions()}>{running ? 'Checking…' : 'Check clean versions'}</button>
       </div>
