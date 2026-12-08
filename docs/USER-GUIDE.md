@@ -1401,6 +1401,40 @@ are only on Plex are skipped, and the dialog says how many. .m4a files can't hol
 so those are left out for them, as in Edit album. To change one album's cover, sort title, styles or moods, use
 **Edit album** on its page.
 
+### One artist under two names
+
+Artists who changed their name often end up in the library twice: Jeezy's early albums are tagged **Young Jeezy**
+and the later ones **Jeezy**, and Navidrome and Plex make an artist out of each name, so each one had half the
+albums. Wavelength now shows them as **one artist**: the Artists list has one Jeezy, and the page lists every album
+under either name, with a line under the name saying **Also in your library as Young Jeezy**. Searching, filtering
+and the artist link on an album or a song find them by either name. Nothing in your files changes.
+
+Two names count as one artist when they're the same **MusicBrainz** artist. Wavelength finds that out three ways:
+
+- **Matched by hand:** two names matched to the same MusicBrainz artist in **Edit artist → Match** (see
+  [Match an artist by hand](#match-an-artist-by-hand-admins)) are always one, for everyone on the Hub. This is the
+  way to join two names Wavelength didn't join on its own: match the other name to the same MusicBrainz artist. A
+  name matched to **Not on MusicBrainz** is never joined to another.
+- **From the tags:** files tagged with MusicBrainz Picard (or anything that writes the *MusicBrainz Artist Id* tag)
+  say who the artist is, and Navidrome and Plex pass that on, so those names join the moment the library loads.
+- **Looked up on MusicBrainz:** MusicBrainz keeps the other names an artist has gone by. After the library loads,
+  Wavelength quietly looks up names that hold another library name ("Young Jeezy" holds "Jeezy", "P. Diddy" holds
+  "Diddy"), one a second, and joins them if both turn out to be the same artist. Opening an artist's page also
+  checks every other name MusicBrainz has for them, so names that share nothing (**Puff Daddy** and **Diddy**) join
+  once you open either page. What it finds is kept on this device.
+
+The joined artist goes by MusicBrainz's name for them when that's one of your names (so **Jeezy**, his name now),
+else the name with the most albums.
+
+**Got it wrong?** Press **Not the same artist** next to the other name, and it's shown as its own artist again on
+this device; its page then offers **Show them together again**. To split them for everyone, match the name to the
+right MusicBrainz artist (or to none) in **Edit artist → Match**.
+
+**To fix the tags for good**, so every app (and Navidrome itself) shows one artist, use **Merge into…** on the
+other name's page, or [Merge](#merging-albums-and-artists-admins) under **Select**: the songs are retagged with one
+name. Until then, **Edit artist** on a joined page edits the name it's shown under; the other name's songs keep
+theirs.
+
 ### Merging albums and artists (admins)
 
 Merge works the way it does in Plex: **the first one you tick is the one the others merge into.** Its card says

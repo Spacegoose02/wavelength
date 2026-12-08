@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+- **An artist under two names shows as one artist.** Navidrome and Plex make an artist out of each name in the
+  tags, so an artist who changed names showed up twice, each with half the albums (Jeezy and Young Jeezy). The
+  library now joins names that are the same MusicBrainz artist into one entry whose page lists every album, with
+  **Also in your library as …** under the name. Names join when they're matched by hand to the same MusicBrainz
+  artist (**Edit artist → Match**, the way to join a pair it misses), when the files carry the same MusicBrainz
+  artist id (Navidrome's `musicBrainzId`, Plex's `mbid://` guid), or when MusicBrainz lists one as the other's
+  alias: names that hold another library name are looked up in the background after the library loads, and an
+  artist page checks all of its artist's other names. **Not the same artist** splits a wrong pair on this device.
+  Search, filters, sorting by albums and the artist link on albums and songs find them by either name. Files aren't
+  changed; **Merge into…** still retags them for good (`src/lib/artistAliases.ts`, `aliasOwner` in
+  `src/lib/artistInfo.ts`). See [One artist under two names](docs/USER-GUIDE.md#one-artist-under-two-names). App only.
+
 ## 0.66.0
 - **yt-dlp downloads on the Hub no longer fail with "module mutagen was not found".** The Hub's image ran yt-dlp
   with Alpine's plain Python, which has none of yt-dlp's optional modules, so putting the cover inside an .opus,

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { applyMerge, navidromeRefs, planAlbums, planArtists, type MergePlan } from '../lib/merge';
 import type { Album, Artist } from '../sources/types';
 import { useCatalog } from '../store/catalog';
+import { aliasOfNow, joinAliases } from '../lib/artistAliases';
 import { useUi } from '../store/ui';
 import { LibraryServer, libraryServer } from '../lib/serverName';
 
@@ -153,10 +154,11 @@ export function forgetAlbums(gone: Album[]) {
 
 export function forgetArtists(gone: Artist[]) {
   const keys = new Set(gone.flatMap((a) => navidromeRefs(a)).map((r) => `${r.sourceId}:${r.id}`));
-  useCatalog.setState((s) => ({
-    artists: s.artists.flatMap((a) => {
-      const refs = (a.refs ?? [a]).filter((r) => !keys.has(`${r.sourceId}:${r.id}`));
-      return refs.length === (a.refs ?? [a]).length ? [a] : refs.length ? [{ ...a, ...refs[0], refs }] : [];
-    }),
-  }));
+  const keep = (a: Artist) => {
+    const refs = (a.refs ?? [a]).filter((r) => !keys.has(`${r.sourceId}:${r.id}`));
+    return refs.length === (a.refs ?? [a]).length ? [a] : refs.length ? [{ ...a, ...refs[0], refs }] : [];
+  };
+  // the names as the servers have them, then joined again where they're one artist (lib/artistAliases.ts)
+  const artistNames = useCatalog.getState().artistNames.flatMap(keep);
+  useCatalog.setState({ artistNames, artists: joinAliases(artistNames, aliasOfNow()) });
 }
