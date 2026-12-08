@@ -116,7 +116,13 @@ export function updateUser(db: Db, id: number, p: UserPatch): User | undefined {
   if (p.displayName !== undefined) add('display_name', p.displayName);
   if (p.role !== undefined) add('role', p.role);
   if (p.passwordHash !== undefined) add('password_hash', p.passwordHash);
-  if (p.ssoSubject !== undefined) add('sso_subject', p.ssoSubject?.toLowerCase() || null);
+  if (p.ssoSubject !== undefined) {
+    const next = p.ssoSubject?.toLowerCase() || null;
+    add('sso_subject', next);
+    // a new (or no) single sign-on name: the next OIDC sign-in keeps its own provider account (sso.ts checkOidcPin)
+    const cur = db.prepare('SELECT sso_subject FROM users WHERE id = ?').get(id) as { sso_subject: string | null } | undefined;
+    if (cur?.sso_subject !== next) add('sso_oidc_pin', null);
+  }
   if (p.autodownload !== undefined) add('autodownload', p.autodownload ? 1 : 0);
   if (p.disabled !== undefined) add('disabled', p.disabled ? 1 : 0);
   if (sets.length) {
@@ -163,7 +169,7 @@ export function mergeUsers(db: Db, fromId: number, intoId: number): User {
   }
   // a kid merged into their own parent would be their own guardian
   db.prepare('DELETE FROM guardians WHERE kid_id = guardian_id').run();
-  db.prepare('UPDATE users SET sso_subject = NULL WHERE id = ?').run(fromId);
+  db.prepare('UPDATE users SET sso_subject = NULL, sso_oidc_pin = NULL WHERE id = ?').run(fromId);
   db.prepare(
     `UPDATE users SET sso_subject = COALESCE(sso_subject, ?), password_hash = COALESCE(password_hash, ?), switch_pin = COALESCE(switch_pin, ?),
        family_id = COALESCE(family_id, ?), updated_at = ? WHERE id = ?`,

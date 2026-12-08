@@ -182,7 +182,7 @@ export class Oidc {
         /* the ID token is enough */
       }
     }
-    return { identity: identityFromClaims(claims, s.oidcUsernameClaim), next: p.next };
+    return { identity: { ...identityFromClaims(claims, s.oidcUsernameClaim), oidcId: `${d.issuer} ${s.oidcClientId}\n${claims.sub as string}` }, next: p.next };
   }
 
   /** OIDC Core §3.1.3.7: signature, issuer, audience, expiry, nonce. */
@@ -290,7 +290,7 @@ export function identityFromClaims(c: Record<string, unknown>, usernameClaim: st
 const cookieMac = (secret: Buffer, payload: string) => hmac(secret, `oidc-identity:${payload}`);
 
 export function identityCookieValue(secret: Buffer, id: SsoIdentity, now = Date.now()): string {
-  const payload = b64url(Buffer.from(JSON.stringify({ u: id.username, n: id.name, e: id.email, g: id.groups, x: Math.floor(now / 1000) + IDENTITY_TTL_S })));
+  const payload = b64url(Buffer.from(JSON.stringify({ u: id.username, n: id.name, e: id.email, g: id.groups, ...(id.oidcId && { o: id.oidcId }), x: Math.floor(now / 1000) + IDENTITY_TTL_S })));
   return `${payload}.${cookieMac(secret, payload)}`;
 }
 
@@ -307,9 +307,9 @@ export function identityFromCookie(secret: Buffer, header: string | undefined): 
   const m = v ? /^([\w-]+)\.([\w-]+)$/.exec(v) : null;
   if (!m || !safeEqual(m[2], cookieMac(secret, m[1]))) return null;
   try {
-    const o = JSON.parse(Buffer.from(m[1], 'base64url').toString('utf8')) as { u: string; n: string; e: string; g: string[]; x: number };
+    const o = JSON.parse(Buffer.from(m[1], 'base64url').toString('utf8')) as { u: string; n: string; e: string; g: string[]; o?: string; x: number };
     if (typeof o.x !== 'number' || o.x < Date.now() / 1000 || typeof o.u !== 'string' || !o.u) return null;
-    return { username: o.u, name: o.n ?? '', email: o.e ?? '', groups: Array.isArray(o.g) ? o.g : [] };
+    return { username: o.u, name: o.n ?? '', email: o.e ?? '', groups: Array.isArray(o.g) ? o.g : [], ...(typeof o.o === 'string' && o.o && { oidcId: o.o }) };
   } catch {
     return null;
   }

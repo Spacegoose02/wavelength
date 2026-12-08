@@ -11,6 +11,12 @@ export interface SsoIdentity {
   name: string;
   email: string;
   groups: string[];
+  /**
+   * OIDC only: who the provider says this is for good, `<issuer> <client id>\n<sub>`. A profile keeps the first one it
+   * signs in with (see checkOidcPin), so someone who later takes the same username at the provider isn't let in.
+   * Forward-auth headers carry no such id.
+   */
+  oidcId?: string;
 }
 
 /**
@@ -225,4 +231,27 @@ export function putSsoSettings(db: Db, config: SsoConfigSource, patch: unknown):
   if (after.oidcProblem && !cur.oidcProblem) throw new HttpError(400, after.oidcProblem.replace(' before OIDC sign-in can work.', ' before turning OIDC sign-in on.'));
   db.prepare('INSERT INTO hub_settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value').run(KEY, JSON.stringify(next));
   return compute(config, next);
+}
+
+// ---- the OIDC pin: a profile stays with the provider account that first signed into it ----
+
+/**
+ * Profiles and family sign-ins are linked to single sign-on by username (`preferred_username`, or tinyauth's
+ * `Remote-User`), which some providers let people choose, change or register. So the first OIDC sign-in also keeps
+ * the provider's own id for the account (`sub`, with the issuer and client ID it belongs to), and from then on only
+ * that account gets in under the name. tinyauth's `sub` changes with the client ID, so a new issuer or client ID
+ * keeps the next one instead. Changing or unlinking the profile's single sign-on name clears it.
+ */
+export function checkOidcPin(db: Db, table: 'users' | 'family_logins', id: number, identity: SsoIdentity) {
+  if (!identity.oidcId) return;
+  const row = db.prepare(`SELECT sso_oidc_pin FROM ${table} WHERE id = ?`).get(id) as { sso_oidc_pin: string | null } | undefined;
+  if (!row) return;
+  const client = (pin: string) => pin.slice(0, pin.indexOf('\n'));
+  if (row.sso_oidc_pin && client(row.sso_oidc_pin) === client(identity.oidcId)) {
+    if (row.sso_oidc_pin !== identity.oidcId) {
+      throw new HttpError(403, `The sign-in provider's “${identity.username}” isn't the account that was linked to Wavelength before. If that's expected (the account was made again), ask your admin to link single sign-on again.`);
+    }
+    return;
+  }
+  db.prepare(`UPDATE ${table} SET sso_oidc_pin = ? WHERE id = ?`).run(identity.oidcId, id);
 }

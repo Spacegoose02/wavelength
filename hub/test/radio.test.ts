@@ -100,13 +100,20 @@ test('GET /api/radio/now-playing: signed in only, one station read shared for 10
   const { app, tokens } = await seeded();
   const url = `/api/radio/now-playing?url=${encodeURIComponent(`${fm.url}/edm`)}`;
   assert.equal((await json(app, 'GET', url)).status, 401);
-  const r = await json(app, 'GET', url, { token: tokens.kid });
+  // the test station is on this machine: only an admin may reach the Hub's own network (netGuard.ts)
+  assert.equal((await json(app, 'GET', url, { token: tokens.kid })).status, 403);
+  const r = await json(app, 'GET', url, { token: tokens.admin });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.deepEqual(r.body, { icy: true, title: 'Fred again.. - Delilah' });
-  await json(app, 'GET', url, { token: tokens.member });
+  await json(app, 'GET', url, { token: tokens.admin });
   assert.equal(fm.seen.length, 1, 'second ask comes from the cache');
+  assert.equal((await json(app, 'GET', url, { token: tokens.member })).status, 403, 'an admin’s look never answers anyone else');
   assert.equal((await json(app, 'GET', '/api/radio/now-playing?url=file%3A%2F%2F%2Fetc%2Fpasswd', { token: tokens.member })).status, 400);
-  assert.equal((await json(app, 'GET', `/api/radio/now-playing?url=${encodeURIComponent('http://127.0.0.1:1/x')}`, { token: tokens.member })).status, 502);
+  assert.equal((await json(app, 'GET', `/api/radio/now-playing?url=${encodeURIComponent('http://127.0.0.1:1/x')}`, { token: tokens.admin })).status, 502);
+  // a station the Hub keeps on its list is fine for everyone, even on the home network
+  await json(app, 'POST', '/api/admin/radio/stations', { token: tokens.admin, body: { name: 'House FM', streamUrl: `${fm.url}/edm` } });
+  const saved = await json(app, 'GET', url, { token: tokens.kid });
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
 });
 
 test('StationTitles forgets a failed read so the next ask tries again', async () => {

@@ -12,7 +12,7 @@ import { getFamily } from '../families.ts';
 import { checkFamilyPassword, getFamilyLogin, checkFamilyToken, familyLoginBySso, pickable, pickPayload, ssoIsFamilyLogin, usernameIsFamilyLogin, type FamilyLogin } from '../familyLogins.ts';
 import { permissionsFor } from '../roles.ts';
 import { cookie, IDENTITY_COOKIE, IDENTITY_TTL_S, identityCookieValue, readCookie, safeNext, STATE_COOKIE } from '../oidc.ts';
-import { isSsoAdmin, requestIdentity, ssoSettings, type SsoIdentity } from '../sso.ts';
+import { checkOidcPin, isSsoAdmin, requestIdentity, ssoSettings, type SsoIdentity } from '../sso.ts';
 import { applyNewPeopleServices, makeNavidromeAccounts } from '../newPeople.ts';
 import { countUsers, createUser, getUser, getUserBySso, getUserForLogin, updateUser, USERNAME_RE, type User } from '../users.ts';
 
@@ -66,11 +66,19 @@ export function authRoutes(app: FastifyInstance, { db, config, limits, oidc }: C
 
   /** The Wavelength user for a tinyauth identity: linked, auto-created, or none. */
   function ssoUser(id: SsoIdentity, ip: string): User | null {
+    const u = ssoUserUnpinned(id, ip);
+    // the provider account that first signed in keeps the profile (sso.ts checkOidcPin)
+    if (u) checkOidcPin(db, 'users', u.id, id);
+    return u;
+  }
+
+  function ssoUserUnpinned(id: SsoIdentity, ip: string): User | null {
     const admin = isSsoAdmin(id, sso());
     return tx(db, () => {
       const found = getUserBySso(db, id.username);
       if (found) {
         if (found.disabled) return null;
+        checkOidcPin(db, 'users', found.id, id); // before anything changes for them, e.g. being made admin
         if (admin && found.role !== 'admin') {
           audit(db, { action: 'user.promoted_by_sso', target: found.username, ip });
           return updateUser(db, found.id, { role: 'admin' }) ?? null;
@@ -190,6 +198,7 @@ export function authRoutes(app: FastifyInstance, { db, config, limits, oidc }: C
     const userId = Number((req.body as { userId?: unknown }).userId);
     const p = pickable(db, l.familyId).find((x) => x.id === userId);
     if (!p) throw new HttpError(403, 'That profile can’t be picked with this sign-in');
+    if (p.needsPinSetup) throw new HttpError(403, `${p.displayName} needs a switching PIN before they can be picked on a shared family device. They set one in Settings → Account.`, { needsPinSetup: true });
     if (p.needsPin) {
       // per profile, not per IP: a family device can pick again and again (http.ts PinGuard)
       const key = `switch:${userId}`;
@@ -293,7 +302,10 @@ export function authRoutes(app: FastifyInstance, { db, config, limits, oidc }: C
     const id = ssoIdentityOr401(req);
     if (!getUserBySso(db, id.username)) {
       const family = familyLoginBySso(db, id.username);
-      if (family) return { family };
+      if (family) {
+        checkOidcPin(db, 'family_logins', family.id, id);
+        return { family };
+      }
     }
     return { user: ssoContextFor(req, id) };
   }
@@ -316,6 +328,7 @@ export function authRoutes(app: FastifyInstance, { db, config, limits, oidc }: C
       const fresh = getUser(db, u.id)!;
       if (fresh.ssoSubject && fresh.ssoSubject !== id.username) throw new HttpError(409, `${fresh.displayName} is already linked to single sign-on “${fresh.ssoSubject}”. Unlink it in the app first.`);
       updateUser(db, u.id, { ssoSubject: id.username });
+      checkOidcPin(db, 'users', u.id, id);
     });
     audit(db, { actorId: u.id, action: 'user.sso_linked', target: u.username, detail: { ssoSubject: id.username, method }, ip });
   }
