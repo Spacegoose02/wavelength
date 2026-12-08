@@ -24,6 +24,13 @@ Real problems we've hit, what caused them, and the fix. Search this page for the
 | APK won't install over the old one ("package conflicts") | Signed with a different key, or `versionCode` not higher | Sign with the original `wavelength-release.jks`; bump `version` in `tauri.conf.json` |
 | Feature works in debug but not release | R8 stripped something called from JS/reflection | Add a keep rule in `app/proguard-wavelength.pro`; inspect with `apkanalyzer dex packages` |
 
+### Visualizers stutter on an Android TV box
+
+Cheap boxes (onn, Fire TV stick) draw the visualizers on their CPU. The app picks **Low** visualizer quality on a TV
+automatically; if it still stutters, check **Settings → Themes & critters → Visualizer → Quality** isn't set to
+Medium or High, try a lighter scene (Mirror spectrum or Pulse rings rather than Starfield or the critters), or set
+**Motion** to **Less motion**. See [Visualizer quality](USER-GUIDE.md#visualizer-quality).
+
 ## Connecting to servers
 
 | Symptom | Cause | Fix |

@@ -49,6 +49,15 @@ describe('scene menu', () => {
     return it;
   };
 
+  it('offers the visualizer quality when given (the TV remote\'s Menu key lands here)', () => {
+    expect(sceneMenu(state, actions(), [...SCENES]).some((e) => e.label === 'Quality')).toBe(false);
+    const setVizQuality = vi.fn();
+    const q = find(sceneMenu({ ...state, vizQuality: 'auto' }, { ...actions(), setVizQuality }, [...SCENES]), 'Quality');
+    expect(q.note).toBe('Automatic');
+    find(q.items!, 'Low').onSelect!();
+    expect(setVizQuality).toHaveBeenCalledWith('low');
+  });
+
   it('lists every scene, critter, act and theme', () => {
     const m = sceneMenu(state, actions(), [...SCENES]);
     expect(find(m, 'Scene').items).toHaveLength(SCENES.length);

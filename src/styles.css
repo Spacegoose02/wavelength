@@ -586,6 +586,10 @@ input[type='range']:hover::-webkit-slider-thumb { opacity: 1; }
 .np { position: fixed; inset: 0; z-index: 50; background: #000; overflow: hidden; animation: rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
 @keyframes rise { from { transform: translateY(40px); opacity: 0; } }
 .np-bg { position: absolute; inset: -80px; background-size: cover; background-position: center; filter: blur(70px) saturate(1.6) brightness(0.45); transform: scale(1.2); }
+/* Low visualizer quality (lib/vizQuality.ts, automatic on a TV): a 70px blur over the whole screen and the critters'
+   glow filter are the heaviest things to paint on a box that draws on its CPU, so they go */
+html.viz-lite .np-bg { display: none; }
+html.viz-lite [filter="url(#critter-glow)"] { filter: none; }
 .np-close { position: absolute; top: 18px; left: 18px; z-index: 2; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgb(255 255 255 / 0.1); font-size: 24px; color: #fff; }
 .np-body { position: relative; height: 100%; display: grid; grid-template-columns: minmax(300px, 46vh) minmax(340px, 560px); gap: 60px; align-items: center; justify-content: center; padding: 40px; color: #fff; }
 .np-art { width: 100%; box-shadow: 0 30px 80px rgb(0 0 0 / 0.6); border-radius: var(--radius-lg); }

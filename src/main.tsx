@@ -13,7 +13,7 @@ if (isMini) {
   // Logins come out of the OS keychain (lib/secrets.ts), and playlists out of IndexedDB (lib/bigStore.ts), before
   // the saved stores load, so everything that reads them is imported after.
   Promise.all([loadSecrets(), loadBigStore()]).finally(async () => {
-    const [{ default: App }, { enableTvNavigation }, { enableNativeMedia }, { ErrorBoundary }, { enableSharedLyrics }, { enableSmartShuffle }, { startMotion }] = await Promise.all([
+    const [{ default: App }, { enableTvNavigation }, { enableNativeMedia }, { ErrorBoundary }, { enableSharedLyrics }, { enableSmartShuffle }, { startMotion }, { startVizQuality }] = await Promise.all([
       import('./App'),
       import('./lib/tvNav'),
       import('./lib/nativeMedia'),
@@ -21,12 +21,14 @@ if (isMini) {
       import('./lib/sharedLyrics'),
       import('./lib/smartShuffle'),
       import('./lib/motion'),
+      import('./lib/vizQuality'),
     ]);
     enableTvNavigation();
     enableNativeMedia();
     enableSharedLyrics();
     enableSmartShuffle();
     startMotion();
+    startVizQuality();
     ReactDOM.createRoot(document.getElementById('root')!).render(
       <React.StrictMode>
         {/* last resort: an error outside a page's own boundary shows what broke instead of a blank window */}

@@ -3,6 +3,9 @@ import { useEffect, useState } from 'react';
 /** Running inside the Android app (yt-dlp, SMB shares etc. are desktop-only). */
 export const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
 
+/** Android TV / Google TV / Fire TV: Android with no touch screen (lib/tvNav.ts drives it with the remote). */
+export const isTV = isAndroid && typeof navigator !== 'undefined' && navigator.maxTouchPoints === 0;
+
 /** iPhone or iPad (iPadOS says "Macintosh", but has a touch screen). */
 export const isIOS = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
 

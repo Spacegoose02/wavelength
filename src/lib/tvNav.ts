@@ -5,9 +5,9 @@
  * player. Only enabled on non-touch Android devices, so desktop keyboards behave as usual.
  */
 import { usePlayer } from '../store/player';
-import { isAndroid } from './platform';
+import { isTV } from './platform';
 
-export const isTV = isAndroid && typeof navigator !== 'undefined' && navigator.maxTouchPoints === 0;
+export { isTV };
 
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 type Dir = 'up' | 'down' | 'left' | 'right';

@@ -2,6 +2,7 @@ import { AlarmSettings } from '../components/AlarmSettings';
 import { StreamingSettings } from '../components/StreamingSettings';
 import { DesktopSettings } from '../components/DesktopSettings';
 import { MotionSettings } from '../components/MotionSettings';
+import { AUTO_LEVEL, VIZ_PROFILES, VIZ_QUALITIES } from '../lib/vizQuality';
 import { DontPlaySettings } from '../components/DontPlaySettings';
 import { AiArtistSettings } from '../components/AiArtistSettings';
 import { useEffect, useState } from 'react';
@@ -664,7 +665,32 @@ function VisualizerPicker({ go }: { go: (s: LookSub) => void }) {
           <button type="button" className="link" onClick={() => go('critters')}>Choose the critter</button> and <button type="button" className="link" onClick={() => go('scenes')}>the scene</button>.
         </p>
       )}
+      <VizQualitySettings />
     </section>
+  );
+}
+
+/** Settings → Themes & critters → Visualizer → Quality (lib/vizQuality.ts). Per device. */
+function VizQualitySettings() {
+  const q = useSettings((s) => s.vizQuality);
+  const set = useSettings((s) => s.setVizQuality);
+  const auto = VIZ_PROFILES[AUTO_LEVEL];
+  return (
+    <>
+      <h3>Quality</h3>
+      <p className="muted small">
+        Lower it if the visualizers or critters stutter, as they can on a TV box. Low draws fewer frames at a lower resolution, with fewer stars and
+        spokes, and leaves out the glows and the blurred artwork behind Now Playing. Automatic is Low on a TV, Medium on a phone or tablet and High
+        on a computer; here it means {VIZ_QUALITIES.find((o) => o.id === auto.level)?.label}. Only this device changes.
+      </p>
+      <div className="chips" role="radiogroup" aria-label="Visualizer quality">
+        {VIZ_QUALITIES.map((o) => (
+          <button key={o.id} type="button" role="radio" aria-checked={q === o.id} className={`chip ${q === o.id ? 'on' : ''}`} onClick={() => set(o.id)}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }
 
