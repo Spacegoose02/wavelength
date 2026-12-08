@@ -876,7 +876,8 @@ export function applyPendingRestore(file: string): string | null {
 
 export function openDb(file: string): Db {
   const db = new DatabaseSync(file);
-  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+  // NORMAL is the usual pairing with WAL: still safe after a crash, without a disk sync on every play, heart and scrobble
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
   migrate(db);
   return db;
 }
