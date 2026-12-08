@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.67.0
+- **An artist under two names shows as one artist.** Navidrome and Plex make an artist out of each name in the
+  tags, so an artist who changed names showed up twice, each with half the albums (Jeezy and Young Jeezy). The
+  library now joins names that are the same MusicBrainz artist into one entry whose page lists every album, with
+  **Also in your library as …** under the name. Names join when they're matched by hand to the same MusicBrainz
+  artist (**Edit artist → Match**, the way to join a pair it misses), when the files carry the same MusicBrainz
+  artist id (Navidrome's `musicBrainzId`, Plex's `mbid://` guid), or when MusicBrainz lists one as the other's
+  alias: names that hold another library name are looked up in the background after the library loads, and an
+  artist page checks all of its artist's other names. **Not the same artist** splits a wrong pair on this device.
+  Search, filters, sorting by albums and the artist link on albums and songs find them by either name. Files aren't
+  changed; **Merge into…** still retags them for good (`src/lib/artistAliases.ts`, `aliasOwner` in
+  `src/lib/artistInfo.ts`). See [One artist under two names](docs/USER-GUIDE.md#one-artist-under-two-names). App only.
+- **Security:** updated the desktop app's `serde_json` library to 1.0.157 for two advisories published on
+  2026-12-06 (RUSTSEC-2026-0649 and RUSTSEC-2026-0650).
+
+## 0.66.0
+- **yt-dlp downloads on the Hub no longer fail with "module mutagen was not found".** The Hub's image ran yt-dlp
+  with Alpine's plain Python, which has none of yt-dlp's optional modules, so putting the cover inside an .opus,
+  .m4a or .flac file (`--embed-thumbnail`) failed at the very end and the download showed as an error. The image now
+  installs mutagen and the rest of yt-dlp's recommended extras that Alpine packages (pycryptodomex, websockets,
+  brotli, certifi, requests), and the build stops if any is missing (`hub/Dockerfile`). A Hub whose yt-dlp still
+  lacks a module (an older image, or your own yt-dlp in `WAVELENGTH_YTDLP`) now downloads the song again without the
+  cover inside it, finishes as **Done**, and says which module is missing and how to fix it, instead of failing with
+  yt-dlp's pip hint (`missingModule` / `explain` in `hub/src/ytdlp.ts`). The yt-dlp downloads panel now also shows a
+  finished download's note, such as a cover that couldn't be saved. See
+  [yt-dlp on the Hub](docs/HUB.md) and [Troubleshooting](docs/TROUBLESHOOTING.md). **Hub update needed.**
+- **Discover charts show cover art for songs you don't have.** Spotify's New Music Friday (under **Editors' new
+  music**) and the RadioWave charts don't send any art, so every song not in your library showed initials. Discover
+  now looks those songs up on Deezer, top of the chart first, and fills the covers in as they're found; the same
+  answer also serves the 30-second preview and kid profiles' explicit check (`chartLookup` in
+  `src/sources/charts.ts`). See [Discover charts](docs/SOURCES.md#discover-charts--srcsourceschartsts). App only.
+- **A release Deezer lists twice shows once on the artist page.** Deezer's discography sometimes holds the same
+  release under two album ids (a re-upload or a second distributor), with the same name, type and version, so the
+  artist page showed it twice and both said **✓ In library** for your one copy (NITROUS, for one). Releases with
+  the same artist, exact name, record type and Explicit / Clean version now show once, the newer upload kept;
+  Explicit and Clean versions, **(Deluxe)** and **(Live)** editions, and a single named like its album still show
+  separately (`dedupeReleases` in `src/lib/deezerVersions.ts`). See
+  [Browse an artist's releases](docs/USER-GUIDE.md#browse-an-artists-releases). App only. Prepared
+  as 0.65.2, which was never published, so it ships here.
+
 ## 0.65.1
 - **The deemix queue lists finished downloads newest first.** deemix keeps finished downloads in the order they were
   added, oldest first, and the panel only shows 50, so with hundreds done the album you just got fell past the end

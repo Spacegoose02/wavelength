@@ -3,7 +3,7 @@ import { useAiHiddenInDiscover } from '../lib/aiArtists';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useHubRuns } from '../lib/hubServices';
 import { primaryArtist } from '../lib/match';
-import { CHART_COLORS, CHART_LABELS, CHART_SHORT, GENRES, chartKey, deezerLookup, getChart, previewExpired, getMix, songKey, sourcesFor, type ChartEntry, type ChartSource, type Genre } from '../sources/charts';
+import { CHART_COLORS, CHART_LABELS, CHART_SHORT, GENRES, chartKey, chartLookup, deezerLookup, getChart, previewExpired, getMix, songKey, sourcesFor, type ChartEntry, type ChartSource, type Genre } from '../sources/charts';
 import { norm } from '../sources/registry';
 import type { Artist, Track } from '../sources/types';
 import { useCatalog } from '../store/catalog';
@@ -37,13 +37,15 @@ type Row = ChartEntry & {
   previewError?: string;
   /** For you: why it's here */
   because?: string;
+  /** Cover art looked up on Deezer, for a chart that doesn't send any (see fillCovers below) */
+  foundCover?: string;
 };
 
 const SHOW_KEY = 'tonearm.discoverShow';
 
 /** A 30s preview as a playable (unsaveable) track. */
-function previewTrack(r: ChartEntry, url: string): Track {
-  return { id: `preview:${url}`, sourceId: 'preview', kind: 'track', title: r.title, artist: r.artist, album: '30-second preview', coverUrl: r.cover, streamUrl: url, duration: 30, explicit: r.explicit ? 'explicit' : undefined };
+function previewTrack(r: Row, url: string): Track {
+  return { id: `preview:${url}`, sourceId: 'preview', kind: 'track', title: r.title, artist: r.artist, album: '30-second preview', coverUrl: r.cover ?? r.foundCover, streamUrl: url, duration: 30, explicit: r.explicit ? 'explicit' : undefined };
 }
 
 /** The artist's page in the library when you have them, else their Deezer discography. */
@@ -151,18 +153,37 @@ export function Discover({ initialGenre }: { initialGenre?: Genre } = {}) {
         }
         let done = 0;
         const kid = isKid();
+        /** What a Deezer lookup found, onto row i (the library check may have filled other fields by then). */
+        const found = (i: number, look: Awaited<ReturnType<typeof chartLookup>>) => {
+          if (!alive()) return;
+          setRows((rs) => rs?.map((r, j) => (j === i ? { ...r, explicit: r.explicit ?? look.explicit, preview: r.preview ?? look.preview, hasPreview: look.preview ? true : r.hasPreview, foundCover: look.cover } : r)));
+        };
+        /** Rows the library check found with their own cover art: those don't need Deezer's. */
+        const libCover = new Set<number>();
+        /**
+         * Cover art for rows whose chart didn't send any: Spotify's New Music Friday has none, nor do RadioWave and
+         * some Billboard rows. Asked from Deezer top of the chart first, two at a time (lookups are paced, see
+         * charts.ts), and given up when the chart is left.
+         */
+        const fillCovers = async () => {
+          const todo = entries.map((_, i) => i).filter((i) => !entries[i].cover);
+          const worker = async () => {
+            for (let i = todo.shift(); i !== undefined && alive(); i = todo.shift()) {
+              if (libCover.has(i)) continue;
+              found(i, await chartLookup(entries[i]).catch(() => ({})));
+            }
+          };
+          await Promise.all([worker(), worker()]);
+        };
+        void fillCovers();
         await matchChart(entries, (i, hit) => {
           if (!alive()) return;
           const e = entries[i];
+          if (hit?.coverUrl) libCover.add(i);
           setRows((rs) => rs?.map((r, j) => (j === i ? { ...r, lib: hit } : r)));
           setChecked(++done);
           // kids: a song not in the library has no rating from the server, so ask Deezer before it's shown
-          if (kid && !hit && e.explicit === undefined) {
-            deezerLookup(e).catch(() => ({}) as Awaited<ReturnType<typeof deezerLookup>>).then((look) => {
-              if (!alive()) return;
-              setRows((rs) => rs?.map((r, j) => (j === i ? { ...r, explicit: look.explicit, preview: r.preview ?? look.preview, hasPreview: look.preview ? true : r.hasPreview } : r)));
-            });
-          }
+          if (kid && !hit && e.explicit === undefined) chartLookup(e).catch(() => ({})).then((look) => found(i, look));
         }, alive);
       } catch (e) {
         if (alive()) setError(String((e as Error).message ?? e));
@@ -342,7 +363,7 @@ export function Discover({ initialGenre }: { initialGenre?: Genre } = {}) {
                     <span className={`chart-move ${move.kind}`} title={mv?.prev ? `#${mv.prev} on ${since}` : `Not on this chart on ${since}`}>{move.text}</span>
                   )}
                 </div>
-                <Cover src={r.cover ?? r.lib?.coverUrl} alt={r.title} className="tiny" />
+                <Cover src={r.cover ?? r.lib?.coverUrl ?? r.foundCover} alt={r.title} className="tiny" />
                 <div className="track-main">
                   <div className="track-title">{r.title}</div>
                   <div className="track-sub">

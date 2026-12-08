@@ -24,6 +24,13 @@ Real problems we've hit, what caused them, and the fix. Search this page for the
 | APK won't install over the old one ("package conflicts") | Signed with a different key, or `versionCode` not higher | Sign with the original `wavelength-release.jks`; bump `version` in `tauri.conf.json` |
 | Feature works in debug but not release | R8 stripped something called from JS/reflection | Add a keep rule in `app/proguard-wavelength.pro`; inspect with `apkanalyzer dex packages` |
 
+### Visualizers stutter on an Android TV box
+
+Cheap boxes (onn, Fire TV stick) draw the visualizers on their CPU. The app picks **Low** visualizer quality on a TV
+automatically; if it still stutters, check **Settings → Themes & critters → Visualizer → Quality** isn't set to
+Medium or High, try a lighter scene (Mirror spectrum or Pulse rings rather than Starfield or the critters), or set
+**Motion** to **Less motion**. See [Visualizer quality](USER-GUIDE.md#visualizer-quality).
+
 ## Connecting to servers
 
 | Symptom | Cause | Fix |
@@ -81,6 +88,7 @@ Real problems we've hit, what caused them, and the fix. Search this page for the
 | A request says "Download failed: deemix no longer has it in its queue" | deemix's list was cleared or deemix restarted before it finished | **Retry** in Inbox → To approve |
 | Everything goes to yt-dlp instead of deemix | deemix not logged in (per-session login) | Settings → Downloads → deemix → ARL; **Test deemix** reports whether it's logged in |
 | yt-dlp: "ffmpeg not found" | ffmpeg not on PATH for the running app | `ytdlp.rs::find_ffmpeg_dir` checks winget's Packages folder; install with `winget install yt-dlp.FFmpeg` |
+| yt-dlp on the Hub: "module mutagen was not found" (or **Done · Saved without the cover inside the file**) | The Hub's yt-dlp runs on a Python without mutagen: an image from before 0.66, or your own `WAVELENGTH_YTDLP` | Pull the latest Hub image (it installs `py3-mutagen` and yt-dlp's other extras). For your own yt-dlp, `python3 -m pip install mutagen` where it runs. Until then the Hub saves the song without the embedded cover (`hub/src/ytdlp.ts::missingModule`) |
 | yt-dlp to a NAS share fails | Not logged into the SMB share | Settings → Downloads → yt-dlp → network share username/password → **Test folder** |
 
 ## Merging albums and artists

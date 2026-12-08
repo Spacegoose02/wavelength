@@ -152,11 +152,16 @@ export function queryArtists(artists: Artist[], albums: Album[], q: BrowseQuery,
     for (const a of albums) if (!isFiltered(q) || matchesAlbum(a, q)) counts.set(artistKeyOf(a.artist), (counts.get(artistKeyOf(a.artist)) ?? 0) + 1);
     // without a year, an artist's own genres, styles, moods and collections on the Hub count too
     const own = (a: Artist) => q.decade === undefined && !q.from && !q.to && matchesArtistTags(a.name, q);
-    if (isFiltered(q)) shown = artists.filter((a) => counts.has(artistKeyOf(a.name)) || own(a));
+    if (isFiltered(q)) shown = artists.filter((a) => count(a) !== undefined || own(a));
+  }
+  // an artist under two names (lib/artistAliases.ts) counts the albums under each
+  function count(a: Artist) {
+    const ns = [a.name, ...(a.aliases ?? [])].map((n) => counts.get(artistKeyOf(n))).filter((n) => n !== undefined);
+    return ns.length ? ns.reduce((x, y) => x + y, 0) : undefined;
   }
   const byName = (x: Artist, y: Artist) => x.name.localeCompare(y.name, undefined, { sensitivity: 'base' });
   return sort === 'albums'
-    ? [...shown].sort((x, y) => (counts.get(artistKeyOf(y.name)) ?? y.albumCount ?? 0) - (counts.get(artistKeyOf(x.name)) ?? x.albumCount ?? 0) || byName(x, y))
+    ? [...shown].sort((x, y) => (count(y) ?? y.albumCount ?? 0) - (count(x) ?? x.albumCount ?? 0) || byName(x, y))
     : [...shown].sort(byName);
 }
 

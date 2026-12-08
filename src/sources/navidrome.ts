@@ -1,3 +1,4 @@
+import { mbidOf } from '../lib/mbid';
 import { splitGenres } from '../lib/genreNames';
 import { hubClient } from '../store/hub';
 import SparkMD5 from 'spark-md5';
@@ -110,6 +111,7 @@ export class NavidromeSource implements MusicSource {
     name: a.name,
     coverUrl: a.coverArt ? this.cover(a.coverArt) : a.artistImageUrl,
     albumCount: a.albumCount,
+    mbid: mbidOf(a.musicBrainzId),
   });
 
   private track = (s: any): Track => ({

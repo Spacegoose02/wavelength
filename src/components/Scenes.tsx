@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { createAudioReader } from '../player/analysis';
 import { useSettings, type NpScene } from '../store/settings';
 import { usePlayer } from '../store/player';
-import { createCanvasFit, createCssVars, createPacer, VIZ_MAX_FPS } from '../lib/framePace';
+import { createCanvasFit, createCssVars, createPacer } from '../lib/framePace';
+import { useVizProfile } from '../lib/vizQuality';
 import { Cover } from './common';
 import { Critter, critterLabel, nextAct, nextSpecies } from './critters/Critter';
 import { MouthTuner } from './MouthTuner';
@@ -42,6 +43,10 @@ interface Frame {
   colors: { low: string; mid: string; high: string; peak: string };
   art: HTMLImageElement | null;
   t: number;
+  /** visualizer quality (lib/vizQuality.ts): share of the spokes and stars to draw, 0..1 */
+  detail: number;
+  /** glows and blurs are on */
+  effects: boolean;
 }
 
 type Draw = (g: CanvasRenderingContext2D, f: Frame) => void;
@@ -73,7 +78,7 @@ const radial: Draw = (g, f) => {
   const cx = f.w / 2;
   const cy = f.h / 2;
   const base = Math.min(f.w, f.h) * 0.24 * (1 + f.bass * 0.12);
-  const n = 120;
+  const n = Math.max(24, Math.round((120 * f.detail) / 2) * 2);
   g.lineCap = 'round';
   g.lineWidth = Math.max(2, (Math.PI * 2 * base) / n - 2);
   for (let i = 0; i < n; i++) {
@@ -106,8 +111,11 @@ const scope: Draw = (g, f) => {
     }
     g.stroke();
   };
-  g.shadowBlur = 18;
-  g.shadowColor = f.colors.mid;
+  // the glow is the costliest thing any scene draws: Low quality goes without it
+  if (f.effects) {
+    g.shadowBlur = 18;
+    g.shadowColor = f.colors.mid;
+  }
   draw(f.colors.low, 0.45, 4);
   g.shadowBlur = 0;
   draw(f.colors.peak, 0.45, 1.5);
@@ -119,7 +127,7 @@ const newStar = (): Star => ({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 
 
 const starfield: Draw = (g, f) => {
   fade(g, f, 0.35);
-  if (stars.length === 0) stars = Array.from({ length: 360 }, newStar);
+  if (stars.length === 0) stars = Array.from({ length: Math.round(360 * f.detail) }, newStar);
   const cx = f.w / 2;
   const cy = f.h / 2;
   const speed = 0.004 + f.bass * 0.03 + (f.beat ? 0.02 : 0);
@@ -204,6 +212,7 @@ const DRAW: Record<Exclude<NpScene, 'art' | 'raccoon'>, Draw> = { radial, scope,
 
 function SceneCanvas({ scene, art }: { scene: Exclude<NpScene, 'art' | 'raccoon'>; art?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const q = useVizProfile();
 
   useEffect(() => {
     const canvas = ref.current!;
@@ -218,9 +227,9 @@ function SceneCanvas({ scene, art }: { scene: Exclude<NpScene, 'art' | 'raccoon'
     const read = createAudioReader();
     let t = 0;
     let raf = 0;
-    const pace = createPacer(undefined, undefined, VIZ_MAX_FPS);
+    const pace = createPacer(q.idleFps, undefined, q.fps);
     const cssVar = createCssVars(canvas);
-    const size = createCanvasFit(canvas);
+    const size = createCanvasFit(canvas, q.maxDpr);
 
     const loop = (now = performance.now()) => {
       raf = requestAnimationFrame(loop);
@@ -244,6 +253,8 @@ function SceneCanvas({ scene, art }: { scene: Exclude<NpScene, 'art' | 'raccoon'
         colors: { low: v('--viz-low', '#22d3ee'), mid: v('--viz-mid', '#3dff9a'), high: v('--viz-high', '#ff4fd8'), peak: v('--viz-peak', '#ffffff') },
         art: img,
         t,
+        detail: q.detail,
+        effects: q.effects,
       });
     };
     loop();
@@ -251,7 +262,7 @@ function SceneCanvas({ scene, art }: { scene: Exclude<NpScene, 'art' | 'raccoon'
       cancelAnimationFrame(raf);
       size.stop();
     };
-  }, [scene, art]);
+  }, [scene, art, q]);
 
   return <canvas ref={ref} className="np-scene-canvas" />;
 }

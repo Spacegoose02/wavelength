@@ -30,6 +30,13 @@ function artistIndex(artists: Artist[]): ArtistIndex {
     if (key) firstOf(ix!.byName, key, a);
     for (const r of a.refs ?? [a]) firstOf(ix!.byRef, refKey(r.sourceId, r.id), { artist: a, at });
   });
+  // an artist's other names ("Young Jeezy" on Jeezy, lib/artistAliases.ts) find them too, after every main name
+  artists.forEach((a) => {
+    for (const other of a.aliases ?? []) {
+      const key = norm(other);
+      if (key) firstOf(ix!.byName, key, a);
+    }
+  });
   artistIndexes.set(artists, ix);
   return ix;
 }

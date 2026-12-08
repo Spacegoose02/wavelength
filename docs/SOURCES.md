@@ -114,6 +114,13 @@ like the song, then the newest few (`CATALOG_ALBUMS`). Clip links are signed (`h
 kept one past its time is looked up again: by Discover before playing, and by the player for any `preview` track
 (`freshPreview()` in `src/store/player.ts`).
 
+**Cover art**: Deezer, Apple and iHeartRadio send it with each song, Billboard for most rows. Spotify's embed page
+(New Music Friday) and RadioWave send none, so Discover looks those rows up with `chartLookup()` (the same Deezer
+lookup, plus the album's `cover_medium`; a release found through the catalog fallback brings its album's cover).
+It runs two at a time, top of the chart first, skips rows the library check found with their own art, and stops
+when the chart is left. Answers are kept 30 minutes by `songKey()`, so the Mix and the single charts share them, and
+a kid profile's explicit check reuses the same answer. A song Deezer doesn't have keeps its initials.
+
 **Around the charts** (`src/views/Discover.tsx`): `songKey()` names a song the same on every chart (main artist
 plus title without brackets); `getMix` merges on it, and Not interested (`discoverHidden`) and Get all missing
 (`src/lib/chartGets.ts`) keep songs by it. `chartKey()` names a chart for its movement history

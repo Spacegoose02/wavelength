@@ -217,7 +217,7 @@ function YtTab({ q }: { q: string }) {
             <div className="track-title">{j.title}</div>
             <div className="track-sub">{j.channel}{j.username ? ` · ${j.username}` : ''}</div>
             <div className="progress"><i style={{ width: `${j.status === 'done' ? 100 : Math.round(j.percent)}%` }} /></div>
-            <small className={j.status === 'error' ? 'card-err' : 'muted'}>{j.status === 'error' ? j.message : labelFor(j.status)}</small>
+            <small className={j.status === 'error' ? 'card-err' : 'muted'}>{j.status === 'error' ? j.message : j.status === 'done' && j.message ? `Done · ${j.message}` : labelFor(j.status)}</small>
           </div>
         ))}
       </aside>

@@ -163,7 +163,14 @@ export interface Artist {
   name: string;
   coverUrl?: string;
   albumCount?: number;
+  /** The MusicBrainz artist id the server read from the files' tags (Navidrome, Plex), when it has one. */
+  mbid?: string;
   refs?: Artist[];
+  /**
+   * Other names this artist is in the library under ("Young Jeezy" on Jeezy's page), when the catalog showed them
+   * as one artist (lib/artistAliases.ts). Each name's copy is one of `refs`.
+   */
+  aliases?: string[];
 }
 
 export interface Station {
