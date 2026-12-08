@@ -1,3 +1,4 @@
+import { tell } from '../lib/dialogs';
 import { useEffect, useRef, useState } from 'react';
 import { getClean, offerStatus, useCleanVersions, type CleanOffer } from '../lib/cleanVersions';
 import { mustRequest } from '../lib/inbox';
@@ -36,7 +37,7 @@ export function KidFlagButton({ kind, artist, title = '', version = '', explicit
     try {
       await setFlag(kind, artist, title, which, v);
     } catch (e) {
-      alert(String((e as Error).message ?? e));
+      void tell(String((e as Error).message ?? e));
     } finally {
       setBusy(false);
     }

@@ -1,3 +1,4 @@
+import { ask } from '../lib/dialogs';
 import { everyVisible } from '../lib/everyVisible';
 import { useEffect, useState } from 'react';
 import { getAllClean, getClean, offerCover, offerStatus, previewTracks, refreshCleanQueue, useCleanOffers, useCleanVersions, wanted, type CleanOffer } from '../lib/cleanVersions';
@@ -164,7 +165,7 @@ function CleanCheck() {
   const remove = async () => {
     const list = chosen.filter(onNavidrome);
     if (!list.length) return;
-    if (!confirm(`Delete ${list.length} clean cop${list.length === 1 ? 'y' : 'ies'} that may not be clean from your server?\n\nTheir files go to the Hub's trash; Settings → Server → Deleted albums can put them back for 30 days. The explicit albums stay.`)) return;
+    if (!(await ask(`Delete ${list.length} clean cop${list.length === 1 ? 'y' : 'ies'} that may not be clean from your server?\n\nTheir files go to the Hub's trash; Settings → Server → Deleted albums can put them back for 30 days. The explicit albums stay.`))) return;
     setBusy('Deleting…');
     await deleteAlbums(list.map((x) => x.album), (a, r) => setDone((d) => ({ ...d, [`${a.sourceId}:${a.id}`]: 'error' in r ? r.error : 'Deleted' })));
     setBusy(undefined);

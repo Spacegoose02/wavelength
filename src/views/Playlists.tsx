@@ -1,3 +1,4 @@
+import { ask } from '../lib/dialogs';
 import { useEffect, useMemo, useState } from 'react';
 import { folderNames, groupPlaylists, type PlaylistSort } from '../lib/playlistFolders';
 import { matchAll } from '../lib/match';
@@ -131,8 +132,8 @@ function ServerSectionActions({ cfg }: { cfg: SourceConfig }) {
       <button className="btn small" disabled={busy || !list.length} onClick={copyAll}
         title={`Copy ${cfg.name} playlists Wavelength doesn't have, add missing songs to the ones it does${cfg.kind === 'plex' ? ', and make Plex smart playlists smart playlists here too' : ''}. Safe to run again.`}>{busy ? 'Syncing…' : 'Sync to Wavelength'}</button>
       <button className={`btn small ${done ? 'primary' : 'ghost'}`} disabled={busy} title={`Stop showing ${cfg.name}’s own playlists in Wavelength. Nothing is deleted from ${cfg.name}.`}
-        onClick={() => {
-          if (!done && !confirm(`Hide ${cfg.name}’s playlists? Sync them to Wavelength first if you want to keep using them. Nothing is deleted, and you can show them again.`)) return;
+        onClick={async () => {
+          if (!done && !(await ask(`Hide ${cfg.name}’s playlists? Sync them to Wavelength first if you want to keep using them. Nothing is deleted, and you can show them again.`))) return;
           hide(cfg.id, true);
           useServerPlaylists.getState().load();
         }}>Hide {cfg.name} playlists</button>
@@ -302,7 +303,7 @@ function ExportMenu({ p }: { p: Playlist }) {
             if (!ids.length) throw new Error(`none of these tracks were found on ${cfg.name}`);
             const existing = useServerPlaylists.getState().bySource[cfg.id]?.find((x) => x.name === p.name && !x.readOnly);
             if (existing) {
-              if (!confirm(`"${p.name}" already exists on ${cfg.name}. Replace its contents with this playlist?`)) {
+              if (!(await ask(`"${p.name}" already exists on ${cfg.name}. Replace its contents with this playlist?`))) {
                 setStatus(undefined);
                 return;
               }
@@ -362,8 +363,8 @@ export function PlaylistView({ id }: { id: string }) {
             <PlaylistCoverButton coverKey={wavelengthCoverKey(p.id)} name={p.name} tracks={p.tracks} auto="mosaic" />
             <PinButton id={p.id} />
             <FolderButton id={p.id} />
-            <button className="btn ghost" onClick={() => {
-              if (confirm(`Delete "${p.name}"?`)) {
+            <button className="btn ghost" onClick={async () => {
+              if ((await ask(`Delete "${p.name}"?`))) {
                 deletePlaylist(p.id);
                 forgetPlaylistCover(wavelengthCoverKey(p.id));
                 useUi.getState().go({ view: 'playlists' });
@@ -457,7 +458,7 @@ export function ServerPlaylistView({ playlist }: { playlist: ServerPlaylist }) {
             {editable && <PlaylistCoverButton coverKey={coverKey} name={name} tracks={tracks ?? []} auto="server" />}
             {editable && (
               <button className="btn ghost" onClick={() => guard(async () => {
-                if (!confirm(`Delete "${name}" from ${cfg.name}? This removes it for every app using that server.`)) return;
+                if (!(await ask(`Delete "${name}" from ${cfg.name}? This removes it for every app using that server.`))) return;
                 await src.deletePlaylist!(playlist.id);
                 if (coverKey) forgetPlaylistCover(coverKey);
                 useServerPlaylists.getState().load();

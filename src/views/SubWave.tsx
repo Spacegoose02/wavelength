@@ -1,3 +1,4 @@
+import { ask } from '../lib/dialogs';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { sourceFor } from '../sources/registry';
 import { stationToTrack } from '../sources/radio';
@@ -258,11 +259,10 @@ function UpNext({ sw, tracks, onChange }: { sw: SubWaveSource; tracks: SwTrack[]
             {b && <span className="tag" title={b.label}>{b.index}/{b.size}</span>}
             {b && firstOfBlock.has(`${i}`) && (
               <button className="chip" disabled={!!busy} title={`Cancel the rest of ${b.label}`}
-                onClick={() => confirm(`Cancel the rest of "${b.label}"? Songs already sent to air will still play.`) &&
-                  run(`b${b.id}`, async () => {
+                onClick={() => void ask(`Cancel the rest of "${b.label}"? Songs already sent to air will still play.`).then((ok) => { if (ok) void (run(`b${b.id}`, async () => {
                     const r = await sw.cancelBlock(b.id);
                     if (r?.kept) setMsg({ ok: true, text: `Canceled ${r.removed ?? 0}; ${r.kept} already on their way to air` });
-                  }, `Canceled the rest of ${b.label}`)}>
+                  }, `Canceled the rest of ${b.label}`)); })}>
                 Cancel block
               </button>
             )}

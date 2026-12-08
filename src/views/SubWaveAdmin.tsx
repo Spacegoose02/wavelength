@@ -1,3 +1,4 @@
+import { ask } from '../lib/dialogs';
 import { useEffect, useMemo, useState } from 'react';
 import { list, swTrack, txt, type SubWaveSource, type SwSchedule as Schedule, type SwShow, type SwTrack } from '../sources/subwave';
 import { Cover, Spinner } from '../components/common';
@@ -386,8 +387,8 @@ export function SwShows({ sw }: { sw: SubWaveSource }) {
                 {s.topic && <div className="muted small clamp">{s.topic}</div>}
               </div>
               <button className="btn small" onClick={() => setEditing({ id: s.id, name: s.name, topic: s.topic, personaId: s.personaId, guestPersonaIds: s.guestPersonaIds ?? [], moods: s.moods ?? [] })}>Edit</button>
-              <button className="btn small ghost" disabled={!!busy} onClick={() => {
-                if (confirm(`Delete "${s.name}"? Its hours on the schedule go back to default programming.`)) {
+              <button className="btn small ghost" disabled={!!busy} onClick={async () => {
+                if ((await ask(`Delete "${s.name}"? Its hours on the schedule go back to default programming.`))) {
                   run(`del${s.id}`, async () => { await sw.deleteShow(s.id); await load(); }, `Deleted "${s.name}"`);
                 }
               }}>Delete</button>

@@ -3359,3 +3359,18 @@ h2 .ai-badge { margin-left: 8px; padding: 1px 8px; font-size: 11px; line-height:
   .songid-found { flex-direction: column; align-items: center; text-align: center; }
   .songid-actions { justify-content: center; }
 }
+
+/* The app's own question boxes and toasts (components/Dialogs.tsx, lib/dialogs.ts) */
+.dialog-backdrop { z-index: 400; }
+.app-dialog { width: min(440px, 100%); gap: 16px; box-shadow: 0 20px 60px rgb(0 0 0 / 0.5); }
+.app-dialog-text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; max-height: 50vh; overflow: auto; line-height: 1.45; }
+.app-dialog input, .app-dialog textarea { width: 100%; box-sizing: border-box; font-size: 15px; letter-spacing: normal; text-align: left; }
+.app-dialog-buttons { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.btn.danger-fill { background: #d64545; border-color: #d64545; color: #fff; }
+.btn.danger-fill:hover { background: #e05555; }
+.toasts { position: fixed; left: 50%; bottom: calc(var(--toast-bottom, 104px) + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 450; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; width: max-content; max-width: calc(100vw - 32px); }
+.toast { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 999px; background: var(--panel-2); color: var(--text); box-shadow: 0 8px 30px rgb(0 0 0 / 0.45); font-size: 14px; pointer-events: auto; animation: toast-in 160ms ease-out; }
+.toast .btn { padding: 4px 10px; color: var(--accent); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+.toasts.phone { --toast-bottom: 140px; }

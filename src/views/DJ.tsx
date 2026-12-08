@@ -1,3 +1,4 @@
+import { ask } from '../lib/dialogs';
 import { MicButton } from '../components/MicButton';
 import { useEffect, useRef, useState } from 'react';
 import { djTurn, finish, lastPlaylist, toolLabel } from '../lib/dj';
@@ -117,7 +118,7 @@ export function DJ() {
   };
 
   const remove = async () => {
-    if (chatId === null || !confirm('Delete this chat?')) return;
+    if (chatId === null || !(await ask('Delete this chat?'))) return;
     await hub.djDeleteChat(chatId).catch(() => undefined);
     setChats((cs) => cs.filter((c) => c.id !== chatId));
     open(null);

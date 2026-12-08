@@ -1,3 +1,4 @@
+import { ask, copyText } from '../lib/dialogs';
 import { everyVisible } from '../lib/everyVisible';
 import { useEffect, useRef, useState } from 'react';
 import { joinParty, leaveParty, setJam, setRules, startParty, useTogether } from '../lib/together';
@@ -85,7 +86,7 @@ function PartyPanel() {
               <span className="small">Anyone with this link can see the queue and add songs from your library, no app or account needed.</span>
               <Qr text={party.jam} />
               <div className="row gap">
-                <button type="button" className="btn small" onClick={() => void navigator.clipboard?.writeText(party.jam!).catch(() => undefined)}>Copy link</button>
+                <button type="button" className="btn small" onClick={() => void copyText(party.jam!, 'Link copied')}>Copy link</button>
                 <button type="button" className="btn small ghost" onClick={() => run(() => setJam(false))}>Turn off</button>
               </div>
             </>
@@ -98,7 +99,7 @@ function PartyPanel() {
         </div>
       )}
       <div className="row gap" style={{ marginTop: 8 }}>
-        <button className="btn small ghost" onClick={() => (!party.isHost || confirm('End the party for everyone?')) && void leaveParty()}>{party.isHost ? 'End party' : 'Leave'}</button>
+        <button className="btn small ghost" onClick={async () => (!party.isHost || (await ask('End the party for everyone?'))) && void leaveParty()}>{party.isHost ? 'End party' : 'Leave'}</button>
       </div>
     </div>
   );

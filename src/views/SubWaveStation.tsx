@@ -1,3 +1,4 @@
+import { ask, askText } from '../lib/dialogs';
 import { useEffect, useMemo, useState } from 'react';
 import {
   archiveDays,
@@ -182,8 +183,8 @@ export function SwPersonas({ sw }: { sw: SubWaveSource }) {
             )}
             <button className="btn small" onClick={() => setEditing({ ...p })}>Edit</button>
             <button className="btn small ghost" disabled={!!busy || personas.length < 2} title={personas.length < 2 ? 'A station needs at least one DJ' : undefined}
-              onClick={() => {
-                if (p.id && confirm(`Delete ${p.name}? Shows they host are deleted too, and their hours go back to default programming.`)) {
+              onClick={async () => {
+                if (p.id && (await ask(`Delete ${p.name}? Shows they host are deleted too, and their hours go back to default programming.`))) {
                   run(`x${p.id}`, async () => { await sw.deletePersona(p.id!); settings.reload(); }, `Deleted ${p.name}`);
                 }
               }}>Delete</button>
@@ -530,8 +531,8 @@ export function SwStationSettings({ sw }: { sw: SubWaveSource }) {
 
       <div className="row gap">
         <button className="btn primary" disabled={!!busy} onClick={save}>Save settings</button>
-        <button className="btn" disabled={!!busy} onClick={() => {
-          if (confirm('Restart the mixer? The stream drops for a few seconds.')) run('mixer', () => sw.restartMixer(), 'Mixer restarting');
+        <button className="btn" disabled={!!busy} onClick={async () => {
+          if ((await ask('Restart the mixer? The stream drops for a few seconds.'))) run('mixer', () => sw.restartMixer(), 'Mixer restarting');
         }}>Restart the mixer</button>
       </div>
     </div>
@@ -645,8 +646,8 @@ export function SwArchives({ sw }: { sw: SubWaveSource }) {
         <span className="muted small">{days.length ? `Every hour on air, ${mb(total)} in all` : ''}</span>
         <div className="push row gap">
           <button className="btn small" onClick={loaded.reload}><IconRefresh /> Refresh</button>
-          <button className="btn small ghost" disabled={!!busy || !days.length} onClick={() => {
-            if (confirm('Delete every archived hour? This can\'t be undone.')) run('clear', async () => { await sw.clearArchives(); loaded.reload(); }, 'Archive cleared');
+          <button className="btn small ghost" disabled={!!busy || !days.length} onClick={async () => {
+            if ((await ask('Delete every archived hour? This can\'t be undone.'))) run('clear', async () => { await sw.clearArchives(); loaded.reload(); }, 'Archive cleared');
           }}>Clear the archive</button>
         </div>
       </div>
@@ -690,9 +691,9 @@ export function SwStations({ sw }: { sw: SubWaveSource }) {
   if (!d) return <Spinner />;
   const full = d.limit !== undefined && d.stations.length >= d.limit;
 
-  const goLive = (st: SwStationProfile) => {
+  const goLive = async (st: SwStationProfile) => {
     if (!st.id) return;
-    if (!confirm(`Put ${st.name} on air? The stream stops for a moment while SUB/WAVE switches over.`)) return;
+    if (!(await ask(`Put ${st.name} on air? The stream stops for a moment while SUB/WAVE switches over.`))) return;
     run(`a${st.id}`, async () => {
       await sw.activateStation(st.id!);
       // SUB/WAVE restarts itself to switch; give it a moment before asking again
@@ -720,14 +721,14 @@ export function SwStations({ sw }: { sw: SubWaveSource }) {
             </div>
             {st.id && !st.active && <button className="btn small primary" disabled={!!busy} onClick={() => goLive(st)}>Go on air</button>}
             {st.id && (
-              <button className="btn small" disabled={!!busy} onClick={() => {
-                const n = prompt('New name', st.name)?.trim();
+              <button className="btn small" disabled={!!busy} onClick={async () => {
+                const n = (await askText('New name', { initial: st.name }))?.trim();
                 if (n && n !== st.name) run(`r${st.id}`, async () => { await sw.renameStation(st.id!, n); loaded.reload(); }, `Renamed to ${n}`);
               }}>Rename</button>
             )}
             {st.id && !st.active && (
-              <button className="btn small ghost" disabled={!!busy} onClick={() => {
-                if (confirm(`Delete ${st.name} and everything in it (DJs, shows, jingles, archive)? This can't be undone.`)) {
+              <button className="btn small ghost" disabled={!!busy} onClick={async () => {
+                if ((await ask(`Delete ${st.name} and everything in it (DJs, shows, jingles, archive)? This can't be undone.`))) {
                   run(`x${st.id}`, async () => { await sw.deleteStation(st.id!); loaded.reload(); }, `Deleted ${st.name}`);
                 }
               }}>Delete</button>
@@ -784,8 +785,8 @@ function CopyFromStation({ sw }: { sw: SubWaveSource }) {
             <select value={from?.id ?? ''} onChange={(e) => setFromId(e.target.value)}>
               {others.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
             </select>
-            <button className="btn primary" disabled={!!busy || !from} onClick={() => {
-              if (!from || !confirm(`Replace ${here}'s DJs, shows, schedule and settings with a copy of ${from.name}'s? ${here} keeps its name. This can't be undone.`)) return;
+            <button className="btn primary" disabled={!!busy || !from} onClick={async () => {
+              if (!from || !(await ask(`Replace ${here}'s DJs, shows, schedule and settings with a copy of ${from.name}'s? ${here} keeps its name. This can't be undone.`))) return;
               run('copy', async () => {
                 const r = await sw.copyFrom(sourceFor(from) as SubWaveSource);
                 if (r.requiresRestart) await sw.restartMixer().catch(() => undefined);

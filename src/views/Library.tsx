@@ -1,3 +1,4 @@
+import { ask, tell, toast } from '../lib/dialogs';
 import { useEffect, useMemo, useState } from 'react';
 import { ArtistAbout } from '../components/ArtistAbout';
 import { ArtistMembers } from '../components/ArtistMembers';
@@ -341,9 +342,9 @@ function AlbumSelectActions({ sel, busy, setBusy }: { sel: Selection<Album>; bus
   const chosen = sel.chosen;
   const removeChosen = async () => {
     const copies = chosen.flatMap((a) => navidromeRefs(a));
-    if (!copies.length) return alert(`None of these are on ${libraryServer() === 'the Hub' ? 'the Hub\'s library' : 'a Navidrome server the Hub can delete from'}.`);
+    if (!copies.length) return void tell(`None of these are on ${libraryServer() === 'the Hub' ? 'the Hub\'s library' : 'a Navidrome server the Hub can delete from'}.`);
     const names = chosen.slice(0, 8).map((a) => `• ${a.title} – ${a.artist}`).join('\n') + (chosen.length > 8 ? `\n…and ${chosen.length - 8} more` : '');
-    if (!confirm(`Delete ${chosen.length} album${chosen.length === 1 ? '' : 's'} (${copies.length} cop${copies.length === 1 ? 'y' : 'ies'}) from your server?\n\n${names}\n\nTheir files go to the Hub's trash. You can put them back under Settings → Server → Deleted albums for 30 days.`)) return;
+    if (!(await ask(`Delete ${chosen.length} album${chosen.length === 1 ? '' : 's'} (${copies.length} cop${copies.length === 1 ? 'y' : 'ies'}) from your server?\n\n${names}\n\nTheir files go to the Hub's trash. You can put them back under Settings → Server → Deleted albums for 30 days.`))) return;
     const failed: string[] = [];
     let n = 0;
     await deleteAlbums(copies, (a, r) => {
@@ -352,7 +353,8 @@ function AlbumSelectActions({ sel, busy, setBusy }: { sel: Selection<Album>; bus
     });
     setBusy(undefined);
     sel.clear();
-    alert(failed.length ? `Deleted ${copies.length - failed.length} of ${copies.length}. These couldn't be deleted:\n${failed.slice(0, 10).join('\n')}` : `Deleted ${copies.length} album${copies.length === 1 ? '' : 's'}. They're in the Hub's trash for 30 days.`);
+    if (failed.length) void tell(`Deleted ${copies.length - failed.length} of ${copies.length}. These couldn't be deleted:\n${failed.slice(0, 10).join('\n')}`);
+    else toast(`Deleted ${copies.length} album${copies.length === 1 ? '' : 's'}. They're in the Hub's trash for 30 days.`, { ms: 5000 });
   };
   const play = (how: PlayHow) => withBusy(setBusy, 'Loading songs…', async () => playAll(await tracksOfAlbums(chosen, pref), how));
   const merge = () => withBusy(setBusy, 'Reading tags…', async () => {
@@ -390,17 +392,26 @@ async function withBusy(setBusy: (s?: string) => void, label: string, fn: () => 
   try {
     await fn();
   } catch (e) {
-    alert(String((e as Error).message ?? e));
+    void tell(String((e as Error).message ?? e));
   } finally {
     setBusy(undefined);
   }
 }
 
 function playAll(tracks: Track[], how: PlayHow) {
-  if (!tracks.length) return alert('No songs found on those.');
+  if (!tracks.length) return void tell('No songs found on those.');
   const p = usePlayer.getState();
-  if (how === 'next') return p.playNext(tracks);
-  if (how === 'queue') return p.enqueue(tracks);
+  const songs = `${tracks.length} song${tracks.length === 1 ? '' : 's'}`;
+  if (how === 'next') {
+    p.playNext(tracks);
+    toast(`Playing ${songs} next`);
+    return;
+  }
+  if (how === 'queue') {
+    p.enqueue(tracks);
+    toast(`Added ${songs} to the queue`);
+    return;
+  }
   if (how === 'shuffle' && !p.shuffle) p.toggleShuffle();
   if (how === 'play' && p.shuffle) p.toggleShuffle();
   p.playTracks(tracks, how === 'shuffle' ? Math.floor(Math.random() * tracks.length) : 0);
@@ -773,14 +784,15 @@ function splitParts(ref: Album, copies: Album[]): Album[] {
 function DeleteAlbumButton({ album }: { album: Album }) {
   const [busy, setBusy] = useState(false);
   const del = async () => {
-    if (!confirm(`Delete ${album.title} by ${album.artist} from your server?\n\nIts files go to the Hub's trash. You can put it back under Settings → Server → Deleted albums for 30 days.`)) return;
+    if (!(await ask(`Delete ${album.title} by ${album.artist} from your server?\n\nIts files go to the Hub's trash. You can put it back under Settings → Server → Deleted albums for 30 days.`))) return;
     setBusy(true);
     try {
       const r = await deleteAlbum(album);
-      alert(`Deleted ${r.label} (${r.files} song${r.files === 1 ? '' : 's'})${r.failed.length ? `. ${r.failed.length} couldn't be moved: ${r.failed[0]}` : ''}`);
+      if (r.failed.length) void tell(`Deleted ${r.label} (${r.files} song${r.files === 1 ? '' : 's'}). ${r.failed.length} couldn't be moved: ${r.failed[0]}`);
+      else toast(`Deleted ${r.label} (${r.files} song${r.files === 1 ? '' : 's'})`);
       window.history.back(); // pops the album page's history entry too (App.tsx onPop goes back)
     } catch (e) {
-      alert(String((e as Error).message ?? e));
+      void tell(String((e as Error).message ?? e));
     } finally {
       setBusy(false);
     }

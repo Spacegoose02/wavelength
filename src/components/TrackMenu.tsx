@@ -1,3 +1,4 @@
+import { copyText, toast } from '../lib/dialogs';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { isPlayed, setPlayed, useMarks, withMarks } from '../lib/episodes';
 import { create } from 'zustand';
@@ -149,8 +150,8 @@ function TrackMenu({ x, y, track: t, list, index, onClose }: NonNullable<MenuSta
     <div ref={ref} className="menu track-menu" role="menu" aria-label={`Song menu: ${t.title}`} style={pos} onKeyDown={onKeyDown} onMouseDown={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
       <div className="menu-hint track-menu-title">{t.title}{t.artist ? ` · ${t.artist}` : ''}</div>
       <button type="button" className="menu-item" onClick={run(() => (list ? p.playTracks(list, index ?? 0) : p.playTracks([t])))}>Play</button>
-      <button type="button" className="menu-item" onClick={run(() => p.playNext([t]))}>Play next</button>
-      <button type="button" className="menu-item" onClick={run(() => p.enqueue([t]))}>Add to queue</button>
+      <button type="button" className="menu-item" onClick={run(() => { p.playNext([t]); toast(`Playing next: ${t.title}`); })}>Play next</button>
+      <button type="button" className="menu-item" onClick={run(() => { p.enqueue([t]); toast(`Added to queue: ${t.title}`); })}>Add to queue</button>
       {t.kind !== 'book' && <AddToPlaylist tracks={[t]} label="Add to playlist…" className="menu-item" />}
       {song && (
         <>
@@ -194,7 +195,7 @@ function TrackMenu({ x, y, track: t, list, index, onClose }: NonNullable<MenuSta
           )}
         </>
       )}
-      <button type="button" className="menu-item" onClick={run(() => void navigator.clipboard?.writeText(`${t.artist} – ${t.title}`).catch(() => undefined))}>Copy song name</button>
+      <button type="button" className="menu-item" onClick={run(() => void copyText(`${t.artist} – ${t.title}`))}>Copy song name</button>
       {msg && <div className="menu-hint">{msg}</div>}
     </div>
   );

@@ -1,3 +1,4 @@
+import { ask } from '../lib/dialogs';
 import { AlarmSettings } from '../components/AlarmSettings';
 import { StreamingSettings } from '../components/StreamingSettings';
 import { DesktopSettings } from '../components/DesktopSettings';
@@ -221,19 +222,21 @@ function SourcesTab() {
               </div>
               <button className="icon-btn" disabled={i === 0} onClick={() => moveSource(s.id, -1)}>▲</button>
               <button className="icon-btn" disabled={i === sources.length - 1} onClick={() => moveSource(s.id, 1)}>▼</button>
-              <label className="switch"><input type="checkbox" checked={s.enabled} onChange={(e) => {
-                if (!e.target.checked && isLastMusicSource(sources, s) && !confirm(lastMusicSourceWarning(s))) return;
-                upsertSource({ ...s, enabled: e.target.checked });
+              <label className="switch"><input type="checkbox" checked={s.enabled} onChange={async (e) => {
+                // read before asking: the switch snaps back to its old state while the question is open
+                const on = e.target.checked;
+                if (!on && isLastMusicSource(sources, s) && !(await ask(lastMusicSourceWarning(s), { ok: 'Turn off' }))) return;
+                upsertSource({ ...s, enabled: on });
                 useCatalog.getState().load();
               }} /><span /></label>
               {canKeys && s.hubId === undefined && hubKeeps(s.kind) && (
-                <button className="btn small" onClick={() => confirm(`Move ${s.name} to your Hub? Everyone signed in to the Hub gets it${s.kind === 'subwave' ? ' (the SUB/WAVE admin login goes to admins only)' : ''}.`) && hubDo(() => saveSourceToHub(s))}>Move to Hub</button>
+                <button className="btn small" onClick={() => void ask(`Move ${s.name} to your Hub? Everyone signed in to the Hub gets it${s.kind === 'subwave' ? ' (the SUB/WAVE admin login goes to admins only)' : ''}.`).then((ok) => { if (ok) void (hubDo(() => saveSourceToHub(s))); })}>Move to Hub</button>
               )}
               {(s.hubId === undefined || canKeys) && <button className="btn small" onClick={() => setEditing(s)}>Edit</button>}
               {s.hubId === undefined ? (
-                <button className="btn small ghost" onClick={() => confirm(`Remove ${s.name}?`) && removeSource(s.id)}>Remove</button>
+                <button className="btn small ghost" onClick={() => void ask(`Remove ${s.name}?`).then((ok) => { if (ok) void (removeSource(s.id)); })}>Remove</button>
               ) : canKeys && (
-                <button className="btn small ghost" onClick={() => confirm(`Remove ${s.name} from your Hub? It goes from every signed-in device.`) && hubDo(() => hubClient()!.deleteService(s.hubId!))}>Remove</button>
+                <button className="btn small ghost" onClick={() => void ask(`Remove ${s.name} from your Hub? It goes from every signed-in device.`).then((ok) => { if (ok) void (hubDo(() => hubClient()!.deleteService(s.hubId!))); })}>Remove</button>
               )}
             </div>
             {canKeys && s.hubId !== undefined && editing?.id === s.id && <HubAccess serviceId={s.hubId} kind={s.kind} />}
@@ -456,7 +459,7 @@ function SlskdSettings() {
             }
           }}>Test slskd</button>}
           {canKeys && svc && <button className="btn ghost" onClick={async () => {
-            if (!confirm('Remove slskd from your Hub?')) return;
+            if (!(await ask('Remove slskd from your Hub?'))) return;
             await hubClient()!.deleteService(svc.id).catch(() => undefined);
             await loadHubServices();
             setMsg('Removed');

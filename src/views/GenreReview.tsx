@@ -1,3 +1,4 @@
+import { ask } from '../lib/dialogs';
 import { useEffect, useState } from 'react';
 import type { HubGenreReview, HubGenreRule, HubGenreSettings } from '../sources/hub';
 import { hubClient } from '../store/hub';
@@ -162,7 +163,7 @@ export function GenreReview() {
                 </label>
                 <span className="grow" />
                 <button className="btn" disabled={busy || !picked.size} onClick={() => apply([...picked])}>Apply selected{picked.size ? ` (${picked.size})` : ''}</button>
-                <button className="btn primary" disabled={busy} onClick={() => confirm(`Change the genre of all ${albums.length} albums?`) && apply(albums.map((a) => a.id))}>Apply all</button>
+                <button className="btn primary" disabled={busy} onClick={() => void ask(`Change the genre of all ${albums.length} albums?`).then((ok) => { if (ok) void (apply(albums.map((a) => a.id))); })}>Apply all</button>
               </div>
               <div className="tracklist">
                 {albums.map((a) => (
@@ -260,7 +261,7 @@ export function GenreReview() {
           <label className="check small"><input type="checkbox" checked={ruleSub} onChange={(e) => setRuleSub(e.target.checked)} /> and stays a sub-genre</label>
           <button className="btn small" disabled={busy || !rule.from.trim() || !rule.to.trim()}>Add rule</button>
           {!s.defaults && <button type="button" className="btn small ghost" disabled={busy}
-            onClick={() => confirm('Go back to the default rules? Rules you added are removed.') && saveRules(null, 'Back to the default rules')}>Reset to defaults</button>}
+            onClick={() => void ask('Go back to the default rules? Rules you added are removed.').then((ok) => { if (ok) void (saveRules(null, 'Back to the default rules')); })}>Reset to defaults</button>}
         </form>
       </details>
     </section>

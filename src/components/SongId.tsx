@@ -1,3 +1,4 @@
+import { ask } from '../lib/dialogs';
 import { useEffect, useRef, useState } from 'react';
 import { findInLibrary } from '../lib/match';
 import { CLIP_SECONDS, canHearPlaying, identify, listen, useNamed, useSongIdAvailable, type Clip, type ListenFrom, type Named } from '../lib/songId';
@@ -124,7 +125,7 @@ export function SongIdSheet({ from, onClose }: { from: ListenFrom; onClose(): vo
           <section className="songid-history">
             <div className="row between">
               <span className="small muted">Named on this device</span>
-              <button type="button" className="link small" onClick={() => confirm('Forget every song named on this device?') && useNamed.getState().clear()}>Clear</button>
+              <button type="button" className="link small" onClick={() => void ask('Forget every song named on this device?').then((ok) => { if (ok) void (useNamed.getState().clear()); })}>Clear</button>
             </div>
             <ul>
               {earlier.map((n) => (

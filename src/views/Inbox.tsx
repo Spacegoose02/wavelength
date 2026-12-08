@@ -1,3 +1,4 @@
+import { ask, askText, tell } from '../lib/dialogs';
 import { everyVisible } from '../lib/everyVisible';
 import { useEffect, useState } from 'react';
 import { refreshInbox, requestStatus, useInbox } from '../lib/inbox';
@@ -170,7 +171,7 @@ function Sent() {
   if (!data) return <Spinner />;
   if (!data.length) return <Empty title="You haven't shared anything yet">Use <b>Share</b> on a playlist, album, artist, station or your favorites.</Empty>;
   const unshare = async (s: HubShare) => {
-    if (!confirm(`Stop sharing "${s.title}"?`)) return;
+    if (!(await ask(`Stop sharing "${s.title}"?`))) return;
     await hubClient()?.unshare(s.id);
     setData(data.filter((x) => x.id !== s.id));
   };
@@ -295,7 +296,7 @@ function Approve() {
     try {
       await fn();
     } catch (e) {
-      alert(String((e as Error).message ?? e));
+      void tell(String((e as Error).message ?? e));
     } finally {
       setBusy(undefined);
       reload();
@@ -325,8 +326,8 @@ function Approve() {
                 )}
                 {r.status === 'pending' && <>
                   <button className="btn small" disabled={busy === r.id} onClick={() => act(r, () => hubClient()!.haveRequest(r.id))}>Already have</button>
-                  <button className="btn small ghost" disabled={busy === r.id} onClick={() => {
-                    const reason = prompt(`Why not "${r.title}"? (${r.displayName} sees this)`, '');
+                  <button className="btn small ghost" disabled={busy === r.id} onClick={async () => {
+                    const reason = (await askText(`Why not "${r.title}"? (${r.displayName} sees this)`, { initial: '' }));
                     if (reason !== null) act(r, () => hubClient()!.rejectRequest(r.id, reason));
                   }}>Reject</button>
                 </>}

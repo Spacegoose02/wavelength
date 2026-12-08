@@ -1,3 +1,4 @@
+import { askText } from '../lib/dialogs';
 import { useEffect, useRef, useState } from 'react';
 import { useCanShare, type ShareWhat } from '../lib/inbox';
 import type { HubPerson } from '../sources/hub';
@@ -43,7 +44,8 @@ export function ShareButton({ what, label = 'Share', className = 'btn' }: { what
         await navigator.clipboard.writeText(url);
         setFlash('Link copied');
       } catch {
-        window.prompt('Your link', url);
+        // no clipboard (an old WebView): show the link to copy by hand
+        void askText('Your link', { initial: url, ok: 'Done', cancel: 'Close' });
         setFlash(undefined);
       }
     } catch (e) {

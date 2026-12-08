@@ -1,3 +1,4 @@
+import { ask } from '../lib/dialogs';
 import { useState } from 'react';
 import { advancedRules, describe, MOODS, newSmartPlaylist, smartTracks, type SmartPlaylist } from '../lib/smartPlaylists';
 import { SORTS, type SortId } from '../lib/smartRules';
@@ -64,7 +65,7 @@ export function SmartPlaylists() {
             </div>
             <button className="btn small" onClick={() => setEditing(p)}>Edit</button>
             <button className="btn small ghost" title="Save today's songs as a playlist on your server" onClick={() => void saveToServer(p)}>Save copy</button>
-            <button className="icon-btn" title="Delete" onClick={() => confirm(`Delete the smart playlist “${p.name}”?`) && useSettings.getState().removeSmartPlaylist(p.id)}><IconX /></button>
+            <button className="icon-btn" title="Delete" onClick={() => void ask(`Delete the smart playlist “${p.name}”?`).then((ok) => { if (ok) void (useSettings.getState().removeSmartPlaylist(p.id)); })}><IconX /></button>
           </div>
         ))}
         {!editing && <button className="btn small" onClick={() => setEditing(newSmartPlaylist())}>+ Smart playlist</button>}
@@ -129,7 +130,7 @@ function SmartEditor({ initial, onDone }: { initial: SmartPlaylist; onDone: () =
   const advanced = !!p.rules;
   const mode = (
     <div className="chips" role="radiogroup" aria-label="Rules">
-      <button type="button" role="radio" aria-checked={!advanced} className={`chip ${advanced ? '' : 'on'}`} onClick={() => advanced && confirm('Go back to the simple rules? The advanced rules are dropped.') && setP({ ...p, rules: undefined, sort: undefined })}>Simple</button>
+      <button type="button" role="radio" aria-checked={!advanced} className={`chip ${advanced ? '' : 'on'}`} onClick={async () => advanced && (await ask('Go back to the simple rules? The advanced rules are dropped.')) && setP({ ...p, rules: undefined, sort: undefined })}>Simple</button>
       <button type="button" role="radio" aria-checked={advanced} className={`chip ${advanced ? 'on' : ''}`} onClick={() => !advanced && setP({ ...final(), rules: advancedRules(final()) })}>Advanced</button>
     </div>
   );

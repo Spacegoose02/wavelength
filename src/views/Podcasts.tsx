@@ -1,3 +1,4 @@
+import { ask } from '../lib/dialogs';
 import { useEffect, useMemo, useState } from 'react';
 import { sourceFor } from '../sources/registry';
 import type { Podcast, Track } from '../sources/types';
@@ -187,7 +188,7 @@ function LatestEpisodes() {
 
   const toggleShow = (id: string) => setFilter({ shows: filter.shows.includes(id) ? filter.shows.filter((x) => x !== id) : [...filter.shows, id] });
   const markAll = async () => {
-    if (!shown.length || !window.confirm(`Mark ${shown.length} episode${shown.length === 1 ? '' : 's'} as played?`)) return;
+    if (!shown.length || !(await ask(`Mark ${shown.length} episode${shown.length === 1 ? '' : 's'} as played?`))) return;
     setBusy(true);
     try {
       await setPlayed(shown, true);
@@ -284,7 +285,7 @@ export function PodcastView({ podcast }: { podcast: Podcast }) {
 
   const markAll = async (played: boolean) => {
     const list = shown.filter((e) => isPlayed(e) !== played);
-    if (!list.length || !window.confirm(`Mark ${list.length} episode${list.length === 1 ? '' : 's'} as ${played ? 'played' : 'unplayed'}?`)) return;
+    if (!list.length || !(await ask(`Mark ${list.length} episode${list.length === 1 ? '' : 's'} as ${played ? 'played' : 'unplayed'}?`))) return;
     setBusy(true);
     try {
       await setPlayed(list, played);

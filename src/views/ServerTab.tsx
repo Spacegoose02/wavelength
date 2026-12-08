@@ -1,3 +1,4 @@
+import { ask, askText } from '../lib/dialogs';
 import { everyVisible } from '../lib/everyVisible';
 import { useEffect, useState } from 'react';
 import { HubError, type HubAdminService, type HubBackups, type HubCatalogStatus, type HubAdminUser, type HubContainer, type HubLibraryStatus, type HubListening, type HubServerStatus, type HubTagEdit, type HubTrashAlbum } from '../sources/hub';
@@ -213,14 +214,14 @@ function NavidromeAccounts() {
             </div>
             {!has && hasAdmin && <button className="btn small primary" disabled={busy === u.id} onClick={() => run(u.id, () => c!.createNavidromeAccount(svc.id, u.id))}>Make account</button>}
             {!has && (
-              <button className="btn small" disabled={busy === u.id} onClick={() => {
-                const username = prompt(`${u.displayName}'s Navidrome username`, u.username);
+              <button className="btn small" disabled={busy === u.id} onClick={async () => {
+                const username = (await askText(`${u.displayName}'s Navidrome username`, { initial: u.username }));
                 if (!username) return;
-                const password = prompt(`${u.displayName}'s Navidrome password`);
+                const password = (await askText(`${u.displayName}'s Navidrome password`, { password: true, ok: 'Save' }));
                 if (password) run(u.id, () => c!.setServiceUser(svc.id, u.id, { username, password }));
               }}>Use their login</button>
             )}
-            {has && <button className="btn small ghost" disabled={busy === u.id} onClick={() => confirm(`Stop handing ${u.displayName} a Navidrome login? (Their Navidrome account stays.)`) && run(u.id, () => c!.removeServiceUser(svc.id, u.id))}>Remove</button>}
+            {has && <button className="btn small ghost" disabled={busy === u.id} onClick={() => void ask(`Stop handing ${u.displayName} a Navidrome login? (Their Navidrome account stays.)`).then((ok) => { if (ok) void (run(u.id, () => c!.removeServiceUser(svc.id, u.id))); })}>Remove</button>}
           </div>
         );
       })}
@@ -279,7 +280,7 @@ function LibraryScan() {
         <div className="row gap wrap">
           <button className="btn primary">{st.navidrome ? 'Save' : 'Check and save'}</button>
           {st.navidrome && <button type="button" className="btn" disabled={st.scanning} onClick={() => act(() => c!.scanLibrary(), 'Scanning…')}>{st.scanning ? 'Scanning…' : 'Scan now'}</button>}
-          {st.navidrome && <button type="button" className="btn ghost" onClick={() => confirm('Remove the Navidrome login from the Hub?') && act(() => c!.removeScanLogin(), 'Removed')}>Remove</button>}
+          {st.navidrome && <button type="button" className="btn ghost" onClick={() => void ask('Remove the Navidrome login from the Hub?').then((ok) => { if (ok) void (act(() => c!.removeScanLogin(), 'Removed')); })}>Remove</button>}
           {msg && <span className="small">{msg}</span>}
         </div>
         {st.navidrome && (
@@ -339,7 +340,7 @@ function MusicCatalog() {
     }
   };
   const navidrome = async (off: boolean, force = false) => {
-    if (off && !force && !window.confirm('Turn Navidrome off? Everyone\'s hearts, plays and playlists are copied to the Hub first, then every device uses only the Hub.')) return;
+    if (off && !force && !(await ask('Turn Navidrome off? Everyone\'s hearts, plays and playlists are copied to the Hub first, then every device uses only the Hub.'))) return;
     setMsg('');
     setBusy(true);
     try {
@@ -498,7 +499,7 @@ function Containers() {
   if (!st) return null;
 
   const act = async (name: string, action: 'start' | 'stop' | 'restart') => {
-    if (action !== 'start' && !confirm(`${action === 'stop' ? 'Stop' : 'Restart'} ${name}?`)) return;
+    if (action !== 'start' && !(await ask(`${action === 'stop' ? 'Stop' : 'Restart'} ${name}?`))) return;
     setBusy(name);
     setMsg(`${action === 'start' ? 'Starting' : action === 'stop' ? 'Stopping' : 'Restarting'} ${name}…`);
     try {
@@ -586,7 +587,7 @@ function TagEdits() {
           </div>
           {!e.undoneAt && (
             <button className="btn small ghost" onClick={async () => {
-              if (!confirm(`Put the tags of ${e.label} back as they were?`)) return;
+              if (!(await ask(`Put the tags of ${e.label} back as they were?`, { ok: 'Put back' }))) return;
               try {
                 const r = await c!.undoTags(e.batch);
                 setMsg(`Undid ${r.undone} file${r.undone === 1 ? '' : 's'}${r.failed.length ? `; ${r.failed.length} failed` : ''}`);
@@ -639,7 +640,7 @@ function DeletedAlbums() {
               </div>
             </div>
             {waiting && <button className="btn small" onClick={() => act(() => c!.restoreAlbum(a.batch), `Put back ${a.label}. Navidrome shows it again after its rescan`)}>Put back</button>}
-            {waiting && <button className="btn small ghost" onClick={() => confirm(`Remove ${a.label} for good? This can't be undone.`) && act(() => c!.purgeAlbum(a.batch), `Removed ${a.label}`)}>Remove now</button>}
+            {waiting && <button className="btn small ghost" onClick={() => void ask(`Remove ${a.label} for good? This can't be undone.`).then((ok) => { if (ok) void (act(() => c!.purgeAlbum(a.batch), `Removed ${a.label}`)); })}>Remove now</button>}
           </div>
         );
       })}
@@ -741,14 +742,14 @@ export function ServerTab() {
 
   const restore = async (file: File) => {
     const c = hubClient()!;
-    if (!confirm(`Restore ${file.name}? Everything the Hub keeps goes back to how it was in that backup, and the Hub restarts. The current database is kept next to it on the server.`)) return;
+    if (!(await ask(`Restore ${file.name}? Everything the Hub keeps goes back to how it was in that backup, and the Hub restarts. The current database is kept next to it on the server.`))) return;
     setBackup('Checking the backup…');
     try {
       let r;
       try {
         r = await c.restore(file);
       } catch (e) {
-        if (!(e instanceof HubError && e.status === 409) || !confirm(`${e.message}.\n\nRestore anyway?`)) throw e;
+        if (!(e instanceof HubError && e.status === 409) || !(await ask(`${e.message}.\n\nRestore anyway?`, { ok: 'Restore anyway', danger: true }))) throw e;
         r = await c.restore(file, true);
       }
       setBackup(`Restoring ${r.users} people… waiting for the Hub to restart`);

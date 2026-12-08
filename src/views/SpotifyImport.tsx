@@ -1,3 +1,4 @@
+import { ask as askYes } from '../lib/dialogs';
 import { useEffect, useRef, useState } from 'react';
 import { getSong, NotOnDeezer } from '../lib/getSong';
 import { loadRadar, useFollows } from '../lib/follows';
@@ -561,7 +562,7 @@ function Done({ result, onStartOver }: { result: Result; onStartOver(): void }) 
           <h2>Not in your library ({missing.length.toLocaleString()})</h2>
           {canGet ? (
             <button className="btn small" disabled={!left.length} onClick={async () => {
-              if (!confirm(ask ? `Request ${left.length} songs from your Hub admin?` : `Get ${left.length} songs?`)) return;
+              if (!(await askYes(ask ? `Request ${left.length} songs from your Hub admin?` : `Get ${left.length} songs?`))) return;
               for (const { i } of left) await get(i);
             }}><IconDownload /> {ask ? 'Request' : 'Get'} all ({left.length})</button>
           ) : <p className="muted small">Ask whoever looks after your music to add these.</p>}

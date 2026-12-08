@@ -1,3 +1,4 @@
+import { ask, askText, copyText } from '../lib/dialogs';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { HubAdminUser, HubFamily, HubFamilyDownloads, HubFamilyLogin, HubFamilyMember, HubSharedKey, HubSharedKeyName } from '../sources/hub';
 import { hubClient, useHub } from '../store/hub';
@@ -67,7 +68,7 @@ export function FamiliesAdmin({ users, onChange }: { users: HubAdminUser[]; onCh
         {families.map((f) => <option key={f.id} value={f.id}>{u.familyId === f.id ? f.name : `Move to ${f.name}`}</option>)}
         <option value="">{u.familyId ? 'Take out of family' : 'No family'}</option>
       </select>
-      {u.hasSwitchPin && <button className="btn small ghost" onClick={() => confirm(`Take ${u.displayName}'s switching PIN off? They can set a new one.`) && run(() => c.clearSwitchPin(u.id), true)}>Clear PIN</button>}
+      {u.hasSwitchPin && <button className="btn small ghost" onClick={() => void ask(`Take ${u.displayName}'s switching PIN off? They can set a new one.`).then((ok) => { if (ok) void (run(() => c.clearSwitchPin(u.id), true)); })}>Clear PIN</button>}
     </div>
   );
 
@@ -84,19 +85,19 @@ export function FamiliesAdmin({ users, onChange }: { users: HubAdminUser[]; onCh
         <div key={f.id} className="editor">
           <div className="row gap wrap">
             <h3 style={{ margin: 0, flex: 1 }}>{f.name} <span className="muted small">· {f.people} {f.people === 1 ? 'person' : 'people'}{f.maxPeople ? ` of ${f.maxPeople}` : ''}</span></h3>
-            <button className="btn small" onClick={() => {
-              const n = prompt('Family name:', f.name);
+            <button className="btn small" onClick={async () => {
+              const n = (await askText('Family name:', { initial: f.name }));
               if (n?.trim()) run(() => c.updateFamily(f.id, { name: n.trim() }));
             }}>Rename</button>
-            <button className="btn small" onClick={() => {
-              const n = prompt('The most people this family can have (empty for no limit):', f.maxPeople ? String(f.maxPeople) : '');
+            <button className="btn small" onClick={async () => {
+              const n = (await askText('The most people this family can have (empty for no limit):', { initial: f.maxPeople ? String(f.maxPeople) : '' }));
               if (n !== null) run(() => c.updateFamily(f.id, { maxPeople: n.trim() ? Number(n) : null }));
             }}>Most people</button>
-            {f.kidControls && <button className="btn small" title="The grown-up PIN this family's kids use, instead of the Hub's" onClick={() => {
-              const pin = prompt(`Grown-up PIN for ${f.name}'s kids (4 to 8 digits; empty to use the Hub's):`);
+            {f.kidControls && <button className="btn small" title="The grown-up PIN this family's kids use, instead of the Hub's" onClick={async () => {
+              const pin = (await askText(`Grown-up PIN for ${f.name}'s kids (4 to 8 digits; empty to use the Hub's):`, { password: true, ok: 'Save' }));
               if (pin !== null) run(() => c.setKidPin(pin.trim() || null, f.id));
             }}>Grown-up PIN</button>}
-            <button className="btn small ghost" onClick={() => confirm(`Delete ${f.name}? Its people stay, without a family, and its keys go.`) && run(() => c.deleteFamily(f.id), true)}>Delete</button>
+            <button className="btn small ghost" onClick={() => void ask(`Delete ${f.name}? Its people stay, without a family, and its keys go.`).then((ok) => { if (ok) void (run(() => c.deleteFamily(f.id), true)); })}>Delete</button>
           </div>
           <div className="family-members">
             {members(f.id).length ? members(f.id).map(personRow) : <p className="muted small" style={{ margin: 0 }}>Nobody in this family yet.</p>}
@@ -185,16 +186,16 @@ function FamilyLogins({ family }: { family: HubFamily }) {
             <div className="track-title">{l.username ? `@${l.username}` : 'Single sign-on only'}</div>
             <div className="track-sub">{l.ssoSubject ? `SSO ${l.ssoSubject}` : 'no single sign-on'}{l.username ? (l.hasPassword ? ' · password set' : ' · no password') : ''}</div>
           </div>
-          {l.username && <button className="btn small" onClick={() => {
-            const password = prompt('New password for this family sign-in (at least 10 characters). Devices using it go back to signing in:');
+          {l.username && <button className="btn small" onClick={async () => {
+            const password = (await askText('New password for this family sign-in (at least 10 characters). Devices using it go back to signing in:', { password: true, ok: 'Set password' }));
             if (password) run(() => c.updateFamilyLogin(l.id, { password }));
           }}>Set password</button>}
-          <button className="btn small" onClick={() => {
-            const sso = prompt('tinyauth username for this family sign-in (empty for none):', l.ssoSubject ?? '');
+          <button className="btn small" onClick={async () => {
+            const sso = (await askText('tinyauth username for this family sign-in (empty for none):', { initial: l.ssoSubject ?? '' }));
             if (sso !== null) run(() => c.updateFamilyLogin(l.id, { ssoSubject: sso.trim() || null }));
           }}>SSO</button>
           <button className="btn small ghost" title="Devices that haven't stayed signed in to a profile have to sign in again" onClick={() => run(() => c.updateFamilyLogin(l.id, { signOutEverywhere: true }))}>Sign out devices</button>
-          <button className="btn small ghost" onClick={() => confirm('Delete this family sign-in? Profiles already picked on devices stay signed in.') && run(() => c.deleteFamilyLogin(l.id))}>Delete</button>
+          <button className="btn small ghost" onClick={() => void ask('Delete this family sign-in? Profiles already picked on devices stay signed in.').then((ok) => { if (ok) void (run(() => c.deleteFamilyLogin(l.id))); })}>Delete</button>
         </div>
       ))}
       <form className="editor-grid" onSubmit={(e) => {
@@ -327,8 +328,8 @@ export function FamilyTab() {
                 <option value="member">Member</option>
                 <option value="kid">Kid</option>
               </select>
-              <button className="btn small" onClick={() => {
-                const password = prompt(`New Hub password for ${p.displayName} (at least 10 characters):`);
+              <button className="btn small" onClick={async () => {
+                const password = (await askText(`New Hub password for ${p.displayName} (at least 10 characters):`, { password: true, ok: 'Set password' }));
                 if (password) run(() => c.updateFamilyMember(p.id, { password }));
               }}>Set password</button>
               <button className="btn small ghost" onClick={() => run(() => c.updateFamilyMember(p.id, { disabled: !p.disabled }))}>{p.disabled ? 'Turn on' : 'Turn off'}</button>
@@ -376,7 +377,7 @@ export function FamilyTab() {
             {invite && (
               <div className="row gap wrap">
                 <input style={{ flex: 1, minWidth: 240 }} readOnly value={invite} onFocus={(e) => e.target.select()} aria-label="Invite link" />
-                <button type="button" className="btn small" onClick={() => navigator.clipboard?.writeText(invite).catch(() => undefined)}>Copy</button>
+                <button type="button" className="btn small" onClick={() => void copyText(invite, 'Invite copied')}>Copy</button>
               </div>
             )}
           </form>

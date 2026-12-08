@@ -1,3 +1,4 @@
+import { tell } from '../lib/dialogs';
 import { useEffect, useMemo, useState } from 'react';
 import { AlbumCard, ArtistCard, Empty, Grid, Spinner } from '../components/common';
 import { IconPlay, IconShuffle } from '../components/Icons';
@@ -175,7 +176,7 @@ function Slice({ albums, artists, tree, q }: { albums: Album[]; artists: ReturnT
       const from = shuffle ? sample(shown, 25) : shown.slice(0, 25);
       // a mood or style: an album that has it plays whole, else only its songs that have it
       const tracks = onlyTagged(await tracksOf(from), from, q);
-      if (!tracks.length) return alert('No songs found.');
+      if (!tracks.length) return void tell('No songs found.');
       const list = shuffle ? sample(tracks, 300) : tracks;
       const p = usePlayer.getState();
       if (p.shuffle) p.toggleShuffle();

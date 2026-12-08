@@ -1,3 +1,4 @@
+import { toast } from '../lib/dialogs';
 import { CARD_COVER_PX, ROW_COVER_PX, sizedCover } from '../lib/coverSize';
 import { Fragment, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { PlayedButton } from './PlayedButton';
@@ -217,8 +218,8 @@ export function TrackList({ tracks, showAlbum, showCover, meta, sub, onRemove, o
               <div className="track-actions">
                 {onMove && <button className="chip" disabled={i === 0} onClick={() => onMove(i, i - 1)} title="Move up">▲</button>}
                 {onMove && <button className="chip" disabled={i === tracks.length - 1} onClick={() => onMove(i, i + 1)} title="Move down">▼</button>}
-                <button className="chip" onClick={() => playNext([t])}>Next</button>
-                <button className="chip" onClick={() => enqueue([t])}>+ Queue</button>
+                <button className="chip" onClick={() => { playNext([t]); toast(`Playing next: ${t.title}`); }}>Next</button>
+                <button className="chip" onClick={() => { enqueue([t]); toast(`Added to queue: ${t.title}`); }}>+ Queue</button>
                 {t.kind !== 'book' && <AddToPlaylist tracks={[t]} />}
                 {t.kind === 'episode' && <PlayedButton track={t} />}
                 {t.kind === 'episode' && <EpisodeVideoChip track={t} />}

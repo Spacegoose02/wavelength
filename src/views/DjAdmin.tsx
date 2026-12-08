@@ -1,3 +1,4 @@
+import { ask } from '../lib/dialogs';
 import { useEffect, useState } from 'react';
 import { voiceLabel } from '../lib/djVoiceNames';
 import type { HubClient, HubDjAdmin, HubDjPrice, HubDjSettings, HubDjVoiceInfo, HubDjVoiceSettings } from '../sources/hub';
@@ -108,7 +109,7 @@ export function DjAdminTab() {
           {s.provider !== 'ollama' && data.key.unreadable && <div className="errors">The saved key can't be read (the Hub's secret key changed). Paste it again.</div>}
           {s.provider !== 'ollama' && <div className="row gap">
             <button className="btn" disabled={!key.trim()} onClick={async () => { await save({ apiKey: key.trim() }, 'Key saved on the Hub.'); setKey(''); }}>Save key</button>
-            {data.key.set && <button className="btn ghost" onClick={() => confirm('Remove the API key? The DJ stops working until you add one.') && save({ apiKey: '' }, 'Key removed.')}>Remove key</button>}
+            {data.key.set && <button className="btn ghost" onClick={() => void ask('Remove the API key? The DJ stops working until you add one.').then((ok) => { if (ok) void (save({ apiKey: '' }, 'Key removed.')); })}>Remove key</button>}
             {data.key.set && <button className="btn small" onClick={async () => {
               try {
                 setNote((await c.testDj()).message);
@@ -350,7 +351,7 @@ function VoiceSection({ c, data, voice: v, save, setErr, setNote }: {
         {info?.error && <div className="errors">{info.error}</div>}
         <div className="row gap">
           {v.engine === 'openai' && <button className="btn" disabled={!key.trim()} onClick={async () => { await save({ openaiKey: key.trim() }, 'OpenAI key saved on the Hub.'); setKey(''); }}>Save key</button>}
-          {v.engine === 'openai' && ok && <button className="btn ghost" onClick={() => confirm('Remove the OpenAI key?') && save({ openaiKey: '' }, 'OpenAI key removed.')}>Remove key</button>}
+          {v.engine === 'openai' && ok && <button className="btn ghost" onClick={() => void ask('Remove the OpenAI key?').then((ok) => { if (ok) void (save({ openaiKey: '' }, 'OpenAI key removed.')); })}>Remove key</button>}
           {v.engine !== 'device' && <button className="btn small" disabled={playing} onClick={() => { setNote(''); void hear(); }}>{playing ? 'Getting it…' : 'Hear it'}</button>}
         </div>
         {v.engine === 'kokoro' && (
@@ -520,7 +521,7 @@ function OllamaSection({ c, data, save, setErr, setNote }: {
             </div>
             <div className="row gap">
               <button className="btn" disabled={!key.trim()} onClick={async () => { await save({ ollamaKey: key.trim() }, 'Ollama key saved on the Hub.'); setKey(''); }}>Save key</button>
-              {data.ollamaKey?.set && <button className="btn ghost" onClick={() => confirm('Remove the Ollama web search key?') && save({ ollamaKey: '' }, 'Ollama key removed.')}>Remove key</button>}
+              {data.ollamaKey?.set && <button className="btn ghost" onClick={() => void ask('Remove the Ollama web search key?').then((ok) => { if (ok) void (save({ ollamaKey: '' }, 'Ollama key removed.')); })}>Remove key</button>}
             </div>
         </>
       </div>

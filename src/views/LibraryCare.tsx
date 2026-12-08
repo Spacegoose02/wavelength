@@ -1,3 +1,4 @@
+import { ask } from '../lib/dialogs';
 import { useMemo, useState } from 'react';
 import { findDuplicates, missingAlbums } from '../lib/libraryCare';
 import { navidromeRefs } from '../lib/merge';
@@ -48,7 +49,7 @@ function Duplicates() {
   const [gone, setGone] = useState<Record<string, string>>({});
 
   const remove = async (a: Album) => {
-    if (!confirm(`Delete this copy of ${a.title} (${a.trackCount ?? '?'} songs) from your server?\n\nIts files go to the Hub's trash; Settings → Server → Deleted albums can put it back for 30 days.`)) return;
+    if (!(await ask(`Delete this copy of ${a.title} (${a.trackCount ?? '?'} songs) from your server?\n\nIts files go to the Hub's trash; Settings → Server → Deleted albums can put it back for 30 days.`))) return;
     setGone((g) => ({ ...g, [a.id]: '…' }));
     try {
       const r = await hubClient()!.deleteAlbum(a.id);

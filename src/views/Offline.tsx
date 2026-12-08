@@ -1,3 +1,4 @@
+import { ask } from '../lib/dialogs';
 import { collectionTracks, offlineCover, useOffline } from '../store/offline';
 import { usePlayer } from '../store/player';
 import { useUi } from '../store/ui';
@@ -58,8 +59,8 @@ export function OfflineCollectionView({ id }: { id: string }) {
               if (!usePlayer.getState().shuffle) usePlayer.getState().toggleShuffle();
               playTracks(list, Math.floor(Math.random() * list.length));
             }}><IconShuffle /> Shuffle</button>
-            <button className="btn ghost" onClick={() => {
-              if (confirm(`Remove "${c.name}" from this device?`)) {
+            <button className="btn ghost" onClick={async () => {
+              if ((await ask(`Remove "${c.name}" from this device?`))) {
                 useOffline.getState().remove(c.id);
                 useUi.getState().go({ view: 'offline' });
               }

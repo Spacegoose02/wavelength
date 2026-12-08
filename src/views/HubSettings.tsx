@@ -1,3 +1,4 @@
+import { ask, askText, copyText, tell } from '../lib/dialogs';
 import { Qr } from '../components/Qr';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { syncNow } from '../lib/hubSync';
@@ -440,7 +441,7 @@ function HomeAssistantSetting() {
           <p className="small">Token (shown only now):</p>
           <code className="ha-token">{made.token}</code>
           <div className="row gap">
-            <button type="button" className="btn small" onClick={() => void navigator.clipboard?.writeText(made.token).catch(() => undefined)}>Copy token</button>
+            <button type="button" className="btn small" onClick={() => void copyText(made.token, 'Token copied')}>Copy token</button>
           </div>
         </>
       ) : (
@@ -556,7 +557,7 @@ function SsoLink() {
           <span>Linked to tinyauth user <b>{user.ssoSubject}</b>.</span>
           {user.hasPassword && (
             <button className="btn small ghost" onClick={async () => {
-              if (!confirm('Unlink single sign-on? You will sign in with your Hub password only.')) return;
+              if (!(await ask('Unlink single sign-on? You will sign in with your Hub password only.'))) return;
               try {
                 await c.unlinkSso();
                 await refresh();
@@ -574,7 +575,7 @@ function SsoLink() {
             <input readOnly value={link} onFocus={(e) => e.target.select()} style={{ width: '100%' }} />
             <p className="muted small">After you press Link there, come back and press Done. The link works once, for 10 minutes.</p>
             <div className="row gap">
-              <button className="btn" onClick={() => navigator.clipboard?.writeText(link)}>Copy link</button>
+              <button className="btn" onClick={() => void copyText(link, 'Link copied')}>Copy link</button>
               <button className="btn primary" onClick={async () => {
                 await refresh();
                 setLink(undefined);
@@ -741,7 +742,7 @@ function TwoFactorSetting({ admin }: { admin: boolean }) {
           <p className="small"><b>Two-step sign-in is on.</b> Keep these recovery codes somewhere safe (a password manager or on paper). Each one works once instead of a code, if you lose your phone. They won't be shown again.</p>
           <pre className="recovery-codes selectable">{codes.join('\n')}</pre>
           <div className="row gap">
-            <button className="btn" onClick={() => void navigator.clipboard?.writeText(codes.join('\n'))}>Copy</button>
+            <button className="btn" onClick={() => void copyText(codes.join('\n'), 'Codes copied')}>Copy</button>
             <button className="btn primary" onClick={() => { setCodes([]); reset(); }}>I've saved them</button>
           </div>
         </div>
@@ -783,7 +784,7 @@ function SignedIn() {
           <div className="track-title">{user.displayName} <span className="chip">{ROLE_LABELS[user.role]}</span></div>
           <div className="track-sub">@{user.username} · {url} · {offline ? `can't reach the Hub (last contact ${when(lastSeen)})` : 'connected'}</div>
         </div>
-        <button className="btn small ghost" onClick={() => confirm('Sign out of the Hub on this device?') && signOut()}>Sign out</button>
+        <button className="btn small ghost" onClick={() => void ask('Sign out of the Hub on this device?').then((ok) => { if (ok) void (signOut()); })}>Sign out</button>
       </div>
 
       <SwitchPinSetting />
@@ -909,7 +910,7 @@ function AppLogins({ url }: { url: string }) {
             </div>
           </div>
           <button className="btn small ghost" onClick={async () => {
-            if (!confirm(`Remove the login for ${l.name}? That app stops working until it gets a new one.`)) return;
+            if (!(await ask(`Remove the login for ${l.name}? That app stops working until it gets a new one.`))) return;
             await c!.signOutMyDevice(l.id);
             load();
           }}>Remove</button>
@@ -957,7 +958,7 @@ function PublicLinks() {
               <div className="track-title">{l.title}</div>
               <div className="track-sub">{l.kind}{l.songs ? ` · ${l.songs} songs` : ''} · opened {l.views} time{l.views === 1 ? '' : 's'} · {gone ? 'expired' : l.expiresAt ? `until ${new Date(l.expiresAt).toLocaleDateString()}` : 'no end date'}</div>
             </div>
-            {l.url && !gone && <button className="btn small" onClick={() => navigator.clipboard?.writeText(l.url!).catch(() => undefined)}>Copy</button>}
+            {l.url && !gone && <button className="btn small" onClick={() => void copyText(l.url!, 'Link copied')}>Copy</button>}
             <button className="btn small ghost" onClick={async () => { await c?.deletePublicLink(l.token); load(); }}>Take down</button>
           </div>
         );
@@ -1183,16 +1184,16 @@ export function UsersTab() {
               </label>
             )}
             <ServicesButton user={u} />
-            <button className="btn small" onClick={() => {
-              const password = prompt(`New Hub password for ${u.displayName} (at least 10 characters):`);
+            <button className="btn small" onClick={async () => {
+              const password = (await askText(`New Hub password for ${u.displayName} (at least 10 characters):`, { password: true, ok: 'Set password' }));
               if (password) run(() => c.updateUser(u.id, { password }));
             }}>Set password</button>
-            <button className="btn small" onClick={() => {
-              const ssoSubject = prompt(`tinyauth username for ${u.displayName} (empty to unlink):`, u.ssoSubject ?? '');
+            <button className="btn small" onClick={async () => {
+              const ssoSubject = (await askText(`tinyauth username for ${u.displayName} (empty to unlink):`, { initial: u.ssoSubject ?? '' }));
               if (ssoSubject !== null) run(() => c.updateUser(u.id, { ssoSubject: ssoSubject.trim() || null }));
             }}>SSO</button>
-            {u.twoFactor && <button className="btn small" title={`${u.displayName} uses two-step sign-in. Turn it off if they lost their phone`} onClick={() => {
-              if (confirm(`Turn off two-step sign-in for ${u.displayName}? They'll sign in with just their password until they turn it on again.`)) run(() => c.resetTwoFactor(u.id));
+            {u.twoFactor && <button className="btn small" title={`${u.displayName} uses two-step sign-in. Turn it off if they lost their phone`} onClick={async () => {
+              if ((await ask(`Turn off two-step sign-in for ${u.displayName}? They'll sign in with just their password until they turn it on again.`))) run(() => c.resetTwoFactor(u.id));
             }}>Reset 2-step</button>}
             {u.role === 'kid' && u.guardians && (
               <details className="hub-guardians">
@@ -1214,8 +1215,8 @@ export function UsersTab() {
                 <div className="hub-guardians-list">
                   <small className="muted">Move {u.displayName}'s sign-ins, devices, playlists and history into:</small>
                   {users.filter((o) => o.id !== u.id).map((o) => (
-                    <button key={o.id} type="button" className="btn small ghost" onClick={() => {
-                      if (confirm(`Merge ${u.displayName} (@${u.username}) into ${o.displayName} (@${o.username})?\n\nEverything ${u.displayName} has moves to ${o.displayName}, then @${u.username} is deleted. ${o.displayName} keeps their own name, role and password; ${u.displayName}'s single sign-on (and password, if ${o.displayName} has none) carries over. This can't be undone.`)) {
+                    <button key={o.id} type="button" className="btn small ghost" onClick={async () => {
+                      if ((await ask(`Merge ${u.displayName} (@${u.username}) into ${o.displayName} (@${o.username})?\n\nEverything ${u.displayName} has moves to ${o.displayName}, then @${u.username} is deleted. ${o.displayName} keeps their own name, role and password; ${u.displayName}'s single sign-on (and password, if ${o.displayName} has none) carries over. This can't be undone.`))) {
                         run(() => c.mergeUser(u.id, o.id));
                       }
                     }}>{o.displayName} <span className="muted">@{o.username}</span></button>
@@ -1224,7 +1225,7 @@ export function UsersTab() {
               </details>
             )}
             <button className="btn small ghost" onClick={() => run(() => c.updateUser(u.id, { disabled: !u.disabled }))}>{u.disabled ? 'Turn on' : 'Turn off'}</button>
-            {u.id !== me?.id && <button className="btn small ghost" onClick={() => confirm(`Delete ${u.displayName}? Their synced settings go too.`) && run(() => c.deleteUser(u.id))}>Delete</button>}
+            {u.id !== me?.id && <button className="btn small ghost" onClick={() => void ask(`Delete ${u.displayName}? Their synced settings go too.`).then((ok) => { if (ok) void (run(() => c.deleteUser(u.id))); })}>Delete</button>}
           </div>
         ))}
 
@@ -1267,7 +1268,7 @@ export function UsersTab() {
               <div className="track-title">{d.name} <span className="muted small">· {d.displayName}</span></div>
               <div className="track-sub">{d.platform} · signed in {when(d.createdAt)} · last seen {when(d.lastSeenAt)}</div>
             </div>
-            <button className="btn small ghost" onClick={() => confirm(`Sign out ${d.name} (${d.displayName})?`) && run(() => c.signOutDevice(d.id))}>Sign out</button>
+            <button className="btn small ghost" onClick={() => void ask(`Sign out ${d.name} (${d.displayName})?`).then((ok) => { if (ok) void (run(() => c.signOutDevice(d.id))); })}>Sign out</button>
           </div>
         ))}
       </section>
@@ -1352,7 +1353,7 @@ function Invites({ onUsed }: { onUsed(): void }) {
           <p className="small">Send this link. It's only shown now.</p>
           <div className="row gap wrap">
             <input style={{ flex: 1, minWidth: 240 }} readOnly value={made} onFocus={(e) => e.target.select()} aria-label="Invite link" />
-            <button className="btn small" onClick={() => navigator.clipboard?.writeText(made).catch(() => undefined)}>Copy</button>
+            <button className="btn small" onClick={() => void copyText(made)}>Copy</button>
             <button className="btn small ghost" onClick={() => setMade(undefined)}>Done</button>
           </div>
           <Qr text={made} />
@@ -1420,7 +1421,7 @@ export function KidRulesSection({ family }: { family?: string } = {}) {
           <div className="track-sub">{data?.pinSet ? 'Set' : 'Not set: kids can\'t be unlocked or signed out until you set one'}</div>
         </div>
         <button className="btn small" onClick={async () => {
-          const pin = prompt('New grown-up PIN (4 to 8 digits):');
+          const pin = (await askText('New grown-up PIN (4 to 8 digits):', { password: true, ok: 'Set PIN' }));
           if (!pin) return;
           try {
             await c.setKidPin(pin.trim());
@@ -1429,7 +1430,7 @@ export function KidRulesSection({ family }: { family?: string } = {}) {
             setErr(errText(e));
           }
         }}>{data?.pinSet ? 'Change' : 'Set PIN'}</button>
-        {data?.pinSet && <button className="btn small ghost" onClick={() => confirm('Remove the grown-up PIN?') && c.setKidPin(null).then(load).catch((e) => setErr(errText(e)))}>Remove</button>}
+        {data?.pinSet && <button className="btn small ghost" onClick={() => void ask('Remove the grown-up PIN?').then((ok) => { if (ok) void (c.setKidPin(null).then(load).catch((e) => setErr(errText(e)))); })}>Remove</button>}
       </div>
       {data && !data.kids.length && <p className="muted">No kid profiles yet. Add someone with the <b>Kid</b> role{family ? ' above' : ' below'}.</p>}
       {data?.kids.map((k) => (
@@ -1484,7 +1485,7 @@ function KidSafeList() {
             <div className="track-sub">{KIND[f.kind]}{f.title ? ` · ${f.artist}` : ''}{flagVersionLabel(f) ? ` · ${flagVersionLabel(f)}` : ''}{f.setBy ? ` · by ${f.setBy}` : ''}</div>
           </div>
           <span className={`small ${f.verdict === 'block' ? 'kid-blocked' : 'ok'}`}>{f.verdict === 'block' ? 'Hidden from kids' : 'OK for kids'}</span>
-          <button className="btn small ghost" onClick={() => removeFlag(f.id).catch((e) => alert(errText(e)))}>Remove</button>
+          <button className="btn small ghost" onClick={() => removeFlag(f.id).catch((e) => void tell(errText(e)))}>Remove</button>
         </div>
       ))}
     </section>
@@ -1535,7 +1536,7 @@ function LibraryCheck() {
           ? <button className="btn" onClick={stopExplicitCheck}>Stop</button>
           : <button className="btn primary" onClick={() => go(runExplicitCheck)}>{albums.length ? 'Check new albums' : 'Check my library'}</button>}
         {!check.running && albums.length > 0 && (
-          <button className="btn ghost" onClick={() => confirm('Forget the results and check every album again?') && go(recheckLibrary)}>Check everything again</button>
+          <button className="btn ghost" onClick={() => void ask('Forget the results and check every album again?').then((ok) => { if (ok) void (go(recheckLibrary)); })}>Check everything again</button>
         )}
       </div>
     </div>
@@ -1606,8 +1607,8 @@ export function HubAccess({ serviceId, kind }: { serviceId: number; kind: string
               </label>
             )}
             {ownable && (
-              <button className="btn small" onClick={() => {
-                const token = prompt(`${u.displayName}'s own ${kind === 'plex' ? 'Plex token' : 'Audiobookshelf API key'} (empty to use the shared one):`);
+              <button className="btn small" onClick={async () => {
+                const token = (await askText(`${u.displayName}'s own ${kind === 'plex' ? 'Plex token' : 'Audiobookshelf API key'} (empty to use the shared one):`, { password: true, ok: 'Save' }));
                 if (token !== null) run(() => c.setServiceUser(svc.id, u.id, { token: token.trim() || null }));
               }}>Own login</button>
             )}

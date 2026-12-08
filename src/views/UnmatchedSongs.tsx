@@ -1,3 +1,4 @@
+import { ask } from '../lib/dialogs';
 import { useEffect, useMemo, useState } from 'react';
 import { Spinner } from '../components/common';
 import { forgetTagValues, TagLists, tagList } from '../components/TagLists';
@@ -206,11 +207,11 @@ export function UnmatchedSongs() {
     setEditing(undefined);
     void save(`Song: ${s.tags.title || s.path}`.slice(0, 200), Object.keys(tags).length ? [{ path: s.path, tags }] : []);
   };
-  const applyBulk = () => {
+  const applyBulk = async () => {
     const v = bulkValue.trim();
     const label = BULK.find((b) => b.key === bulkKey)!.label;
     if (!v || !ticked.size) return;
-    if (!confirm(`Set ${label} to “${v}” on ${plural(ticked.size, 'song')}?`)) return;
+    if (!(await ask(`Set ${label} to “${v}” on ${plural(ticked.size, 'song')}?`))) return;
     void save(`${label}: ${v} (${plural(ticked.size, 'song')})`.slice(0, 200), [...ticked].map((path) => ({ path, tags: { [bulkKey]: v } })));
   };
 
