@@ -96,12 +96,12 @@ export function kidRoutes(app: FastifyInstance, { db, limits }: Ctx) {
     const pin = (req.body as { pin?: unknown } | null)?.pin;
     const hashes = unlockHashes(db, user);
     if (!hashes.length) throw new HttpError(404, 'No grown-up PIN is set. A parent sets their PIN under Settings → Account, or an admin sets one under Settings → Users');
-    limits.login.hit(`pin:${user.id}`);
+    limits.pin.hit(`unlock:${user.id}`);
     let by: string | undefined;
     if (typeof pin === 'string') for (const h of hashes) if (await verifyPassword(pin, h.hash)) { by = h.by; break; }
     audit(db, { actorId: user.id, action: by ? 'kid.unlocked' : 'kid.pin_failed', ...(by && { detail: { by } }), ip: clientIp(req) });
     if (!by) throw new HttpError(403, "That's not the PIN");
-    limits.login.clear(`pin:${user.id}`);
+    limits.pin.clear(`unlock:${user.id}`);
     return { ok: true };
   });
 

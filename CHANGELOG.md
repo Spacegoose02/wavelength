@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+- **Security: PINs can no longer be guessed in a night (Hub).** The grown-up PIN, switching PINs and the family
+  picker's PINs allowed 10 tries a minute, and switching counted per device (a new sign-in started over) and the
+  picker per IP. Now each PIN gets 10 tries an hour and 25 a day, counted per PIN owner whoever asks
+  (`PinGuard` in `hub/src/http.ts`).
+- **Security: logins stay out of the Hub's log (Hub).** The request log kept each URL whole, including the Subsonic
+  relay password (`p=`), token and salt (`t=`, `s=`), the Audiobookshelf relay key (`k=`) and OIDC codes. These are
+  now logged as `[redacted]` (`redactUrl`). Clear the Hub container's older logs; to be safe, sign out other apps'
+  logins under Settings → Account so they get new passwords.
+- **Security: files passed on from other servers can't run as pages on the Hub (Hub).** Every `/api/`, `/nd/` and
+  `/rest/` answer now carries a sandboxing Content-Security-Policy, so an HTML or SVG file from Audiobookshelf or
+  Navidrome can't run script on the Hub's address, where the browser app keeps its sign-in.
+
 ## 0.67.0
 - **An artist under two names shows as one artist.** Navidrome and Plex make an artist out of each name in the
   tags, so an artist who changed names showed up twice, each with half the albums (Jeezy and Young Jeezy). The

@@ -269,13 +269,13 @@ export function familyRoutes(app: FastifyInstance, { db, config, limits }: Ctx) 
     if (parent) {
       // your own kid: no PIN
     } else if (pinHash) {
-      limits.login.hit(`switch:${device.id}:${target.id}`);
+      limits.pin.hit(`switch:${target.id}`);
       const pin = b.pin;
       if (!(typeof pin === 'string' && (await verifyPassword(pin, pinHash)))) {
         audit(db, { actorId: user.id, action: 'user.switch_failed', target: row.username, ip: clientIp(req) });
         throw new HttpError(403, `That’s not ${target.displayName}’s PIN`);
       }
-      limits.login.clear(`switch:${device.id}:${target.id}`);
+      limits.pin.clear(`switch:${target.id}`);
     } else if (!(target.role === 'kid' && user.role !== 'kid')) {
       throw new HttpError(409, `${target.displayName} hasn’t set a switching PIN yet (Settings → Account)`);
     }

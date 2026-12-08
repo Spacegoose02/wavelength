@@ -16,7 +16,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import type { Config } from './config.ts';
 import type { Db } from './db.ts';
 import { deviceForToken } from './devices.ts';
-import { HttpError, RateLimiter } from './http.ts';
+import { HttpError, PinGuard, RateLimiter, redactUrl } from './http.ts';
 import { permissionsFor } from './roles.ts';
 import { adminRoutes } from './routes/admin.ts';
 import { signInRoutes } from './routes/signins.ts';
@@ -105,7 +105,7 @@ declare module 'fastify' {
 export interface Ctx {
   db: Db;
   config: Config;
-  limits: { login: RateLimiter; pairing: RateLimiter; poll: RateLimiter };
+  limits: { login: RateLimiter; pairing: RateLimiter; poll: RateLimiter; pin: PinGuard };
   ytdlp: YtdlpRunner;
   library: Library;
   /** Clean versions downloaded into their own folder (cleanDownloads.ts). */
@@ -161,7 +161,11 @@ export interface Ctx {
 }
 
 export function buildApp(db: Db, config: Config, opts: { logger?: boolean; watchLibrary?: boolean; restart?: () => void; djProvider?: ProviderFactory; mixLookups?: MixLookups; listenBrainz?: ListenBrainz; tourFetch?: (url: string) => Promise<unknown>; videoSearch?: (q: string, n: number) => Promise<YtResult[]>; ttsFetch?: Fetch; stationChart?: (kid: boolean) => Promise<MixSong[]>; ollamaFetch?: Fetch; plexFetch?: Fetch; oidcFetch?: Fetch; spotifyFetch?: SpotifyFetch; songIdFetch?: Fetch; songIdConvert?: SongIdConverter } = {}): FastifyInstance {
-  const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 2 * 1024 * 1024 });
+  // Each request is logged with its URL: Subsonic apps and covers carry their login in it, so that's taken out first
+  const logger = opts.logger
+    ? { serializers: { req: (req: { method: string; url: string; host?: string; ip?: string }) => ({ method: req.method, url: redactUrl(req.url), host: req.host, remoteAddress: req.ip }) } }
+    : false;
+  const app = Fastify({ logger, bodyLimit: 2 * 1024 * 1024 });
   const lb = opts.listenBrainz ?? sharedListenBrainz();
   const ctx: Ctx = {
     db,
@@ -170,6 +174,7 @@ export function buildApp(db: Db, config: Config, opts: { logger?: boolean; watch
       login: new RateLimiter(10, 60_000), // per IP + username
       pairing: new RateLimiter(30, 60_000), // per IP
       poll: new RateLimiter(120, 60_000), // per IP
+      pin: new PinGuard(), // per PIN owner (kid unlock, switching, the family picker)
     },
     ytdlp: new YtdlpRunner(config.ytdlpBin, config.musicDir),
     charts: new ChartCache(),
@@ -273,6 +278,15 @@ export function buildApp(db: Db, config: Config, opts: { logger?: boolean; watch
     reply.header('access-control-allow-headers', 'authorization, content-type');
     reply.header('access-control-allow-methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
     if (req.method === 'OPTIONS') return reply.code(204).send();
+  });
+
+  // What the Hub passes on from other servers (Audiobookshelf, Navidrome, /api/fetch) is served from the Hub's own
+  // address, where the web app keeps its sign-in. An HTML or SVG file from one of them must never run as a page
+  // here, so every API answer without a policy of its own gets a sandbox. Pictures, audio and fetch() don't use it.
+  app.addHook('onSend', async (req, reply, payload) => {
+    if (!/^\/(api|nd|rest)\//.test(req.url) || reply.hasHeader('content-security-policy')) return payload;
+    reply.header('content-security-policy', "default-src 'none'; sandbox; frame-ancestors 'none'");
+    return payload;
   });
 
   // Who is calling. Routes decide what that allows with signedIn()/need().
