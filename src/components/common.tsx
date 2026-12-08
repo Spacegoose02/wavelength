@@ -1,3 +1,4 @@
+import { CARD_COVER_PX, ROW_COVER_PX, sizedCover } from '../lib/coverSize';
 import { Fragment, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { PlayedButton } from './PlayedButton';
 import { EpisodeVideoChip } from './VideoButton';
@@ -32,7 +33,9 @@ export function fmtTime(s?: number) {
   return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
 }
 
-export function Cover({ src, alt, round, className }: { src?: string; alt: string; round?: boolean; className?: string }) {
+export function Cover({ src: full, alt, round, className, px }: { src?: string; alt: string; round?: boolean; className?: string; px?: number }) {
+  // the small row covers (className tiny) always come small
+  const src = sizedCover(full, px ?? (className?.split(' ').includes('tiny') ? ROW_COVER_PX : undefined));
   // the picture that failed to load (or was a 1×1 placeholder, which SUB/WAVE serves for a DJ with no picture):
   // a new picture for the same card gets its own try
   const [failed, setFailed] = useState<string>();
@@ -100,7 +103,7 @@ export function AlbumCard({ album, onOpen, selected, badge, onPick }: { album: A
   return (
     <button className={cardClass(selected, !!onPick)} onClick={(e) => onOpen(album, e)} aria-pressed={selected}>
       <PickMarks x={album} selected={selected} badge={badge} onPick={onPick} />
-      <Cover src={albumArt(album)} alt={album.title} />
+      <Cover src={albumArt(album)} alt={album.title} px={CARD_COVER_PX} />
       <div className="card-title" title={album.title}><Rating explicit={explicitOfAlbum(album)} />{album.title}</div>
       <div className="card-sub">
         <SourceDots sourceIds={(album.refs ?? [album]).map((r) => r.sourceId)} />
@@ -117,7 +120,7 @@ export function ArtistCard({ artist, onOpen, selected, badge, onPick }: { artist
   return (
     <button className={cardClass(selected, !!onPick)} onClick={(e) => onOpen(artist, e)} aria-pressed={selected}>
       <PickMarks x={artist} selected={selected} badge={badge} onPick={onPick} />
-      <Cover src={artistArt(artist)} alt={artist.name} round />
+      <Cover src={artistArt(artist)} alt={artist.name} round px={CARD_COVER_PX} />
       <div className="card-title center">{artist.name}<AiBadge artist={artist.name} /></div>
       <div className="card-sub center"><SourceDots sourceIds={(artist.refs ?? [artist]).map((r) => r.sourceId)} /></div>
     </button>
