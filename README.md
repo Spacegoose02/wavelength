@@ -60,7 +60,7 @@ Grab the files from the [latest release](../../releases/latest):
 
 | Platform | File | Notes |
 |---|---|---|
-| Windows 10/11 | `Wavelength_x.y.z_x64-setup.exe` | Installer (recommended). A portable `Wavelength.exe` is attached too. |
+| Windows 10/11 | `Wavelength_x.y.z_x64-setup.exe` | Installer (recommended). A portable `Wavelength.exe` is attached too. If it's unsigned, Windows says "Windows protected your PC": click **More info → Run anyway**. |
 | macOS 11+ | `Wavelength_x.y.z_universal.dmg` | Apple silicon and Intel. If it's unsigned, right-click → **Open** the first time. |
 | Linux | `Wavelength_x.y.z_amd64.AppImage` or `.deb` | AppImage: `chmod +x` and run. Needs WebKitGTK 4.1 (Ubuntu 22.04+, Fedora 38+). |
 | Android phone / tablet / TV | `Wavelength-x.y.z-android.apk` | One APK for arm64 + armv7. Allow "install unknown apps" for your file manager. On Android 17+ tap **Allow** for local-network access, or it can't reach your servers. |
