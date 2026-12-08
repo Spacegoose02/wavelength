@@ -1,6 +1,35 @@
 # Changelog
 
 ## Unreleased
+- **Starts faster.** The code loaded at launch is about half what it was (928 KB down to 444 KB, 262 KB to 135 KB
+  zipped). The critters and their acts, the Hub admin pages, the album and artist editors and the QR code library
+  now load the first time they're used (`src/components/critters/names.ts`, `SignedOutLazy.tsx`,
+  `views/EditButtons.tsx`). The window also opens in your theme's colours instead of flashing white or the default
+  theme (`public/boot.js`, `backgroundColor` in `tauri.conf.json`).
+- **The app's own question boxes and toasts.** All 96 places that used the browser's `confirm`, `prompt` and
+  `alert` boxes now ask in Wavelength's own box: themed, kept in focus for a TV remote, Esc or Back to cancel,
+  passwords and PINs typed as dots, and risky questions start on Cancel with a red button named for the action.
+  **Play next**, **Add to queue**, **Copy** and finished deletes and merges show a short note at the bottom
+  (`src/lib/dialogs.ts`, `src/components/Dialogs.tsx`). See [Accessibility](docs/USER-GUIDE.md#accessibility).
+- **Albums and Artists scroll through the whole library.** The 600-card limit is gone: cards are drawn as you scroll
+  near them. Cards are only redrawn when they change, and typing in the filter stays quick on big libraries
+  (`useGrowing`, `useSteady` in `src/components/common.tsx`). **Select all** ticks every album that matches.
+- **Smaller covers where they're small.** Grid cards ask for 300 px covers and song rows for 120 px instead of
+  500 px, which uses much less memory scrolling a big grid on a TV box (`src/lib/coverSize.ts`).
+- **Keyboard shortcuts**, and **?** lists them: next and previous, skip 10 seconds, volume, shuffle, repeat, Now
+  Playing and the queue (`src/lib/shortcuts.ts`). See [Accessibility](docs/USER-GUIDE.md#accessibility).
+- **Less polling in the background.** Download progress, device and party lists, the deemix and Soulseek queues and
+  admin status stop checking the Hub while the app is minimized or the phone is locked, and catch up when it comes
+  back (`src/lib/everyVisible.ts`). The alarm, sleep timer, kid limits, resume, radio titles and play reporting keep
+  running.
+- **Wording.** Messages that only mentioned Navidrome now name the Hub too (Spotify import's Liked songs, Browse
+  and Favorites when empty, the yt-dlp and slskd folder notes, ReplayGain), **Navidrome accounts** no longer shows
+  in Settings search when the Hub is your server, and the three Hub catalog switches lose "(beta)". Apostrophes in
+  the app's text are all the same style now.
+- **Hub:** SQLite runs with `synchronous = NORMAL` (the usual setting with its write-ahead log: still safe after a
+  crash, without a disk sync on every play, heart and scrobble), and the browser version's files are compressed
+  once at full strength and kept in memory instead of on every request (`hub/src/web.ts`). **Hub update needed**
+  for these two.
 - **Headphone correction.** Pick your headphones or earbuds from AutoEq's free list of about 8,800 measured
   models, and Wavelength flattens their sound with that model's correction EQ. It runs after the 10-band EQ, so
   the presets and sliders still work on top, and it has its own on/off. The EQ curve shows the correction as a

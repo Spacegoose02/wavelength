@@ -98,7 +98,8 @@ shoulders, sleeve width, paw size and reach, and the legs, feet, neck and tail. 
 (arms about 138,268 and 262,268, the tail about 268,292, the country boot about 236,362); `Pivot` moves each of
 those parts so the pivot lands on the figure's own shoulder, tail root or foot.
 
-- **A critter (species):** faces live in `faces.tsx`, the species list in `species.tsx`.
+- **A critter (species):** faces live in `faces.tsx`, the species list in `species.tsx`, and its name and label in
+  `names.ts` (kept apart so menus and hints don't load the drawings at startup).
   1. Write a `MyFace` component in `faces.tsx`, in the house style: draw it in its own art frame and place it on
      the skeleton with `<Placed cx cy s>` (the drawing's centre goes to 200,178, scaled by `s`, about 0.8).
      `HeadShape` gives the head its outline, shading clipped inside it and the rim of stage light on the right
@@ -126,7 +127,8 @@ those parts so the pivot lands on the figure's own shoulder, tail root or foot.
   3. Fit the headwear, if it isn't the usual round head: `fit` resizes the shared hats, headphones and hoods
      (`w`, `lift`), stretches glasses over bigger eyes (`eyes`) and moves them to where the eyes are (`eyeY`,
      the eyes' line on the skeleton). Check it in a hat, shades and the nuclear hood.
-  4. Add an entry to `SPECIES` and its id to `Species` (`store/settings.ts`).
+  4. Add its noun and label to `SPECIES_NAMES` (`names.ts`), an entry to `SPECIES` (`{ ...speciesName('myid'), Face, figure }`)
+     and its id to `Species` (`store/settings.ts`).
   5. In `styles.css`, `.species-<id> { --skin: …; --skin-dark: …; --belly: …; }` (hands, thumbs, bare arms
      and legs; `--belly` for necklines) and its
      face colours beside the others. Face colours stay fixed on every skin.
@@ -163,7 +165,8 @@ those parts so the pivot lands on the figure's own shoulder, tail root or foot.
      only if the act covers the mouth.
   4. Colours: `.critter-myact …` rules at the end of `styles.css`. Clothes, instruments and lights use
      `--accent` / `--viz-*`; use `var(--skin)` for bare arms (`.critter-myact .sleeve`).
-  5. Add its id to `Act` (`store/settings.ts`) and an entry to `ACTS` (`Critter.tsx`). That's all the
+  5. Add its id to `Act` (`store/settings.ts`), its label and blurb to `ACT_NAMES` (`names.ts`) and its scene to
+     `SCENES` (`Critter.tsx`). That's all the
      wiring: **Switch act** and the Settings cards read the list. Add a row to the act table in the
      [user guide](USER-GUIDE.md#critters).
 - **Another drive:** the drives share one car, road and set of moves (`DriveScene` in `Drive.tsx`). A new place

@@ -1,5 +1,5 @@
 import { ask, tell, toast } from '../lib/dialogs';
-import { useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { ArtistAbout } from '../components/ArtistAbout';
 import { ArtistMembers } from '../components/ArtistMembers';
 import { useCatalog } from '../store/catalog';
@@ -13,7 +13,7 @@ import { stationToTrack } from '../sources/radio';
 import type { Album, Artist, SourceConfig, Track } from '../sources/types';
 import { browserFetchHint, gatewayHint, isTauri } from '../lib/http';
 import { SOURCE_COLORS } from '../sources/types';
-import { AlbumCard, ArtistCard, ArtistCredit, Cover, Rating, Empty, Grid, SourceDots, Spinner, TrackList, fmtTime } from '../components/common';
+import { AlbumCard, ArtistCard, ArtistCredit, Cover, Rating, Empty, Grid, SourceDots, Spinner, TrackList, fmtTime, useGrowing, useSteady } from '../components/common';
 import { IconDownload, IconPlay, IconShuffle } from '../components/Icons';
 import { AddToPlaylist } from '../components/AddToPlaylist';
 import { ShareButton } from '../components/ShareButton';
@@ -203,19 +203,26 @@ export function Albums() {
   const setQ = useBrowseFilters((s) => s.setAlbums);
   // the Hub's styles, moods and collections, which the filters read
   const tagsAt = useItemTags().albums;
+  // typing stays quick: the grid catches up a moment later
+  const typed = useDeferredValue(filter);
   const shown = useMemo(() => {
-    const f = filter.toLowerCase();
+    const f = typed.toLowerCase();
     return queryAlbums(albums.filter(
       (a) => (!f || a.title.toLowerCase().includes(f) || a.artist.toLowerCase().includes(f)) &&
         (!only || (a.refs ?? [a]).some((r) => r.sourceId === only)) && !hidden.album(a),
     ), q, q.sort);
-  }, [albums, filter, only, hidden, q, tagsAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [albums, typed, only, hidden, q, tagsAt]); // eslint-disable-line react-hooks/exhaustive-deps
   const musicSources = sources.filter((s) => s.enabled && (s.kind === 'navidrome' || s.kind === 'plex'));
   const cardKey = (a: Album) => `${a.sourceId}:${a.id}`;
   // what can be ticked: the cards on screen (a version hidden by Settings → Playback isn't)
   const otherVersion = useVersionHidden();
-  const selectable = useMemo(() => shown.slice(0, 600).filter((a) => !otherVersion(a)), [shown, otherVersion]);
+  const selectable = useMemo(() => shown.filter((a) => !otherVersion(a)), [shown, otherVersion]);
   const sel = useSelection(selectable, cardKey);
+  // the whole library scrolls; cards are drawn as they come near the screen
+  // starts over on a new filter or sort, not when a card's heart or tags change
+  const grow = useGrowing(shown.length, `${typed}|${only}|${JSON.stringify(q)}`);
+  const open = useSteady((x: Album, e?: React.MouseEvent) => sel.click(x, e) || openAlbum(x));
+  const pick = useSteady(sel.pick);
   return (
     <div className="page">
       <header className="page-head">
@@ -242,11 +249,11 @@ export function Albums() {
       )}
       <BrowseFilters albums={albums} q={q} set={setQ} sorts={ALBUM_SORTS} />
       {!filter && !isFiltered(q) && <NoLibrary count={albums.length} />}
-      <Grid>{shown.slice(0, 600).map((a) => (
-        <AlbumCard key={cardKey(a)} album={a} onOpen={(x, e) => sel.click(x, e) || openAlbum(x)} onPick={sel.pick}
+      <Grid>{shown.slice(0, grow.count).map((a) => (
+        <AlbumCard key={cardKey(a)} album={a} onOpen={open} onPick={pick}
           selected={sel.isPicked(a)} badge={sel.badge(a)} />
       ))}</Grid>
-      {shown.length > 600 && <p className="muted center">Showing 600 of {shown.length} — filter to narrow down.</p>}
+      <div ref={grow.end} aria-hidden />
     </div>
   );
 }
@@ -262,12 +269,16 @@ export function Artists() {
   const kid = useIsKid();
   const canEdit = useCan('library.edit');
   const [busy, setBusy] = useState<string>();
+  const typed = useDeferredValue(filter);
   const shown = useMemo(
-    () => queryArtists(artists.filter((a) => [a.name, ...(a.aliases ?? [])].some((n) => n.toLowerCase().includes(filter.toLowerCase())) && !hidden.artist(a)), albums, q, q.sort),
-    [artists, albums, filter, hidden, q, tagsAt], // eslint-disable-line react-hooks/exhaustive-deps
+    () => queryArtists(artists.filter((a) => [a.name, ...(a.aliases ?? [])].some((n) => n.toLowerCase().includes(typed.toLowerCase())) && !hidden.artist(a)), albums, q, q.sort),
+    [artists, albums, typed, hidden, q, tagsAt], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const selectable = useMemo(() => shown.slice(0, 600), [shown]);
+  const selectable = shown;
   const sel = useSelection(selectable, (a: Artist) => `${a.sourceId}:${a.id}`);
+  const grow = useGrowing(shown.length, `${typed}|${JSON.stringify(q)}`);
+  const open = useSteady((x: Artist, e?: React.MouseEvent) => sel.click(x, e) || go({ view: 'artist', artist: x }));
+  const pick = useSteady(sel.pick);
   const chosen = sel.chosen;
   const play = (how: PlayHow) => withBusy(setBusy, 'Loading songs…', async () => playAll(await tracksOfArtists(chosen), how));
   const merge = () => withBusy(setBusy, 'Reading tags…', async () => {
@@ -293,11 +304,12 @@ export function Artists() {
       <BrowseFilters albums={albums} q={q} set={setQ} sorts={ARTIST_SORTS} />
       {!filter && !isFiltered(q) && <NoLibrary count={artists.length} />}
       <Grid>
-        {selectable.map((a) => (
-          <ArtistCard key={`${a.sourceId}:${a.id}`} artist={a} onOpen={(x, e) => sel.click(x, e) || go({ view: 'artist', artist: x })} onPick={sel.pick}
+        {shown.slice(0, grow.count).map((a) => (
+          <ArtistCard key={`${a.sourceId}:${a.id}`} artist={a} onOpen={open} onPick={pick}
             selected={sel.isPicked(a)} badge={sel.badge(a)} />
         ))}
       </Grid>
+      <div ref={grow.end} aria-hidden />
     </div>
   );
 }

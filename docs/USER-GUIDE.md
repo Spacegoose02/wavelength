@@ -1862,6 +1862,15 @@ other and with their own kids; kids only with their parents. A Hub admin can tur
   "1:02 of 3:45", and the volume reads as a percentage.
 - **Keyboard.** Tab moves through everything, with a visible outline. On a song, **Shift+F10** (or the menu key)
   opens the song menu: arrows move through it, Enter picks, Esc closes it and puts you back on the song.
+- **Keyboard shortcuts.** Press **?** for the list. **Space** plays or pauses, **Ctrl+→ / Ctrl+←** (⌘ on a Mac) go to
+  the next or previous song, **Shift+→ / Shift+←** skip 10 seconds, **Ctrl+↑ / Ctrl+↓** change the volume, **S** and
+  **R** switch shuffle and repeat, **N** opens Now Playing, **Q** the queue, **Ctrl+F** search and **Alt+←** goes back
+  a page. Letters do nothing while you're typing in a box, and plain arrows are left for moving around (and for a TV
+  remote).
+- **Questions and notes.** When Wavelength asks before doing something (deleting, signing out, removing a key) it
+  asks in its own box, not the browser's. One that can't be easily undone has a red button named for what it does
+  and starts on **Cancel**, so a stray Enter or remote press doesn't do it. Esc or Back cancels, and passwords and
+  PINs are typed as dots. Short notes ("Added to queue", "Copied") show at the bottom for a few seconds.
 - **Less motion.** **Settings → Themes & critters → Theme → Motion**: *Like my device* (the default) follows your system's
   reduce-motion setting; *Less motion* stops the scrolling song name and other animations, and the critters and
   visualizers draw a couple of still frames a second instead of moving; *Full motion* always animates. It follows

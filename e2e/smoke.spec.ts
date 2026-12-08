@@ -246,3 +246,39 @@ test('headphone correction: search AutoEq, pick a model, then switch it off', as
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('tonearm.settings')!).state.headphones);
   expect(saved).toMatchObject({ enabled: false, name: 'Sennheiser HD 600', preamp: -6.4 });
 });
+
+test("deleting a playlist asks in the app's own box: Cancel keeps it, Delete removes it", async ({ page }) => {
+  let native = false;
+  page.on('dialog', (d) => {
+    native = true;
+    void d.dismiss();
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem('tonearm.library', JSON.stringify({ state: { playlists: [{ id: 'p1', name: 'Leg day', tracks: [], createdAt: 0, updatedAt: 0 }], history: [] }, version: 0 }));
+  });
+  await page.goto('/');
+  await page.locator('.side-item', { hasText: 'Leg day' }).dispatchEvent('click');
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  const box = page.getByRole('alertdialog');
+  await expect(box).toContainText('Delete "Leg day"?');
+  // a risky question starts on Cancel
+  await expect(box.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(box).toHaveCount(0);
+  await expect(page.locator('.side-item', { hasText: 'Leg day' })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(page.locator('.side-item', { hasText: 'Leg day' })).toHaveCount(0);
+  expect(native).toBe(false);
+});
+
+test('? lists the keyboard shortcuts', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('nav.sidebar')).toBeVisible();
+  await page.locator('body').click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press('Shift+Slash');
+  const sheet = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+  await expect(sheet).toContainText('Next song');
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+});

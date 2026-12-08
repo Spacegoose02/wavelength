@@ -1,6 +1,6 @@
 import { toast } from '../lib/dialogs';
 import { CARD_COVER_PX, ROW_COVER_PX, sizedCover } from '../lib/coverSize';
-import { Fragment, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, memo, useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { PlayedButton } from './PlayedButton';
 import { EpisodeVideoChip } from './VideoButton';
 import { useSettings } from '../store/settings';
@@ -94,7 +94,8 @@ const cardClass = (selected?: boolean, pickable?: boolean) =>
   `card ${selected !== undefined || pickable ? 'selectable' : ''} ${selected ? 'selected' : ''}`;
 
 /** `selected`: the card is in a list being picked from (Albums → Select); tapping it ticks it instead of opening it. */
-export function AlbumCard({ album, onOpen, selected, badge, onPick }: { album: Album } & Pickable<Album>) {
+/** Memoized: a grid redraws only the cards whose album, tick or badge changed (pass steady `onOpen` / `onPick`, see useSteady). */
+export const AlbumCard = memo(function AlbumCard({ album, onOpen, selected, badge, onPick }: { album: Album } & Pickable<Album>) {
   const hidden = useHidden();
   const otherVersion = useVersionHidden();
   useRatings((s) => s.ratings);
@@ -112,9 +113,9 @@ export function AlbumCard({ album, onOpen, selected, badge, onPick }: { album: A
       </div>
     </button>
   );
-}
+});
 
-export function ArtistCard({ artist, onOpen, selected, badge, onPick }: { artist: Artist } & Pickable<Artist>) {
+export const ArtistCard = memo(function ArtistCard({ artist, onOpen, selected, badge, onPick }: { artist: Artist } & Pickable<Artist>) {
   const hidden = useHidden();
   useArtworkList();
   if (hidden.artist(artist)) return null;
@@ -126,10 +127,46 @@ export function ArtistCard({ artist, onOpen, selected, badge, onPick }: { artist
       <div className="card-sub center"><SourceDots sourceIds={(artist.refs ?? [artist]).map((r) => r.sourceId)} /></div>
     </button>
   );
-}
+});
 
 export function Grid({ children }: { children: ReactNode }) {
   return <div className="grid">{children}</div>;
+}
+
+/**
+ * A function that keeps the same identity across renders but always runs the latest version: for card callbacks,
+ * so memoized cards aren't all redrawn because a new arrow was made on each render.
+ */
+export function useSteady<A extends unknown[], R>(fn: (...args: A) => R): (...args: A) => R {
+  const ref = useRef(fn);
+  ref.current = fn;
+  return useCallback((...args: A) => ref.current(...args), []);
+}
+
+/** Cards a growing grid draws at first, and adds each time its end comes into view. */
+export const GROW_CARDS = 120;
+
+/**
+ * How many of `total` cards to draw, growing as the end of the grid scrolls into view (like a TrackList with
+ * `grow`), so a big library scrolls all the way without drawing thousands of cards up front. Starts over when
+ * `reset` changes (a new filter or sort). Put `end` on an element after the grid.
+ */
+export function useGrowing(total: number, reset: unknown) {
+  const [count, setCount] = useState(GROW_CARDS);
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    setCount(GROW_CARDS);
+  }, [reset]);
+  useEffect(() => {
+    const el = end.current;
+    if (!el || count >= total || typeof IntersectionObserver === 'undefined') return;
+    const seen = new IntersectionObserver((e) => {
+      if (e.some((x) => x.isIntersecting)) setCount((n) => n + GROW_CARDS);
+    }, { rootMargin: '800px' });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [count, total]);
+  return { count: typeof IntersectionObserver === 'undefined' ? total : Math.min(count, total), end };
 }
 
 interface TrackListProps {
