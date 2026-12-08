@@ -13,8 +13,9 @@ import { getUserBySso, getUserForLogin, type User } from './users.ts';
  *
  * A sign-in that belongs to one profile (users.password_hash / users.sso_subject) skips the picker, as before.
  *
- * The family token is signed, not stored: `wlf_<id>.<epoch>.<mac>`. Changing the sign-in's password or
- * tinyauth name, or "Sign out everywhere", bumps `epoch`, which ends every token handed out before.
+ * The family token is signed, not stored: `wlf_<id>.<epoch>.<day>.<mac>`. Changing the sign-in's password or
+ * tinyauth name, or "Sign out everywhere", bumps `epoch`, which ends every token handed out before. A token also
+ * ends FAMILY_TOKEN_DAYS after `day`; showing the picker hands out a new one.
  */
 
 export interface FamilyLogin {
@@ -97,7 +98,8 @@ export function updateFamilyLogin(db: Db, id: number, p: { username?: string | n
   checkFree(db, { username: p.username, ssoSubject: p.ssoSubject }, id);
   // a new password or identity ends the old devices' pickers, as a password change would
   const bump = p.signOutEverywhere || p.passwordHash !== undefined || (p.ssoSubject !== undefined && p.ssoSubject !== cur.sso_subject) ? 1 : 0;
-  db.prepare('UPDATE family_logins SET username = ?, password_hash = ?, sso_subject = ?, epoch = epoch + ? WHERE id = ?').run(next.username, next.password_hash, next.sso_subject, bump, id);
+  const newSso = p.ssoSubject !== undefined && p.ssoSubject !== cur.sso_subject;
+  db.prepare(`UPDATE family_logins SET username = ?, password_hash = ?, sso_subject = ?, epoch = epoch + ?${newSso ? ', sso_oidc_pin = NULL' : ''} WHERE id = ?`).run(next.username, next.password_hash, next.sso_subject, bump, id);
   return getFamilyLogin(db, id)!;
 }
 
@@ -118,18 +120,37 @@ export async function checkFamilyPassword(db: Db, username: string, password: st
 // ---- the family token and the profile picker ----
 
 const mac = (secret: Buffer, id: number, epoch: number) => hmac(secret, `family-login:${id}:${epoch}`);
+const macDay = (secret: Buffer, id: number, epoch: number, day: number) => hmac(secret, `family-login:${id}:${epoch}:${day}`);
 
-export function familyToken(db: Db, secret: Buffer, loginId: number): string {
+const DAY_MS = 24 * 60 * 60_000;
+/**
+ * A family token ends this many days after it was handed out. Every time the device shows the picker it gets a new
+ * one (POST /auth/family), so only a device nobody has opened the picker on for that long has to sign in again.
+ */
+export const FAMILY_TOKEN_DAYS = 90;
+/** Tokens from before they carried a date (`wlf_<id>.<epoch>.<mac>`) still work until then, and are swapped on use. */
+export const OLD_FAMILY_TOKENS_UNTIL = Date.UTC(2027, 3, 1);
+
+/** `wlf_<id>.<epoch>.<day handed out>.<mac>` */
+export function familyToken(db: Db, secret: Buffer, loginId: number, now = Date.now()): string {
   const r = row(db, 'id', loginId)!;
-  return `wlf_${r.id}.${r.epoch}.${mac(secret, r.id, r.epoch)}`;
+  const day = Math.floor(now / DAY_MS);
+  return `wlf_${r.id}.${r.epoch}.${day}.${macDay(secret, r.id, r.epoch, day)}`;
 }
 
 /** The family sign-in a token belongs to, if the token is still good. */
-export function checkFamilyToken(db: Db, secret: Buffer, token: unknown): FamilyLogin | undefined {
-  const m = typeof token === 'string' ? /^wlf_(\d+)\.(\d+)\.([\w-]+)$/.exec(token) : null;
+export function checkFamilyToken(db: Db, secret: Buffer, token: unknown, now = Date.now()): FamilyLogin | undefined {
+  const m = typeof token === 'string' ? /^wlf_(\d+)\.(\d+)\.(?:(\d+)\.)?([\w-]+)$/.exec(token) : null;
   if (!m) return undefined;
   const r = row(db, 'id', Number(m[1]));
-  if (!r || r.epoch !== Number(m[2]) || !safeEqual(m[3], mac(secret, r.id, r.epoch))) return undefined;
+  if (!r || r.epoch !== Number(m[2])) return undefined;
+  if (m[3] === undefined) {
+    if (now >= OLD_FAMILY_TOKENS_UNTIL || !safeEqual(m[4], mac(secret, r.id, r.epoch))) return undefined;
+  } else {
+    const day = Number(m[3]);
+    if (!safeEqual(m[4], macDay(secret, r.id, r.epoch, day))) return undefined;
+    if (day * DAY_MS + FAMILY_TOKEN_DAYS * DAY_MS < now || day * DAY_MS > now + DAY_MS) return undefined;
+  }
   return toLogin(r);
 }
 
@@ -139,13 +160,28 @@ export interface PickProfile {
   role: string;
   /** Picking it asks for the profile's switching PIN. */
   needsPin: boolean;
+  /**
+   * A grown-up in a family with kids who hasn't set a switching PIN yet: shown, but can't be picked until they set
+   * one, so a kid on the shared device can't step into their profile (the same rule as POST /api/me/switch).
+   */
+  needsPinSetup?: true;
 }
 
-/** Profiles a family sign-in may pick: the family's active people; admins only once they've set a PIN. */
+/**
+ * Profiles a family sign-in may pick: the family's active people; admins only once they've set a PIN. In a family
+ * with kids, grown-ups only once they've set one too (`needsPinSetup`).
+ */
 export function pickable(db: Db, familyId: number): (PickProfile & { user: User })[] {
-  return familyMembers(db, familyId)
-    .filter((u) => !u.disabled && (u.role !== 'admin' || u.hasSwitchPin))
-    .map((u) => ({ id: u.id, displayName: u.displayName, role: u.role, needsPin: u.hasSwitchPin, user: u }));
+  const people = familyMembers(db, familyId).filter((u) => !u.disabled && (u.role !== 'admin' || u.hasSwitchPin));
+  const kids = people.some((u) => u.role === 'kid');
+  return people.map((u) => ({
+    id: u.id,
+    displayName: u.displayName,
+    role: u.role,
+    needsPin: u.hasSwitchPin,
+    ...(kids && u.role !== 'kid' && !u.hasSwitchPin && { needsPinSetup: true as const }),
+    user: u,
+  }));
 }
 
 /** What the device gets back after signing in with a family sign-in, instead of a session. */

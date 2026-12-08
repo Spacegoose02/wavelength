@@ -849,6 +849,13 @@ const MIGRATIONS: (string | ((db: Db) => void))[] = [
     PRIMARY KEY (user_id, song_id)
   );
   `,
+  // the provider account (OIDC issuer, client ID and sub) that first signed into a profile or family sign-in (sso.ts checkOidcPin)
+  (db) => {
+    for (const t of ['users', 'family_logins']) {
+      const cols = db.prepare(`PRAGMA table_info(${t})`).all() as { name: string }[];
+      if (!cols.some((c) => c.name === 'sso_oidc_pin')) db.exec(`ALTER TABLE ${t} ADD COLUMN sso_oidc_pin TEXT`);
+    }
+  },
 ];
 
 /** The schema version this Hub writes; a backup from a newer Hub can't be restored into it. */

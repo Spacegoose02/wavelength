@@ -147,6 +147,8 @@ export interface HubPickProfile {
   displayName: string;
   role: HubRole;
   needsPin: boolean;
+  /** A grown-up in a family with kids without a switching PIN yet: can't be picked until they set one. */
+  needsPinSetup?: boolean;
 }
 
 /** What a family sign-in answers instead of a session: pick who's listening. */

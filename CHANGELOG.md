@@ -30,6 +30,17 @@
   crash, without a disk sync on every play, heart and scrobble), and the browser version's files are compressed
   once at full strength and kept in memory instead of on every request (`hub/src/web.ts`). **Hub update needed**
   for these two.
+- **Security: kids can't pick a grown-up's profile on a family device (Hub, app).** In a family with kids, a grown-up
+  now needs a switching PIN before **Who's listening?** opens their profile; until then it's greyed out with a note.
+  Switching profiles already worked this way.
+- **Security: a single sign-on account can't be taken over by renaming (Hub).** The first OIDC sign-in into a profile
+  or family sign-in keeps the provider's own id for the account, and later sign-ins under the same username must be
+  that account. Clearing or changing the SSO name in People starts over. Hub migration adds `sso_oidc_pin`.
+- **Security: the Hub can't be used to look around your home network (Hub).** The radio title lookup and yt-dlp
+  links refuse loopback, private and link-local addresses for anyone but an admin, checked on every redirect and
+  connecting to the address that was checked. Stations on the Hub's radio list still work for everyone.
+- **Security: family sign-ins end after 90 days unused (Hub, app).** Family tokens now carry the day they were
+  handed out and end 90 days later; showing the picker renews them. Older tokens work until 1 April 2027.
 - **Security: PINs can no longer be guessed in a night (Hub).** The grown-up PIN, switching PINs and the family
   picker's PINs allowed 10 tries a minute, and switching counted per device (a new sign-in started over) and the
   picker per IP. Now each PIN gets 10 tries an hour and 25 a day, counted per PIN owner whoever asks

@@ -162,7 +162,12 @@ knew who you were).
 cookie, and a `nonce`. It sends the client secret only to tinyauth's token endpoint, checks the ID token's
 signature against tinyauth's published keys, and checks its issuer, audience, expiry and nonce. It reads groups
 from the userinfo endpoint when the ID token leaves them out. The person is matched by `preferred_username`, not
-`sub`, because tinyauth's `sub` changes if the client ID does. The result is kept for 15 minutes in a signed,
+`sub`, because tinyauth's `sub` changes if the client ID does. But the first OIDC sign-in into a profile or family
+sign-in also keeps the provider's own id for that account (issuer, client ID and `sub`, `sso_oidc_pin`), and from
+then on only that account gets in under the name: someone who later takes the same username at the provider is
+refused ("isn't the account that was linked before"). A new issuer or client ID keeps the next account instead, and
+changing or clearing the profile's SSO name in People starts over (`checkOidcPin` in `hub/src/sso.ts`). With a
+provider where people pick their own usernames, still give admins by group rather than by name. The result is kept for 15 minutes in a signed,
 HttpOnly cookie (`wl_sso`, only for `/auth/`), which the single sign-on pages read just as they read the proxy's
 headers:
 
@@ -1029,13 +1034,17 @@ with one, on any device and any way (password, **Sign in with tinyauth**, a pair
 tinyauth), shows **Who's listening?** with the family's profiles, Netflix-style:
 
 - a profile with a switching PIN asks for it; one without opens straight away (kids usually);
+- **in a family with kids, grown-ups only open once they have a switching PIN** (shown greyed out until then), so
+  a kid on the shared device can't step into a parent's profile, the same rule as switching profiles;
 - **admin profiles only show once they have a switching PIN**, so a shared family password never opens an admin
   profile by itself;
 - **Stay signed in on this device** (on by default): the device opens straight into that profile until someone
   signs out. Off: next time the app opens it asks who's listening again (its session for that profile is signed out).
   Signing out of a profile goes back to the picker; **Use a different sign-in** forgets the family sign-in.
 
-The device keeps a signed **family token** (`wlf_…`, in the keychain), not a password. **Set password**, a new
+The device keeps a signed **family token** (`wlf_…`, in the keychain), not a password. It ends 90 days after it was
+handed out; each time the device shows the picker it gets a new one, so only a device left unopened that long has to
+sign in again (older tokens, without a date, work until 1 April 2027 and are swapped on use). **Set password**, a new
 tinyauth name or **Sign out devices** on the family sign-in ends every family token handed out before; profiles
 already picked stay signed in (sign them out under Signed-in devices). Usernames and tinyauth names are unique
 across profiles and family sign-ins, so every sign-in means one thing. A profile's own sign-in (People → **SSO** or
@@ -1361,7 +1370,7 @@ with a 4xx status.
 | `POST /auth/setup` | anyone, empty Hub only | `{ username, password, displayName?, deviceName?, platform? }` → session |
 | `POST /auth/login` | anyone | `{ username, password, deviceName?, platform? }` → session, or `{ pick: { familyToken, family, profiles } }` for a family sign-in |
 | `POST /auth/family` | a family token | `{ familyToken }` → `{ pick }` again (the picker on a device that didn't stay signed in) |
-| `POST /auth/pick` | a family token | `{ familyToken, userId, pin?, deviceName?, platform? }` → session for that profile; `401 { pin: true }` when its PIN is needed or wrong |
+| `POST /auth/pick` | a family token | `{ familyToken, userId, pin?, deviceName?, platform? }` → session for that profile; `401 { pin: true }` when its PIN is needed or wrong; `403 { needsPinSetup: true }` for a grown-up without a PIN in a family with kids. PIN tries: 10 an hour and 25 a day per profile, shared with switching |
 | `POST /auth/sso/session` | tinyauth, `X-Wavelength-Web: 1` | the web page's own sign-in: session or `{ pick }`; `403 { notLinked }` when tinyauth's name isn't linked |
 | `GET /auth/sso/web` | tinyauth | through tinyauth's login, then back to `/?sso=1` |
 | `POST /auth/device` | anyone | `{ deviceName?, platform? }` → `{ deviceCode, userCode, verificationUrl, verificationUrlComplete, expiresIn, interval }` |
@@ -1523,7 +1532,7 @@ with a 4xx status.
 | `GET /nd/:id/rest/:method` | relay login | Navidrome through the Hub (Subsonic, `t`+`s` or `p`); see "Navidrome through the Hub" |
 | `POST /nd/:id/auth/login`, `GET /nd/:id/api/song` | relay login | Navidrome's own API through the Hub, for play history only |
 | `GET /api/fetch?url=` | signed in | for the browser: fetches a page from Deezer's API, iHeart, Billboard, Apple's charts feed, RadioWave Monitor or Spotify's public pages (https only, nothing else) |
-| `GET /api/radio/now-playing?url=` | signed in | for the browser: the song title a radio station sends inside its stream (ICY metadata) → `{ icy, title }`; `icy: false` when the station sends none. Reads one metadata block (at most ~260 KB) and hangs up; one read per station is shared for 10 s. Only the title comes back, never the stream |
+| `GET /api/radio/now-playing?url=` | signed in | for the browser: the song title a radio station sends inside its stream (ICY metadata) → `{ icy, title }`; `icy: false` when the station sends none. Reads one metadata block (at most ~260 KB) and hangs up; one read per station is shared for 10 s. Only the title comes back, never the stream. Addresses on the Hub's own network (loopback, private, link-local) are for admins only (`403`), unless the station is on the Hub's radio list, so the Hub can't be used to look around the home network (`hub/src/netGuard.ts`; yt-dlp links follow the same rule) |
 | `GET /api/discover/fetch?url=` | signed in | Discover's charts from the Hub's copy (same sites as `/api/fetch`). Kept in memory, fetched again every 30 minutes while anyone opened it in the last 3 days; a copy over 30 minutes old is sent at once and refreshed behind the scenes, and when the site fails the last good copy is sent. Headers: `x-wavelength-fetched-at` (ISO time), `x-wavelength-stale: 1` when the site failed or the copy is being refreshed |
 | `GET /api/admin/catalog` | `server.view` | the music catalog: `{ blocked, files, failed, linked, navidromeSongs, scanning, progress: { step: walking\|reading, done, total } \| null, lastScanAt, lastScanMs, lastChanges: { added, changed, removed }, lastLinkAt, lastError, serve, serving, stream, streaming, missing: [{ title, artist, album, path }], summary: { albums, artists, hours, untagged, unlinked, formats, genres, failed } }` |
 | `GET /api/radio/stations` | signed in | internet radio stations on the Hub: `{ imported, importedAt, stations: [{ id, name, streamUrl, homePageUrl, logoUrl }] }` (`logoUrl` '' for none) |

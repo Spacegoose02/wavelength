@@ -12,6 +12,8 @@ const CLIENT_SECRET = 'example-client-secret-placeholder';
 const OIDC = { oidc: true, oidcIssuer: ISSUER, oidcClientId: CLIENT_ID, oidcClientSecret: CLIENT_SECRET };
 
 interface Person {
+  /** The provider's own id for the account; `sub-<username>` when left out. */
+  sub?: string;
   preferred_username?: string;
   name?: string;
   email?: string;
@@ -160,6 +162,32 @@ test('OIDC groups (from userinfo) make admins, and strangers are refused', async
   const stranger = await pairViaOidc(app, provider, { preferred_username: 'stranger' });
   assert.match(stranger.confirm.body, /isn't linked to a Wavelength account/);
   assert.notEqual(stranger.token.status, 200);
+});
+
+test('a profile stays with the provider account that first signed into it, not whoever takes the username later', async () => {
+  const provider = fakeProvider();
+  const { app, tokens, ids } = await seeded(OIDC, {}, { oidcFetch: provider.fetchFn });
+  await json(app, 'POST', '/api/admin/users', { token: tokens.admin, body: { username: 'sam', role: 'member', ssoSubject: 'sam' } });
+  assert.equal((await pairViaOidc(app, provider, { sub: 'account-1', preferred_username: 'sam' })).token.status, 200);
+  assert.equal((await pairViaOidc(app, provider, { sub: 'account-1', preferred_username: 'sam' })).token.status, 200, 'the same account again');
+
+  // someone else renames themselves "sam" at the provider
+  const impostor = await pairViaOidc(app, provider, { sub: 'account-2', preferred_username: 'sam' });
+  assert.match(impostor.confirm.body, /isn&#39;t the account that was linked/);
+  assert.notEqual(impostor.token.status, 200);
+
+  // the admin links single sign-on again (a new name, or the same after clearing it): the next account is kept
+  const sam = (await json(app, 'GET', '/api/admin/users', { token: tokens.admin })).body.users.find((u: { username: string }) => u.username === 'sam');
+  await json(app, 'PATCH', `/api/admin/users/${sam.id}`, { token: tokens.admin, body: { ssoSubject: null } });
+  await json(app, 'PATCH', `/api/admin/users/${sam.id}`, { token: tokens.admin, body: { ssoSubject: 'sam' } });
+  assert.equal((await pairViaOidc(app, provider, { sub: 'account-2', preferred_username: 'sam' })).token.status, 200);
+
+  // family sign-ins too
+  const fam = (await json(app, 'POST', '/api/admin/families', { token: tokens.admin, body: { name: 'Smith' } })).body.family;
+  await json(app, 'PUT', `/api/admin/users/${ids.member}/family`, { token: tokens.admin, body: { familyId: fam.id } });
+  await json(app, 'POST', '/api/admin/family-logins', { token: tokens.admin, body: { familyId: fam.id, ssoSubject: 'smiths' } });
+  assert.equal((await pairViaOidc(app, provider, { sub: 'family-1', preferred_username: 'smiths' })).token.status, 200);
+  assert.notEqual((await pairViaOidc(app, provider, { sub: 'family-2', preferred_username: 'smiths' })).token.status, 200);
 });
 
 test('a family sign-in through OIDC ends at the profile picker', async () => {

@@ -1,5 +1,6 @@
 import { connect as tcpConnect, type Socket } from 'node:net';
 import { connect as tlsConnect } from 'node:tls';
+import { LocalAddressError, publicAddress } from './netGuard.ts';
 
 /**
  * Song titles from inside internet radio streams (ICY / "Shoutcast" metadata), for the browser app, which can't
@@ -67,10 +68,19 @@ export function streamUrl(raw: string): URL {
 export class IcyError extends Error {}
 
 /** Ask a station for its current title, following up to 3 redirects. */
-export async function readStationTitle(raw: string, timeoutMs = TIMEOUT_MS): Promise<IcyResult> {
+export async function readStationTitle(raw: string, timeoutMs = TIMEOUT_MS, publicOnly = false): Promise<IcyResult> {
   let url = streamUrl(raw);
   for (let hop = 0; hop < 4; hop++) {
-    const r = await readOnce(url, timeoutMs);
+    // `publicOnly` (not an admin): each hop's address is checked, and that address is the one connected to (netGuard.ts)
+    let ip: string | undefined;
+    if (publicOnly) {
+      try {
+        ip = await publicAddress(url.hostname);
+      } catch (e) {
+        throw new IcyError(e instanceof LocalAddressError ? e.message : `Couldn't reach ${url.hostname}`);
+      }
+    }
+    const r = await readOnce(url, timeoutMs, ip);
     if ('location' in r) {
       url = streamUrl(new URL(r.location, url).toString());
       continue;
@@ -80,12 +90,12 @@ export async function readStationTitle(raw: string, timeoutMs = TIMEOUT_MS): Pro
   throw new IcyError('Too many redirects');
 }
 
-function readOnce(url: URL, timeoutMs: number): Promise<IcyResult | { location: string }> {
+function readOnce(url: URL, timeoutMs: number, ip?: string): Promise<IcyResult | { location: string }> {
   return new Promise((resolve, reject) => {
     const https = url.protocol === 'https:';
     const port = Number(url.port) || (https ? 443 : 80);
     const host = url.hostname.replace(/^\[|\]$/g, '');
-    const sock: Socket = https ? tlsConnect({ host, port, servername: /^[\d.:]+$/.test(host) ? undefined : host }) : tcpConnect({ host, port });
+    const sock: Socket = https ? tlsConnect({ host: ip ?? host, port, servername: /^[\d.:]+$/.test(host) ? undefined : host }) : tcpConnect({ host: ip ?? host, port });
     let settled = false;
     const done = (fn: () => void) => {
       if (settled) return;
@@ -152,21 +162,23 @@ function readOnce(url: URL, timeoutMs: number): Promise<IcyResult | { location: 
  */
 export class StationTitles {
   private cache = new Map<string, { at: number; result: Promise<IcyResult> }>();
-  private read: (url: string) => Promise<IcyResult>;
+  private read: (url: string, publicOnly: boolean) => Promise<IcyResult>;
   private ttlMs: number;
-  constructor(read: (url: string) => Promise<IcyResult> = readStationTitle, ttlMs = 10_000) {
+  constructor(read: (url: string, publicOnly: boolean) => Promise<IcyResult> = (url, publicOnly) => readStationTitle(url, TIMEOUT_MS, publicOnly), ttlMs = 10_000) {
     this.read = read;
     this.ttlMs = ttlMs;
   }
 
-  get(url: string): Promise<IcyResult> {
+  /** `publicOnly`: refuse stations on the Hub's own network (netGuard.ts). Kept apart in the cache, so an admin's look never answers anyone else. */
+  get(url: string, publicOnly = false): Promise<IcyResult> {
     const now = Date.now();
-    const hit = this.cache.get(url);
+    const key = `${publicOnly ? 'p' : 'a'} ${url}`;
+    const hit = this.cache.get(key);
     if (hit && now - hit.at < this.ttlMs) return hit.result;
     if (this.cache.size > 500) for (const [k, v] of this.cache) if (now - v.at >= this.ttlMs) this.cache.delete(k);
-    const result = this.read(url);
-    this.cache.set(url, { at: now, result });
-    result.catch(() => this.cache.delete(url));
+    const result = this.read(url, publicOnly);
+    this.cache.set(key, { at: now, result });
+    result.catch(() => this.cache.delete(key));
     return result;
   }
 }
