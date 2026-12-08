@@ -35,7 +35,6 @@ import { useHub } from './store/hub';
 import { useDjAvailable } from './lib/djStatus';
 import { skinGroup, useSettings } from './store/settings';
 import { useUi, type Route } from './store/ui';
-import { usePlayer } from './store/player';
 import { PlayerBar } from './components/PlayerBar';
 import { NowPlaying, QueuePanel } from './components/NowPlaying';
 import { IconAlbum, IconArtist, IconBack, IconBook, IconDownload, IconHistory, IconHome, IconPlaylist, IconPlus, IconPodcast, IconRadio, IconSearch, IconSettings, IconWave, IconCompass, IconSparkle, IconBrowse, IconHeart, IconInbox, IconDj } from './components/Icons';
@@ -59,6 +58,9 @@ import { startUpdateChecks } from './lib/updates';
 import { UpdateBanner } from './components/Updates';
 import { Spinner } from './components/common';
 import { TrackMenuHost } from './components/TrackMenu';
+import { ShortcutsSheet } from './components/Shortcuts';
+import { dialogOpen, shortcutFor } from './lib/shortcuts';
+import { runPlayerShortcut } from './lib/shortcutActions';
 import { ContextMenuHost } from './components/ContextMenu';
 import { SongEditorHost } from './views/SongEditor';
 import { VideoHost } from './components/VideoButton';
@@ -295,22 +297,31 @@ export default function App() {
     void startHifi();
   }, []);
 
-  // keyboard: space = play/pause, ctrl+f = search, alt+left = back
+  // keyboard shortcuts (lib/shortcuts.ts; "?" lists them)
+  const [keysOpen, setKeysOpen] = useState(false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const typing = (e.target as HTMLElement).closest('input, textarea, select');
-      if (e.code === 'Space' && !typing) {
-        e.preventDefault();
-        usePlayer.getState().toggle();
-      } else if (e.ctrlKey && e.key.toLowerCase() === 'f') {
-        e.preventDefault();
-        go({ view: 'search' });
-      } else if (e.altKey && e.key === 'ArrowLeft') window.history.back();
-      else if (e.key === 'Escape' && useUi.getState().nowPlayingOpen) window.history.back();
+      if (e.defaultPrevented || dialogOpen()) return;
+      const typing = !!(e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable="true"]');
+      const a = shortcutFor(e, typing);
+      if (!a) return;
+      if (a === 'escape') {
+        setKeysOpen(false);
+        if (useUi.getState().nowPlayingOpen) window.history.back();
+        return;
+      }
+      e.preventDefault();
+      if (runPlayerShortcut(a)) return;
+      const ui = useUi.getState();
+      if (a === 'search') go({ view: 'search' });
+      else if (a === 'pageBack') window.history.back();
+      else if (a === 'nowPlaying') ui.setNowPlaying(!ui.nowPlayingOpen);
+      else if (a === 'queue') ui.toggleQueue();
+      else if (a === 'help') setKeysOpen((o) => !o);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Android back button / browser back → close Now Playing, else go back a page
   useEffect(() => {
@@ -378,6 +389,7 @@ export default function App() {
       <ErrorBoundary fallback={partCrashed('The player')}>{phone ? <MobileNav /> : <PlayerBar />}</ErrorBoundary>
       {nowPlayingOpen && <ErrorBoundary fallback={nowPlayingCrashed}><NowPlaying /></ErrorBoundary>}
       <TrackMenuHost />
+      {keysOpen && <ShortcutsSheet onClose={() => setKeysOpen(false)} />}
       <ContextMenuHost />
       <SongEditorHost />
       <VideoHost />
