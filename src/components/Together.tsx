@@ -57,7 +57,7 @@ function PartyPanel() {
       <h3>{party.name}</h3>
       <p className="muted small">
         {party.isHost
-          ? 'You’re the host: everyone hears what you play. Others join from their Party button.'
+          ? 'You\'re the host: everyone hears what you play. Others join from their Party button.'
           : `${party.host} is choosing the music${party.guestsAdd ? '. “+ Queue” and “Next” on any song send it to the party' : ''}.`}
       </p>
       {note && <p className="small ok">{note}</p>}

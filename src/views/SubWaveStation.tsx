@@ -646,7 +646,7 @@ export function SwArchives({ sw }: { sw: SubWaveSource }) {
         <div className="push row gap">
           <button className="btn small" onClick={loaded.reload}><IconRefresh /> Refresh</button>
           <button className="btn small ghost" disabled={!!busy || !days.length} onClick={() => {
-            if (confirm('Delete every archived hour? This can’t be undone.')) run('clear', async () => { await sw.clearArchives(); loaded.reload(); }, 'Archive cleared');
+            if (confirm('Delete every archived hour? This can\'t be undone.')) run('clear', async () => { await sw.clearArchives(); loaded.reload(); }, 'Archive cleared');
           }}>Clear the archive</button>
         </div>
       </div>
@@ -714,7 +714,7 @@ export function SwStations({ sw }: { sw: SubWaveSource }) {
             <div className="track-main">
               <div className="track-title">{st.name}{st.active && <span className="chip on tiny-chip">On air</span>}</div>
               <div className="track-sub">
-                {st.configured === false ? 'Not set up yet: it opens SUB/WAVE’s setup when it goes on air' : 'Set up'}
+                {st.configured === false ? 'Not set up yet: it opens SUB/WAVE\'s setup when it goes on air' : 'Set up'}
                 {st.createdAt ? ` · made ${new Date(st.createdAt).toLocaleDateString()}` : ''}
               </div>
             </div>

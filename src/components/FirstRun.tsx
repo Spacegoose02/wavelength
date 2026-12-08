@@ -76,7 +76,7 @@ export function FirstRun() {
       <div className="web-signin-card">
         <div className="brand"><span className="brand-mark" />Wavelength</div>
         <SignedOut firstRun />
-        <button className="btn ghost" onClick={skip}>Skip, I’m not using a Hub</button>
+        <button className="btn ghost" onClick={skip}>Skip, I'm not using a Hub</button>
         <p className="muted small first-run-note">You can connect later in Settings → Account, or add Navidrome, Plex and other servers yourself under Settings → Sources.</p>
       </div>
     </div>

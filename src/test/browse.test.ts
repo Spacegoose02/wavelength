@@ -86,7 +86,7 @@ describe('browsing by style, mood and collection (kept on the Hub)', () => {
   const lib = [
     album('*NSYNC', 'Home for Christmas', 1998, ['Christmas']),
     album('NSYNC', 'Celebrity', 2001, ['Pop']),
-    album('Lil Baby', 'It’s Only Me', 2022, ['Rap']),
+    album('Lil Baby', 'It\'s Only Me', 2022, ['Rap']),
     album('Mariah Carey', 'Merry Christmas', 1994, ['Pop']),
   ];
   beforeEach(() => {
@@ -101,8 +101,8 @@ describe('browsing by style, mood and collection (kept on the Hub)', () => {
   });
   afterEach(() => useItemTagStore.setState({ albums: {}, artists: {} } as never));
 
-  test('albums by their own style, else their artist’s; collections add the artist’s', () => {
-    expect(queryAlbums(lib, { style: 'southern rap' }).map((a) => a.title)).toEqual(['It’s Only Me']);
+  test('albums by their own style, else their artist\'s; collections add the artist\'s', () => {
+    expect(queryAlbums(lib, { style: 'southern rap' }).map((a) => a.title)).toEqual(['It\'s Only Me']);
     expect(queryAlbums(lib, { style: 'Christmas Pop' }).map((a) => a.title)).toEqual(['Home for Christmas']);
     // Celebrity has no styles of its own: it takes *NSYNC's
     expect(queryAlbums(lib, { style: 'Teen Pop' }).map((a) => a.title)).toEqual(['Celebrity']);

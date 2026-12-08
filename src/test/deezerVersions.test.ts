@@ -18,11 +18,11 @@ describe('Deezer explicit and clean versions', () => {
     expect(ownVersion(album(5, 'Tha Carter IV (Explicit Version)'))).toBe('explicit');
   });
 
-  test('a release that was never explicit isn’t called clean', () => {
+  test('a release that was never explicit isn\'t called clean', () => {
     expect(withVersions([album(6, 'Free Weezy Album', false)])[0].version).toBeUndefined();
   });
 
-  test('another artist’s explicit album with the same name doesn’t make this one clean', () => {
+  test('another artist\'s explicit album with the same name doesn\'t make this one clean', () => {
     const [, other] = withVersions([album(7, 'Loud', true), album(8, 'Loud', false, { artist: 'Someone Else' })]);
     expect(other.version).toBeUndefined();
   });

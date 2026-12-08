@@ -33,7 +33,7 @@ export function CreditsButton({ track }: { track: Track }) {
         <div className="eq-pop credits-pop" role="dialog" aria-label="Song credits">
           <h3>{track.title}</h3>
           {credits === undefined ? <p className="muted small">Looking it up…</p> : !credits?.length ? (
-            <p className="muted small">{credits === null ? 'Couldn’t reach MusicBrainz.' : 'MusicBrainz has no credits for this song yet.'}</p>
+            <p className="muted small">{credits === null ? 'Couldn\'t reach MusicBrainz.' : 'MusicBrainz has no credits for this song yet.'}</p>
           ) : (
             <dl className="small">
               {credits.map((c) => <Fragment key={c.role}><dt>{c.role}</dt><dd>{c.names.join(', ')}</dd></Fragment>)}

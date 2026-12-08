@@ -143,7 +143,7 @@ export function TagEditor({ album }: { album: Album }) {
         <button className="btn small ghost" onClick={() => useUi.getState().go({ view: 'album', album })}>Back to album</button>
       </header>
       <p className="muted small">
-        Changes are written into the music files on your server by the Hub. The audio isn’t touched, and each Save can be
+        Changes are written into the music files on your server by the Hub. The audio isn't touched, and each Save can be
         undone here or under Settings → Server → Tag edits.
       </p>
       <TagLists />

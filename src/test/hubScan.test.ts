@@ -26,7 +26,7 @@ describe('scanForHubs', () => {
     expect(found.map((h) => h.url)).toEqual(['http://10.0.0.3:7780']);
   });
 
-  it('finds nothing when it can’t look', async () => {
+  it('finds nothing when it can\'t look', async () => {
     expect(await scanForHubs({ scan: async () => Promise.reject(new Error('no network')) })).toEqual([]);
     expect(await scanForHubs()).toEqual([]); // a browser can't scan
   });
@@ -38,11 +38,11 @@ describe('phoneLink', () => {
     expect(phoneLink('http://127.0.0.1:7780/link', 'https://music.example.com/')).toBe('https://music.example.com/link');
   });
 
-  it('keeps the Hub’s own public address', () => {
+  it('keeps the Hub\'s own public address', () => {
     expect(phoneLink('https://music.example.com/link?code=X', 'http://192.168.1.20:7780')).toBe('https://music.example.com/link?code=X');
   });
 
-  it('keeps localhost when this device is on the Hub’s own machine', () => {
+  it('keeps localhost when this device is on the Hub\'s own machine', () => {
     expect(phoneLink('http://localhost:7780/link', 'http://localhost:7780')).toBe('http://localhost:7780/link');
   });
 });

@@ -159,7 +159,7 @@ function SmartEditor({ initial, onDone }: { initial: SmartPlaylist; onDone: () =
           </select>
         </div>
         {sound}
-        <p className="muted small">Album and artist rules are checked on the whole library; track rules (plays, ratings, format…) on the songs of up to 400 albums that fit the rest, read fresh each time. Styles, moods and collections are your Hub’s; ratings and plays are your own on {libraryServer()}.</p>
+        <p className="muted small">Album and artist rules are checked on the whole library; track rules (plays, ratings, format…) on the songs of up to 400 albums that fit the rest, read fresh each time. Styles, moods and collections are your Hub's; ratings and plays are your own on {libraryServer()}.</p>
         {buttons}
       </form>
     );
@@ -192,7 +192,7 @@ function SmartEditor({ initial, onDone }: { initial: SmartPlaylist; onDone: () =
       )}
       {sound}
       <label className="check"><span className="switch"><input type="checkbox" checked={p.starred} onChange={(e) => setP({ ...p, starred: e.target.checked })} /><span /></span> Only songs I ♥</label>
-      <p className="muted small">Genres match your tags, so tidy genres (Settings → Server → Genres) make these work best. Styles, moods and collections are your Hub’s (Edit album, or Import from Plex); with any of them, songs come from the albums that fit. Ratings and plays are your own on {libraryServer()}.</p>
+      <p className="muted small">Genres match your tags, so tidy genres (Settings → Server → Genres) make these work best. Styles, moods and collections are your Hub's (Edit album, or Import from Plex); with any of them, songs come from the albums that fit. Ratings and plays are your own on {libraryServer()}.</p>
       {buttons}
     </form>
   );

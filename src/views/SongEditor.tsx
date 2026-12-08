@@ -274,7 +274,7 @@ function SongEditor({ track: t, onClose }: { track: Track; onClose: () => void }
                   <span className="edit-field-label">Styles</span>
                   <ChipInput values={hub.style ?? []} onChange={(v) => setHub({ ...hub, style: v })} list="tag-styles" placeholder="Add a style" split={splitGenres} label="style" />
                 </div>
-                <p className="span2 muted small">This song’s own moods and styles, apart from its album’s (like Plex’s track moods). They’re kept on your Hub, not in the file, so Undo doesn’t touch them.</p>
+                <p className="span2 muted small">This song's own moods and styles, apart from its album's (like Plex's track moods). They're kept on your Hub, not in the file, so Undo doesn't touch them.</p>
               </>
             )}
           </div>
@@ -284,7 +284,7 @@ function SongEditor({ track: t, onClose }: { track: Track; onClose: () => void }
             {(Object.keys(LABELS) as (keyof HubTags)[]).map((k) => (
               <div key={k} className="edit-info-row"><dt>{LABELS[k]} tag</dt><dd>{song?.tags[k] || <span className="muted">empty</span>}</dd></div>
             ))}
-            <p className="muted small">Saves are written into the file by your Hub (the audio isn’t touched) and can be undone under Settings → Server → Tag edits.</p>
+            <p className="muted small">Saves are written into the file by your Hub (the audio isn't touched) and can be undone under Settings → Server → Tag edits.</p>
           </dl>
         )}
     </EditDialog>

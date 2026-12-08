@@ -38,7 +38,7 @@ function MemberGrid({ list }: { list: MemberEntry[] }) {
       {shown.map((m) => m.artist ? (
         <ArtistCard key={m.name} artist={m.artist} onOpen={(a) => go({ view: 'artist', artist: a })} />
       ) : (
-        <button key={m.name} className="card member-elsewhere" title={`${m.name} isn’t in your library. Search for them`} onClick={() => go({ view: 'search', q: m.name })}>
+        <button key={m.name} className="card member-elsewhere" title={`${m.name} isn't in your library. Search for them`} onClick={() => go({ view: 'search', q: m.name })}>
           <Cover alt={m.name} round />
           <div className="card-title center">{m.name}</div>
           <div className="card-sub center muted">{[m.years, 'Not in your library'].filter(Boolean).join(' · ')}</div>

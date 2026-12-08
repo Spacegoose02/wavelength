@@ -214,7 +214,7 @@ export function AlbumEditor({ album, cover, onClose }: { album: Album; cover?: s
           ))}
           {field('label', text('label'), true)}
           <p className="span2 muted small">
-            The release type decides where the album shows on the artist’s page: Albums, Singles &amp; EPs, Compilations,
+            The release type decides where the album shows on the artist's page: Albums, Singles &amp; EPs, Compilations,
             Soundtracks, or Leaks &amp; Mixtapes. Without one, up to 3 songs count as a single and 4 to 6 as an EP; a title
             like “(Leaks)”, “Mixtape” or “Hosted by…” goes with the leaks and mixtapes, and “(Original Motion Picture
             Soundtrack)” with the soundtracks.
@@ -227,14 +227,14 @@ export function AlbumEditor({ album, cover, onClose }: { album: Album; cover?: s
             <span className="edit-field-label">Genres</span>
             <ChipInput values={splitGenres(vals.genre)} onChange={(v) => set('genre', joinGenres(v))} list="tag-genres" placeholder={mixed.has('genre') && !touched.has('genre') ? 'Differs per song' : 'Add a genre'} split={splitGenres} label="genre" />
           </div>
-          <p className="span2 muted small">Genres are written into one tag separated by “; ” on every song of the album, which {libraryServer()} reads as separate genres. They can differ from the artist’s own genres.</p>
+          <p className="span2 muted small">Genres are written into one tag separated by “; ” on every song of the album, which {libraryServer()} reads as separate genres. They can differ from the artist's own genres.</p>
           {hub ? HUB_FACETS.map(([f, label, placeholder]) => (
             <div key={f} className="span2 edit-field">
               <span className="edit-field-label">{label}</span>
               <ChipInput values={hub[f]} onChange={(v) => setHub((h) => (h ? { ...h, [f]: v } : h))} list={`tag-${f}s`} placeholder={placeholder} split={splitGenres} label={f} />
             </div>
           )) : <p className="span2 muted small">Styles, moods and collections need a Hub that keeps them (0.38 or newer).</p>}
-          {hub && <p className="span2 muted small">Styles, moods and collections are kept on your Hub, for browsing and smart playlists, and follow the album if it’s renamed.</p>}
+          {hub && <p className="span2 muted small">Styles, moods and collections are kept on your Hub, for browsing and smart playlists, and follow the album if it's renamed.</p>}
           <HubTagLists />
         </div>
       ) : tab === 'poster' ? (
@@ -250,8 +250,8 @@ export function AlbumEditor({ album, cover, onClose }: { album: Album; cover?: s
             m[ext] = (m[ext] ?? 0) + 1;
             return m;
           }, {})).map(([ext, n]) => `${n} ${ext}`).join(', ')}</dd>
-          {m4a > 0 && <p className="muted small">{plural(m4a, 'song')} {m4a === 1 ? 'is an' : 'are'} .m4a, which can’t hold {NOT_IN_M4A.map((k) => LABELS[k].toLowerCase()).join(', ')}; those are left out for {m4a === 1 ? 'it' : 'them'}.</p>}
-          <p className="muted small">Saves are written into the files by your Hub (the audio isn’t touched) and can be undone under Settings → Server → Tag edits.</p>
+          {m4a > 0 && <p className="muted small">{plural(m4a, 'song')} {m4a === 1 ? 'is an' : 'are'} .m4a, which can't hold {NOT_IN_M4A.map((k) => LABELS[k].toLowerCase()).join(', ')}; those are left out for {m4a === 1 ? 'it' : 'them'}.</p>}
+          <p className="muted small">Saves are written into the files by your Hub (the audio isn't touched) and can be undone under Settings → Server → Tag edits.</p>
         </dl>
       )}
     </EditDialog>
@@ -299,7 +299,7 @@ export function AlbumHubTags({ album, onClose }: { album: Album; onClose: () => 
             </div>
           ))}
           <ExplicitPicker kind="album" artist={album.artist} album={album.title} explicit={album.explicit} />
-          <p className="span2 muted small">This copy of the album is Plex’s, so its title, artist, genres and cover are in Plex and can’t be changed here. Styles, moods and collections are kept on your Hub and apply to every copy.</p>
+          <p className="span2 muted small">This copy of the album is Plex's, so its title, artist, genres and cover are in Plex and can't be changed here. Styles, moods and collections are kept on your Hub and apply to every copy.</p>
         </div>
       )}
     </EditDialog>

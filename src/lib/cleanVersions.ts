@@ -80,7 +80,7 @@ export function offerStatus(o: CleanOffer, s: CleanState): { label: string; kind
   if (sending) return { label: sending, kind: 'error' };
   const held = s.hub[o.link];
   if (held?.state === 'waiting') return { label: held.stuck ? 'Waiting · deemix looks stuck' : 'Waiting for deemix', kind: 'queued' };
-  if (held?.state === 'failed') return { label: held.error ?? 'Couldn’t queue it', kind: 'error' };
+  if (held?.state === 'failed') return { label: held.error ?? 'Couldn\'t queue it', kind: 'error' };
   const q = o.deezerId ? s.queue[o.deezerId] : undefined;
   if (q) {
     if (q.status === 'completed') return { label: 'Downloaded', kind: 'done' };
@@ -90,7 +90,7 @@ export function offerStatus(o: CleanOffer, s: CleanState): { label: string; kind
   }
   const sent = s.sent[o.link];
   // sent, but neither deemix nor the Hub has it any more (deemix's list was cleared, or the Hub restarted): send it again
-  if (sent?.via === 'deemix' && s.queueRead && !held && Date.now() - sent.at > 2 * 60_000) return { label: 'Not in deemix’s queue any more', kind: 'error' };
+  if (sent?.via === 'deemix' && s.queueRead && !held && Date.now() - sent.at > 2 * 60_000) return { label: 'Not in deemix\'s queue any more', kind: 'error' };
   if (sent) return { label: sent.via === 'request' ? 'Requested' : 'Sent to deemix', kind: 'queued' };
   return { label: '', kind: 'new' };
 }

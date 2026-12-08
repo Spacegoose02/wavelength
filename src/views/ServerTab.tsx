@@ -390,7 +390,7 @@ function MusicCatalog() {
             <>
               <label className="check" style={{ margin: '12px 0 4px' }} title="Albums, artists, genres, search and covers come from the Hub; playing, hearts and playlists still go to Navidrome">
                 <span className="switch"><input type="checkbox" checked={st.serve} onChange={(e) => serve({ serve: e.target.checked })} /><span /></span>
-                <small>Hub answers browsing, search and covers (beta)</small>
+                <small>Hub answers browsing, search and covers</small>
               </label>
               <p className="muted small">
                 {st.serve && !st.serving ? 'Waiting until the catalog matches nearly all of Navidrome\'s songs; Navidrome answers until then. '
@@ -405,7 +405,7 @@ function MusicCatalog() {
             <>
               <label className="check" style={{ margin: '12px 0 4px' }} title="Songs are read straight from the music folder; hearts, playlists and play counts still go to Navidrome">
                 <span className="switch"><input type="checkbox" checked={st.stream} onChange={(e) => serve({ stream: e.target.checked })} /><span /></span>
-                <small>Hub plays the songs (beta)</small>
+                <small>Hub plays the songs</small>
               </label>
               <p className="muted small">
                 {st.stream && !st.streaming ? 'Waiting until the catalog matches nearly all of Navidrome\'s songs; Navidrome plays until then. '
@@ -420,7 +420,7 @@ function MusicCatalog() {
             <>
               <label className="check" style={{ margin: '12px 0 4px' }} title="Hearts, play counts, ratings and playlists are kept by the Hub; Navidrome gets every change too">
                 <span className="switch"><input type="checkbox" checked={st.userData} onChange={(e) => serve({ userData: e.target.checked })} /><span /></span>
-                <small>Hub keeps hearts, play counts and playlists (beta)</small>
+                <small>Hub keeps hearts, play counts and playlists</small>
               </label>
               <p className="muted small">
                 {st.userData && st.people ? `Kept for ${n(st.people.people)} ${st.people.people === 1 ? 'person' : 'people'}: ${n(st.people.stars)} hearts, ${n(st.people.plays)} plays. ` : ''}
@@ -758,7 +758,7 @@ export function ServerTab() {
       }
       setBackup(r.keyMismatch ? 'Restored. Add the server logins again under Settings → Servers' : 'Restored');
       // this device may not be in the backup: if so it needs signing in again
-      await c.me().then(load, () => setBackup('Restored. This device wasn’t in the backup, so sign in again under Settings → Account'));
+      await c.me().then(load, () => setBackup('Restored. This device wasn\'t in the backup, so sign in again under Settings → Account'));
     } catch (e) {
       setBackup(`Restore failed: ${(e as Error).message ?? e}`);
     }

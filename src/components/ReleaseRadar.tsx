@@ -131,7 +131,7 @@ function FollowingRadar({ nonce }: { nonce: number }) {
     <>
       <div className="row gap muted small radar-status">
         {checking || radar?.pending ? <><Spinner /> Looking up {radar?.pending || follows.length} artists on Deezer…</>
-          : radar?.checkedAt ? <>Checked {new Date(radar.checkedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}{radar.failed ? ` · ${radar.failed} couldn’t be looked up, trying again later` : ''}</>
+          : radar?.checkedAt ? <>Checked {new Date(radar.checkedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}{radar.failed ? ` · ${radar.failed} couldn't be looked up, trying again later` : ''}</>
           : null}
         {follows.length > 0 && <button className="link small" onClick={() => setManaging(!managing)}>{managing ? 'Done' : `Manage ${follows.length} followed`}</button>}
       </div>
@@ -139,7 +139,7 @@ function FollowingRadar({ nonce }: { nonce: number }) {
       {!radar ? (
         <div className="row gap muted small"><Spinner /> Asking your Hub…</div>
       ) : !follows.length ? (
-        <p className="muted">Follow artists to build your own radar: press <b>Follow</b> on an artist’s page, add one below, or pick from the suggestions. Their new albums and singles show up here, and you get a notification when one comes out.</p>
+        <p className="muted">Follow artists to build your own radar: press <b>Follow</b> on an artist's page, add one below, or pick from the suggestions. Their new albums and singles show up here, and you get a notification when one comes out.</p>
       ) : !releases.length && !radar.pending ? (
         <p className="muted">Nothing new in the last {Math.round(radar.windowDays / 7)} weeks from the {follows.length} artists you follow.</p>
       ) : <ReleaseCards releases={releases} />}
@@ -402,7 +402,7 @@ function WeeklyMix({ nonce }: { nonce: number }) {
     }
   };
 
-  if (err) return <p className="muted">Couldn’t get your Weekly Mix: {err}</p>;
+  if (err) return <p className="muted">Couldn't get your Weekly Mix: {err}</p>;
   if (!mix) return <div className="row gap muted small"><Spinner /> Putting your Weekly Mix together…</div>;
   if (!shown.length) return <p className="muted">Nothing for your Weekly Mix yet. Follow a few artists (or play more music) and it fills up every Friday.</p>;
   return (

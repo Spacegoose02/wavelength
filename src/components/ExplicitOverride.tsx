@@ -76,7 +76,7 @@ export function ExplicitPicker({ kind, artist, album, title, explicit }: Target 
       <span className="muted small">
         {msg ?? (
           <>
-            Shows as the E or C badge, and kid profiles never get explicit music. Automatic goes by the file’s tag and the
+            Shows as the E or C badge, and kid profiles never get explicit music. Automatic goes by the file's tag and the
             library check{kind === 'album' ? '; Explicit or Clean here covers every song on the album unless a song is set on its own' : ''}.
             Saved on your Hub right away, nothing is written to the files.
           </>
@@ -103,9 +103,9 @@ export function ExplicitMenuItems({ artist, album, title, explicit, onDone, onMs
   if (!album) return null;
   return (
     <>
-      {shown !== 'explicit' && <button type="button" className="menu-item" title="For everyone on your Hub: an E badge, and kid profiles won’t get it" onClick={() => void run('explicit')()}>Mark as explicit</button>}
+      {shown !== 'explicit' && <button type="button" className="menu-item" title="For everyone on your Hub: an E badge, and kid profiles won't get it" onClick={() => void run('explicit')()}>Mark as explicit</button>}
       {shown !== 'clean' && <button type="button" className="menu-item" title="For everyone on your Hub: a C badge, and kid profiles can play it" onClick={() => void run('clean')()}>Mark as clean</button>}
-      {current && <button type="button" className="menu-item" title="Let the file’s tag and the library check decide again" onClick={() => void run('')()}>Explicit or clean: automatic</button>}
+      {current && <button type="button" className="menu-item" title="Let the file's tag and the library check decide again" onClick={() => void run('')()}>Explicit or clean: automatic</button>}
     </>
   );
 }

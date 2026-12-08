@@ -22,10 +22,10 @@ describe('parseArtistLink (Edit artist → Match)', () => {
 
 describe('mergeFacts', () => {
   const bio = { type: 'Group', area: 'Atlanta', began: '2010-02-01', ended: undefined, links: [{ label: 'Instagram', url: 'https://instagram.com/mb' }, { label: 'Website', url: 'https://band.example' }] };
-  it('keeps MusicBrainz’s facts when nothing is filled in', () => {
+  it('keeps MusicBrainz\'s facts when nothing is filled in', () => {
     expect(mergeFacts(bio, null)).toEqual({ type: 'Group', area: 'Atlanta', began: '2010-02-01', ended: undefined, links: bio.links });
   });
-  it('a fact filled in wins, field by field, and its links come first, replacing MusicBrainz’s of the same name', () => {
+  it('a fact filled in wins, field by field, and its links come first, replacing MusicBrainz\'s of the same name', () => {
     const own = { type: '', area: 'Decatur, GA', began: '', ended: '2020', links: [{ label: 'instagram', url: 'https://instagram.com/mine' }, { label: 'Bandcamp', url: 'https://x.bandcamp.com' }] };
     expect(mergeFacts(bio, own)).toEqual({
       type: 'Group', area: 'Decatur, GA', began: '2010-02-01', ended: '2020',

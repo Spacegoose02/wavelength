@@ -16,7 +16,7 @@ export function EditAlbumButton({ album, cover }: { album: Album; cover?: string
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="btn" title="Fix this album’s title, artist, release type, genres and cover" onClick={() => setOpen(true)}>Edit album</button>
+      <button className="btn" title="Fix this album's title, artist, release type, genres and cover" onClick={() => setOpen(true)}>Edit album</button>
       {open && <Suspense fallback={null}><AlbumEditor album={album} cover={cover} onClose={() => setOpen(false)} /></Suspense>}
     </>
   );

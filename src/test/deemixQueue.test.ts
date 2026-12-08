@@ -59,7 +59,7 @@ group('clean versions sent to deemix', () => {
 
   test('one deemix and the Hub have lost can be sent again', () => {
     expect(offerStatus(offer, { sent, sending: {}, queue: {}, hub: {} })).toEqual({ label: 'Sent to deemix', kind: 'queued' });
-    expect(offerStatus(offer, { sent, sending: {}, queue: {}, hub: {}, queueRead: true })).toEqual({ label: 'Not in deemix’s queue any more', kind: 'error' });
+    expect(offerStatus(offer, { sent, sending: {}, queue: {}, hub: {}, queueRead: true })).toEqual({ label: 'Not in deemix\'s queue any more', kind: 'error' });
   });
 
   test('one still in deemix or held by the Hub shows how it is going', () => {

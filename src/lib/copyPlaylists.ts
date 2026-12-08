@@ -154,19 +154,19 @@ export function copySummary(r: CopyResult): SyncSummary {
   if (r.smart.length) parts.push(`made ${n(r.smart.length, 'smart playlist')}`);
   const same = r.upToDate.length + r.smartSkipped.length;
   if (same) parts.push(`${same} already up to date`);
-  if (r.failed.length) parts.push(`${r.failed.length} couldn’t be synced`);
+  if (r.failed.length) parts.push(`${r.failed.length} couldn't be synced`);
   if (!parts.length) parts.push('Nothing to sync');
   parts[0] = parts[0][0].toUpperCase() + parts[0].slice(1);
 
   const details: string[] = [];
   const byError = new Map<string, string[]>();
   for (const f of r.failed) byError.set(failureWords(f.error), [...(byError.get(failureWords(f.error)) ?? []), f.name]);
-  for (const [why, names] of byError) details.push(`Couldn’t sync ${n(names.length, 'playlist')}: ${why}. ${list(names)}`);
-  if (r.missing) details.push(`${n(r.missing, 'song')} the server couldn’t find ${r.missing === 1 ? 'was' : 'were'} left out.`);
+  for (const [why, names] of byError) details.push(`Couldn't sync ${n(names.length, 'playlist')}: ${why}. ${list(names)}`);
+  if (r.missing) details.push(`${n(r.missing, 'song')} the server couldn't find ${r.missing === 1 ? 'was' : 'were'} left out.`);
   // the same left-out rule on many playlists reads as one line
   const byRule = new Map<string, string[]>();
   for (const d of r.dropped) for (const rule of new Set(d.rules)) byRule.set(rule, [...(byRule.get(rule) ?? []), d.name]);
-  for (const [rule, names] of byRule) details.push(`Plex rule Wavelength doesn’t have, left out: “${rule}” in ${list(names, 5)}`);
+  for (const [rule, names] of byRule) details.push(`Plex rule Wavelength doesn't have, left out: “${rule}” in ${list(names, 5)}`);
   if (r.staleCopies.length) details.push(`Your earlier regular ${r.staleCopies.length === 1 ? 'copy' : 'copies'} of ${list(r.staleCopies)} ${r.staleCopies.length === 1 ? 'is' : 'are'} still there; delete ${r.staleCopies.length === 1 ? 'it' : 'them'} if you like.`);
   return { headline: parts.join(' · '), details };
 }

@@ -29,7 +29,7 @@ export function EditSongButton({ track, className = 'chip' }: { track: Track; cl
   const canEdit = useCanEditSong();
   if (!canEdit(track)) return null;
   return (
-    <button className={className} title="Edit this song’s title, artists and tags" onClick={(e) => { e.stopPropagation(); useSongEditor.getState().open(track); }}>
+    <button className={className} title="Edit this song's title, artists and tags" onClick={(e) => { e.stopPropagation(); useSongEditor.getState().open(track); }}>
       <IconPencil /> Edit
     </button>
   );

@@ -82,7 +82,7 @@ export function PlexImport() {
       <p className="muted small">
         Plex fills in styles, moods and genres from its online music metadata. Read your Plex server to see how much
         of it matches your library and what each album and artist would get; nothing changes until you import.
-        Styles, moods and collections (Plex’s collections and labels, like Christmas) are kept on your Hub. Anything
+        Styles, moods and collections (Plex's collections and labels, like Christmas) are kept on your Hub. Anything
         you set by hand in Edit album or Edit artist is never overwritten.
       </p>
       {!s.servers.length ? (
@@ -137,7 +137,7 @@ export function PlexImport() {
           {suggestions.length > 0 && (
             <details style={{ marginTop: 12 }}>
               <summary>{plural(suggestions.length, 'album')} with no genre, which Plex has one for</summary>
-              <p className="muted small">The genre rules tidied Plex’s genre; change any before writing. This writes into the files like the genre review, so Tag edits can undo it.</p>
+              <p className="muted small">The genre rules tidied Plex's genre; change any before writing. This writes into the files like the genre review, so Tag edits can undo it.</p>
               <table className="plex-genres small">
                 <tbody>
                   {suggestions.map((g) => (

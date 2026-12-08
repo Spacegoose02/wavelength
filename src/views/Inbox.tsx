@@ -208,7 +208,7 @@ function DownloadProgress({ p }: { p: NonNullable<HubRequest['progress']> }) {
       {p.stuck && <small className="card-err">deemix has stopped moving. An admin can cancel the stuck download under Downloads, or restart deemix.</small>}
       {p.errors.length > 0 && (
         <small className="muted" title={p.errors.map((e) => `${e.title}: ${e.message}`).join('\n')}>
-          Couldn’t get {p.errors.length === 1 ? `“${p.errors[0].title || 'a song'}”: ${p.errors[0].message}` : `${p.failed} songs (${p.errors[0].message}${p.errors.length > 1 ? ', …' : ''})`}
+          Couldn't get {p.errors.length === 1 ? `“${p.errors[0].title || 'a song'}”: ${p.errors[0].message}` : `${p.failed} songs (${p.errors[0].message}${p.errors.length > 1 ? ', …' : ''})`}
         </small>
       )}
     </div>

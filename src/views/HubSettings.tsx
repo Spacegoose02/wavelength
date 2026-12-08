@@ -143,7 +143,7 @@ export function SignedOut({ adding, onCancel, firstRun }: { adding?: boolean; on
   const family = useHub((s) => s.family);
   const webOrigin = useWebHub((s) => s.origin);
   const onPick = (p: HubPickResponse['pick']) => {
-    if (adding) setErr('That’s a family sign-in. To add someone to this device, use their own sign-in.');
+    if (adding) setErr('That\'s a family sign-in. To add someone to this device, use their own sign-in.');
     else setPick(p);
   };
   const [form, setForm] = useState({ username: '', password: '', displayName: '' });
@@ -407,8 +407,8 @@ function ShareListeningSetting() {
       </label>
       <p className="muted small">
         {kid
-          ? 'Your grown-ups see the song you’re playing under “Listening now” in their sidebar. Nobody else does.'
-          : 'People in the house see the song you’re playing under “Listening now” in their sidebar (the song’s name, never what you played before).'}
+          ? 'Your grown-ups see the song you\'re playing under “Listening now” in their sidebar. Nobody else does.'
+          : 'People in the house see the song you\'re playing under “Listening now” in their sidebar (the song\'s name, never what you played before).'}
       </p>
     </>
   );
@@ -997,7 +997,7 @@ function ServiceLabel({ name, what, note }: { name: string; what: string; note?:
 /** Why a switched-on server still isn't theirs: it's kept to some families (Families, further down) they aren't in. */
 const familyNote = (user: HubAdminUser) =>
   user.familyId != null
-    ? 'only for other families, so they don’t get it yet'
+    ? 'only for other families, so they don\'t get it yet'
     : user.role === 'kid'
       ? 'only for some families: put them or a parent in one under Families below'
       : 'only for some families: put them in one under Families below';
@@ -1417,7 +1417,7 @@ export function KidRulesSection({ family }: { family?: string } = {}) {
       <div className="source-row">
         <div className="track-main">
           <div className="track-title">Grown-up PIN{family ? ` for ${family}` : ''}</div>
-          <div className="track-sub">{data?.pinSet ? 'Set' : 'Not set: kids can’t be unlocked or signed out until you set one'}</div>
+          <div className="track-sub">{data?.pinSet ? 'Set' : 'Not set: kids can\'t be unlocked or signed out until you set one'}</div>
         </div>
         <button className="btn small" onClick={async () => {
           const pin = prompt('New grown-up PIN (4 to 8 digits):');

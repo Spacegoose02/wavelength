@@ -82,7 +82,7 @@ describe('charts', () => {
 
 describe('library matching', () => {
   const nd = (id: string, url: string, hubId?: number) => ({ id, kind: 'navidrome' as const, name: id, url, enabled: true, ...(hubId !== undefined && { hubId }) });
-  test('uses the device’s login for the Hub’s Navidrome', () => {
+  test('uses the device\'s login for the Hub\'s Navidrome', () => {
     expect(sameNavidrome('https://music.home/', [nd('a', 'https://other'), nd('b', 'https://MUSIC.home')])?.id).toBe('b');
     // a different URL is fine when it's the only Navidrome and the Hub handed it out
     expect(sameNavidrome('http://navidrome:4533', [nd('a', 'https://music.home', 3)])?.id).toBe('a');

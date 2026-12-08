@@ -169,7 +169,7 @@ test('playlists move from localStorage to IndexedDB and are still there after a 
   expect(await page.evaluate(() => localStorage.getItem('tonearm.library'))).toBeNull();
 });
 
-test('Move from Spotify reads a Spotify data file and lists what isn’t in the library', async ({ page }) => {
+test('Move from Spotify reads a Spotify data file and lists what isn\'t in the library', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto('/');

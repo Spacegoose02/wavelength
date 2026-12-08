@@ -34,7 +34,7 @@ export function deezerTrackId(link: string | undefined): string | undefined {
 
 /** What the button says about a song it sent. `read`: deemix's queue has been read, so "not there" means something. */
 export function radioGetStatus(sent: RadioSent, items: DeemixItem[], read: boolean, now = Date.now()): RadioGetStatus {
-  if (sent.via === 'request') return { label: 'Requested', detail: 'Sent to your Hub admin. It shows in the Inbox once it’s in your library', kind: 'done' };
+  if (sent.via === 'request') return { label: 'Requested', detail: 'Sent to your Hub admin. It shows in the Inbox once it\'s in your library', kind: 'done' };
   if (sent.via === 'yt-dlp') return { label: 'Downloading', detail: 'Getting it with yt-dlp (see Downloads)', kind: 'busy' };
   const id = deezerTrackId(sent.link);
   const item = id ? items.find((i) => i.type === 'track' && i.id === id) : undefined;
@@ -42,14 +42,14 @@ export function radioGetStatus(sent: RadioSent, items: DeemixItem[], read: boole
     const why = item.errors[0]?.message;
     if (item.stalled) return { label: 'Stuck · try again', detail: 'deemix has stopped moving on it (see Downloads)', kind: 'error' };
     switch (item.status) {
-      case 'inQueue': return { label: item.position && item.position > 1 ? `Waiting · ${item.position} in line` : 'Waiting', detail: 'In deemix’s queue', kind: 'busy' };
+      case 'inQueue': return { label: item.position && item.position > 1 ? `Waiting · ${item.position} in line` : 'Waiting', detail: 'In deemix\'s queue', kind: 'busy' };
       case 'downloading': return { label: `Downloading ${Math.round(item.progress)}%`, kind: 'busy' };
-      case 'completed': return { label: 'Adding to library', detail: 'Downloaded. It plays from your library after your server’s next scan', kind: 'done' };
+      case 'completed': return { label: 'Adding to library', detail: 'Downloaded. It plays from your library after your server\'s next scan', kind: 'done' };
       case 'withErrors':
-      case 'failed': return { label: 'Failed · try again', detail: why ? `deemix couldn’t get it: ${why}` : 'deemix couldn’t get it', kind: 'error' };
+      case 'failed': return { label: 'Failed · try again', detail: why ? `deemix couldn't get it: ${why}` : 'deemix couldn\'t get it', kind: 'error' };
     }
   }
-  if (read && id && now - sent.at > LOST_MS) return { label: 'Sent to deemix', detail: 'It isn’t in deemix’s queue any more. It may already be in your library, or the list was cleared', kind: 'done' };
+  if (read && id && now - sent.at > LOST_MS) return { label: 'Sent to deemix', detail: 'It isn\'t in deemix\'s queue any more. It may already be in your library, or the list was cleared', kind: 'done' };
   return { label: 'Sent to deemix', kind: 'busy' };
 }
 

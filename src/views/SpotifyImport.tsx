@@ -51,7 +51,7 @@ export function SpotifyImport() {
 
   const load = (b: SpotifyBundle, how: 'connect' | 'file') => {
     if (!b.playlists.length && !b.liked.length && !b.artists.length)
-      throw new Error('No playlists, liked songs or artists in that. Choose the zip from Spotify’s email (or Playlist1.json and YourLibrary.json from inside it), or Exportify’s CSVs');
+      throw new Error('No playlists, liked songs or artists in that. Choose the zip from Spotify\'s email (or Playlist1.json and YourLibrary.json from inside it), or Exportify\'s CSVs');
     setBundle(b);
     setFrom(how);
   };
@@ -99,11 +99,11 @@ export function SpotifyImport() {
             <p className="muted small">Works for everyone, and gets every playlist you made, however long.</p>
             <ol className="steps small">
               <li>
-                Open <a href={PRIVACY_PAGE} target="_blank" rel="noreferrer">Spotify’s privacy page</a> (sign in if it asks),
+                Open <a href={PRIVACY_PAGE} target="_blank" rel="noreferrer">Spotify's privacy page</a> (sign in if it asks),
                 tick <b>Account data</b> and press <b>Request data</b>. Confirm in the email Spotify sends.
               </li>
               <li>A few days later Spotify emails you a link. Open it on this phone or computer and download the zip.</li>
-              <li>Come back here and choose that zip. You don’t need to unzip it.</li>
+              <li>Come back here and choose that zip. You don't need to unzip it.</li>
             </ol>
             <label className="btn primary big-choice">
               {reading ? 'Reading…' : 'Choose the zip'}
@@ -236,20 +236,20 @@ function ConnectPanel({ onData }: { onData(b: SpotifyBundle): void }) {
             }}>Connect Spotify</a>
           ) : <Spinner />}
           <p className="muted small">
-            If Spotify says something went wrong after you sign in, your Spotify email isn’t on your family’s list yet: ask whoever set it up to add it.
+            If Spotify says something went wrong after you sign in, your Spotify email isn't on your family's list yet: ask whoever set it up to add it.
           </p>
         </>
       ) : status.configured ? (
         <p className="muted small">
-          Spotify only sends people back to a Hub on an https:// address, and this Hub’s is <code>{status.redirectUri.replace(/\/auth\/spotify\/callback$/, '')}</code>.
+          Spotify only sends people back to a Hub on an https:// address, and this Hub's is <code>{status.redirectUri.replace(/\/auth\/spotify\/callback$/, '')}</code>.
           {status.setUp ? ' Give the Hub an https address (WAVELENGTH_PUBLIC_URL, see HUB.md) to use it. ' : ' '}
           Use your Spotify data file below for now.
         </p>
       ) : (
         <p className="muted small">
           {status.setUp
-            ? 'Not set up yet. It takes about five minutes, once, by whoever pays for Spotify Premium (on a Family plan, the plan’s manager).'
-            : 'Not set up on your Hub yet. Ask your Hub admin (or your family’s manager) to set up Spotify sign-in, or use your Spotify data file below.'}
+            ? 'Not set up yet. It takes about five minutes, once, by whoever pays for Spotify Premium (on a Family plan, the plan\'s manager).'
+            : 'Not set up on your Hub yet. Ask your Hub admin (or your family\'s manager) to set up Spotify sign-in, or use your Spotify data file below.'}
         </p>
       )}
       {error && <div className="errors">{error}</div>}
@@ -288,7 +288,7 @@ function SpotifySetup({ status, onSaved }: { status: HubSpotifyStatus; onSaved()
       <ol className="steps">
         <li>
           Open the <a href={DASHBOARD} target="_blank" rel="noreferrer">Spotify developer dashboard</a> and sign in with the
-          Spotify account that has Premium (on a Family plan, the plan manager’s). Accept the terms if asked, then press <b>Create app</b>.
+          Spotify account that has Premium (on a Family plan, the plan manager's). Accept the terms if asked, then press <b>Create app</b>.
         </li>
         <li>
           Call it <i>Wavelength</i> and write anything as the description. Under <b>Redirect URIs</b> paste this and press <b>Add</b>:
@@ -299,8 +299,8 @@ function SpotifySetup({ status, onSaved }: { status: HubSpotifyStatus; onSaved()
           Tick <b>Web API</b>, agree, and <b>Save</b>.
         </li>
         <li>
-          In the app’s <b>Settings</b>, open <b>User Management</b> and add each person who’ll connect: their name and the
-          email of <i>their</i> Spotify account (on a Family plan, each member’s own login). Add yourself too if you’re
+          In the app's <b>Settings</b>, open <b>User Management</b> and add each person who'll connect: their name and the
+          email of <i>their</i> Spotify account (on a Family plan, each member's own login). Add yourself too if you're
           bringing your own over. Spotify allows 5 people per app.
         </li>
         <li>
@@ -478,7 +478,7 @@ function Review({ bundle, onStartOver, onDone }: { bundle: SpotifyBundle; onStar
           <h2>Liked songs</h2>
           <label className="check">
             <input type="checkbox" checked={fav && favSource} disabled={!favSource} onChange={(e) => setFav(e.target.checked)} />
-            <span>Add the {plural(bundle.liked.length, 'song')} you have to Favorites {!favSource && <span className="muted small">(needs Navidrome)</span>}</span>
+            <span>Add the {plural(bundle.liked.length, 'song')} you have to Favorites {!favSource && <span className="muted small">(needs your Hub or a Navidrome server, under Settings → Sources)</span>}</span>
           </label>
           <label className="check">
             <input type="checkbox" checked={likedList} onChange={(e) => setLikedList(e.target.checked)} />
@@ -504,7 +504,7 @@ function Review({ bundle, onStartOver, onDone }: { bundle: SpotifyBundle; onStar
       {bundle.skipped.length > 0 && (
         <section className="panel">
           <h2>Playlists by other people</h2>
-          <p className="muted small">Spotify sign-in doesn’t hand these over. Import one by its link (up to about 100 songs), or use your Spotify data file.</p>
+          <p className="muted small">Spotify sign-in doesn't hand these over. Import one by its link (up to about 100 songs), or use your Spotify data file.</p>
           {bundle.skipped.map((p, i) => (
             <div key={i} className="row gap spotify-skipped">
               <span className="small">{p.name}</span>
@@ -543,7 +543,7 @@ function Done({ result, onStartOver }: { result: Result; onStartOver(): void }) 
     (result.made || result.updated) && `${result.made ? `Made ${plural(result.made, 'playlist')}` : ''}${result.made && result.updated ? ' and ' : ''}${result.updated ? `${result.made ? 'added to' : 'Added to'} ${plural(result.updated, 'playlist')} you had` : ''} (${plural(result.songs, 'song')}).`,
     result.faved > 0 && `Added ${plural(result.faved, 'song')} to Favorites.`,
     result.followed > 0 && `Following ${plural(result.followed, 'more artist', 'more artists')} on Release Radar.`,
-    result.notFound.length > 0 && `Couldn’t find ${plural(result.notFound.length, 'artist')} on Deezer to follow: ${result.notFound.slice(0, 8).join(', ')}${result.notFound.length > 8 ? '…' : ''}.`,
+    result.notFound.length > 0 && `Couldn't find ${plural(result.notFound.length, 'artist')} on Deezer to follow: ${result.notFound.slice(0, 8).join(', ')}${result.notFound.length > 8 ? '…' : ''}.`,
   ].filter(Boolean);
 
   return (
@@ -565,7 +565,7 @@ function Done({ result, onStartOver }: { result: Result; onStartOver(): void }) 
               for (const { i } of left) await get(i);
             }}><IconDownload /> {ask ? 'Request' : 'Get'} all ({left.length})</button>
           ) : <p className="muted small">Ask whoever looks after your music to add these.</p>}
-          <p className="muted small">Once they’re in your library, do this again: it only adds what’s missing.</p>
+          <p className="muted small">Once they're in your library, do this again: it only adds what's missing.</p>
           <div className="tracklist">
             {missing.map((m, i) => (
               <div key={i} className="track-row chart-row">

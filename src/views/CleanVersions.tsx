@@ -188,7 +188,7 @@ function CleanCheck() {
     <section className="clean-check">
       <div className="row">
         <span className="muted small grow">
-          Some clean versions found before Wavelength 0.17.2 weren’t really clean. Check them, and the clean copies you already downloaded.
+          Some clean versions found before Wavelength 0.17.2 weren't really clean. Check them, and the clean copies you already downloaded.
         </span>
         <button className="btn small" disabled={running} onClick={() => void checkCleanVersions()}>{running ? 'Checking…' : 'Check clean versions'}</button>
       </div>

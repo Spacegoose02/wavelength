@@ -59,7 +59,7 @@ export function DJ() {
 
   if (!hub) return <Empty title="AI DJ">Sign in to a Wavelength Hub to use the DJ.</Empty>;
   if (!status) return error ? <Empty title="AI DJ">{error}</Empty> : <Spinner />;
-  if (!status.available) return <Empty title="AI DJ isn’t on for you">{status.reason}</Empty>;
+  if (!status.available) return <Empty title="AI DJ isn't on for you">{status.reason}</Empty>;
 
   /** Show a turn: the DJ's reply so far replaces the last DJ bubble of this message. */
   const show = (base: HubDjEntry[], t: HubDjTurn, doing?: string) => {
@@ -107,7 +107,7 @@ export function DJ() {
       }
     } catch (e) {
       setBusy(null);
-      setError(e instanceof HubError ? e.message : `Couldn’t reach the Hub: ${String((e as Error).message)}`);
+      setError(e instanceof HubError ? e.message : `Couldn't reach the Hub: ${String((e as Error).message)}`);
       // refused before the Hub kept the message (limit reached, not allowed): give the words back
       if (e instanceof HubError && [400, 402, 403, 409].includes(e.status)) {
         setDraft(message);
@@ -141,7 +141,7 @@ export function DJ() {
       <div className="dj-log">
         {!entries.length && (
           <div className="dj-ideas">
-            <p className="muted">Hey, I’m {DJ_NAME}. Ask for a playlist, a mood, something like an artist you love, or the albums you’re missing.</p>
+            <p className="muted">Hey, I'm {DJ_NAME}. Ask for a playlist, a mood, something like an artist you love, or the albums you're missing.</p>
             {[...(kid ? KID_IDEAS : IDEAS), ...(status.web && !kid ? WEB_IDEAS : [])].map((i) => (
               <button key={i} className="btn small" onClick={() => (i.includes('(paste') ? setDraft(i.replace('(paste the link)', '')) : send(i))}>{i}</button>
             ))}

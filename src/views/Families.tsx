@@ -12,13 +12,13 @@ import { KidRulesSection } from './HubSettings';
 const errText = (e: unknown) => String((e as Error)?.message ?? e);
 const POWERS: { key: 'canRegister' | 'ownKeys' | 'kidControls' | 'approveRequests'; label: string; hint: string }[] = [
   { key: 'canRegister', label: 'Can register people', hint: 'Its managers add members and kids, and make invite links, into this family' },
-  { key: 'ownKeys', label: 'Own keys', hint: 'Its managers set the family’s own shared keys, which win over the Hub’s' },
+  { key: 'ownKeys', label: 'Own keys', hint: 'Its managers set the family\'s own shared keys, which win over the Hub\'s' },
   { key: 'kidControls', label: 'Kid controls', hint: 'Its managers set bedtimes, daily limits and a grown-up PIN for its kids' },
   { key: 'approveRequests', label: 'Approve requests', hint: 'Its managers approve or turn down music requests from people in this family (you still can too)' },
 ];
 /** What a family's people may get (hub/src/roles.ts `FamilyDownloads`). Admins and kids keep their own rules. */
 const DOWNLOADS: { value: HubFamilyDownloads; label: string; hint: string }[] = [
-  { value: 'person', label: 'Each person’s own setting', hint: 'Grown-ups with Autodownload get music straight away; everyone else requests' },
+  { value: 'person', label: 'Each person\'s own setting', hint: 'Grown-ups with Autodownload get music straight away; everyone else requests' },
   { value: 'auto', label: 'Download straight away', hint: 'Every grown-up in this family gets music without asking; kids still request' },
   { value: 'request', label: 'Request only', hint: 'Everyone in this family requests and waits for approval, even with Autodownload' },
   { value: 'off', label: 'Off', hint: 'Nobody in this family can request or download music' },
@@ -264,7 +264,7 @@ function KeyRows({ keys, wholeHub, env = {}, save }: { keys: HubSharedKey[]; who
               <div className="track-sub">
                 {elsewhere
                   ? `Set for the whole Hub under Settings → ${k.hubWide === 'dj' ? 'AI DJ' : 'Features'}`
-                  : k.set ? `Saved ${k.hint ?? ''}` : env[k.name] ? 'Not saved here: the Hub’s environment variable is used' : wholeHub ? 'Not set' : 'Not set: the whole Hub’s is used'}
+                  : k.set ? `Saved ${k.hint ?? ''}` : env[k.name] ? 'Not saved here: the Hub\'s environment variable is used' : wholeHub ? 'Not set' : 'Not set: the whole Hub\'s is used'}
               </div>
             </div>
             {!elsewhere && <>
@@ -313,7 +313,7 @@ export function FamilyTab() {
           f.kidControls && 'look after its kids',
           f.ownKeys && 'set its own keys',
           f.approveRequests && 'approve its music requests (in the Inbox)',
-        ].filter(Boolean).join(', ') || 'Your Hub admin hasn’t switched anything on for it yet'}.</p>
+        ].filter(Boolean).join(', ') || 'Your Hub admin hasn\'t switched anything on for it yet'}.</p>
         {err && <div className="errors">{err}</div>}
         {data.people.map((p) => (
           <div key={p.id} className={`source-row ${p.disabled ? 'off' : ''}`}>

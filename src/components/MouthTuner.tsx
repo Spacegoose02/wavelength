@@ -116,7 +116,7 @@ function Graph() {
         <span>▮ drum hits</span>
       </div>
       <p className="small muted tuner-now">
-        {!usePlayer.getState().playing ? 'Play a song to see the mouth at work' : <>{mode[now.mode]} · {line[now.line]} · {!now.live ? 'can’t read this stream’s audio' : now.mono ? 'mono song' : 'stereo'}</>}
+        {!usePlayer.getState().playing ? 'Play a song to see the mouth at work' : <>{mode[now.mode]} · {line[now.line]} · {!now.live ? 'can\'t read this stream\'s audio' : now.mono ? 'mono song' : 'stereo'}</>}
         {now.live && <> · center {Math.round(now.centred * 100)}% · tonal {Math.round(now.tonal * 100)}% · level {Math.round(now.level - now.loud)} dB</>}
       </p>
     </div>

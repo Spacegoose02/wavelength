@@ -41,7 +41,7 @@ export function FollowButton({ id: given, name, picture, className = 'btn' }: { 
   return (
     <button className={`${className} ${mine ? 'following' : ''}`} disabled={busy} onClick={(e) => { e.stopPropagation(); void toggle(); }}
       title={error ?? (mine ? `Stop following ${mine.name}` : `Follow ${name}: their new releases show up in your Release Radar`)}>
-      {mine ? '✓ Following' : error ? 'Couldn’t follow, try again' : <><IconPlus /> Follow</>}
+      {mine ? '✓ Following' : error ? 'Couldn\'t follow, try again' : <><IconPlus /> Follow</>}
     </button>
   );
 }

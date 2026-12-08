@@ -71,7 +71,7 @@ export async function checkCleanVersions() {
     for (const [i, a] of copies.entries()) {
       set({ step: `Looking at your clean copies: ${i + 1} of ${copies.length}…` });
       const reasons: string[] = [];
-      if (falseMatches.includes(versionKey(a))) reasons.push('Downloaded from a Deezer album that isn’t the clean version');
+      if (falseMatches.includes(versionKey(a))) reasons.push('Downloaded from a Deezer album that isn\'t the clean version');
       const cfg = sources.find((s) => s.id === a.sourceId);
       const tracks = cfg ? await sourceFor(cfg).getAlbumTracks?.(a.id).catch(() => undefined) : undefined;
       const tagged = tracks?.filter((t) => t.explicit === 'explicit') ?? [];

@@ -58,7 +58,7 @@ function DeviceList({ onDone }: { onDone(): void }) {
         const s = d.state, t = s && s.index >= 0 ? s.queue[s.index] : undefined;
         return (
           <div key={d.id} className="device-row">
-            <div className="device-name"><b>{d.name}</b> <span className="muted small">{d.platform}{!d.listening ? ' · can’t be controlled right now' : ''}</span></div>
+            <div className="device-name"><b>{d.name}</b> <span className="muted small">{d.platform}{!d.listening ? ' · can\'t be controlled right now' : ''}</span></div>
             <div className="device-now">
               <Cover src={t ? fromHub(t).coverUrl : undefined} alt={t?.title ?? d.name} className="tiny" />
               <div className="track-main">

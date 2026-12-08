@@ -66,7 +66,7 @@ function factsProblem(f: HubArtistFacts): string | undefined {
   if (f.began.trim() && !DATE.test(f.began.trim())) return 'Started needs a year, like 1998 or 1998-04-12';
   if (f.ended.trim() && !DATE.test(f.ended.trim())) return 'Ended needs a year, like 2011 or 2011-09';
   const bad = f.links.find((l) => l.url.trim() && !/^https?:\/\/[^\s]+\.[^\s]+/i.test(l.url.trim()));
-  return bad ? `“${bad.url.trim()}” isn’t a web link (it starts with https://)` : undefined;
+  return bad ? `“${bad.url.trim()}” isn't a web link (it starts with https://)` : undefined;
 }
 const SORTS: { value: HubAlbumSort; label: string }[] = [
   { value: '', label: 'Library default (newest first)' },
@@ -147,7 +147,7 @@ export function ArtistEditor({ artist, picture, onClose }: { artist: Artist; pic
       setHubMembers(meta.members);
       setStart(d);
       setDraft(d);
-      if (r.missing.length) setMsg(`${plural(r.missing.length, 'file')} weren’t found in the Hub’s music folder and are left out`);
+      if (r.missing.length) setMsg(`${plural(r.missing.length, 'file')} weren't found in the Hub's music folder and are left out`);
     } catch (e) {
       setMsg(errText(e));
     }
@@ -345,7 +345,7 @@ export function ArtistEditor({ artist, picture, onClose }: { artist: Artist; pic
             <input value={draft.sort} placeholder={draft.name.replace(/^(the|a|an)\s+(.+)$/i, '$2, $1')} onChange={(e) => set('sort', e.target.value)} />
           </label>
           <label className="span2">Biography
-            <textarea rows={7} value={draft.bio} onChange={(e) => set('bio', e.target.value)} placeholder="Leave empty to show Wikipedia’s" />
+            <textarea rows={7} value={draft.bio} onChange={(e) => set('bio', e.target.value)} placeholder="Leave empty to show Wikipedia's" />
           </label>
           {matchOn && <FactsFields facts={draft.facts} onChange={(v) => set('facts', v)} from={draft.mb === 'none' ? undefined : mbBio} />}
           {membersOn && <MembersField members={draft.members} onChange={(v) => set('members', v)} suggested={mbBio?.members.map((m) => m.name) ?? []} group={draft.name} />}
@@ -378,8 +378,8 @@ export function ArtistEditor({ artist, picture, onClose }: { artist: Artist; pic
                 {songGenres
                   ? `Saving writes these genres into ${plural(changes.filter((x) => x.tags.genre !== undefined).length, 'song')} of theirs, so every album of theirs gets them.`
                   : hubHad
-                    ? 'The artist’s own genres, kept on your Hub with their styles, moods and collections. Their albums keep genres of their own.'
-                    : `Until you save, these are the genres most of their ${plural(theirs(songs, draft.name).length, 'song')} have. Saving keeps them on your Hub as the artist’s own; their albums keep genres of their own.`}
+                    ? 'The artist\'s own genres, kept on your Hub with their styles, moods and collections. Their albums keep genres of their own.'
+                    : `Until you save, these are the genres most of their ${plural(theirs(songs, draft.name).length, 'song')} have. Saving keeps them on your Hub as the artist's own; their albums keep genres of their own.`}
               </p>
             </>
           ) : (
@@ -419,8 +419,8 @@ function MembersField({ members, onChange, suggested, group }: { members: string
       <p className="edit-hint small muted">
         <span>
           {members.length
-            ? `Shown on ${group.trim() || 'their'}’s page under the music, and each member’s page shows “Member of”. Remove them all to go back to MusicBrainz’s.`
-            : 'For a group: the artists in it. Their page lists them under the music, and each member’s page links back.'}
+            ? `Shown on ${group.trim() || 'their'}’s page under the music, and each member's page shows “Member of”. Remove them all to go back to MusicBrainz's.`
+            : 'For a group: the artists in it. Their page lists them under the music, and each member\'s page links back.'}
           {offer && <> MusicBrainz lists {suggested.slice(0, 8).join(', ')}{suggested.length > 8 ? '…' : ''}. <button type="button" className="link small" onClick={() => onChange(suggested)}>Use these</button></>}
         </span>
       </p>
@@ -452,7 +452,7 @@ export function FactsFields({ facts, onChange, from }: { facts: HubArtistFacts; 
     <>
       <label>Type
         <select value={facts.type} onChange={(e) => set('type', e.target.value as HubArtistType)}>
-          {ARTIST_TYPES.map((t) => <option key={t.value} value={t.value}>{t.value ? t.label : from?.type ? `MusicBrainz’s (${from.type})` : t.label}</option>)}
+          {ARTIST_TYPES.map((t) => <option key={t.value} value={t.value}>{t.value ? t.label : from?.type ? `MusicBrainz's (${from.type})` : t.label}</option>)}
         </select>
       </label>
       <label>{facts.type === 'Group' ? 'Formed in' : 'From'}
@@ -474,7 +474,7 @@ export function FactsFields({ facts, onChange, from }: { facts: HubArtistFacts; 
           </div>
         ))}
         <div><button type="button" className="link small" onClick={() => set('links', [...links, { label: '', url: '' }])}>+ Add a link</button></div>
-        <p className="edit-hint small muted"><span>Shown on their page, over MusicBrainz’s, for everyone on your Hub. Fill these in for an artist MusicBrainz doesn’t have; leave them empty to show MusicBrainz’s.</span></p>
+        <p className="edit-hint small muted"><span>Shown on their page, over MusicBrainz's, for everyone on your Hub. Fill these in for an artist MusicBrainz doesn't have; leave them empty to show MusicBrainz's.</span></p>
       </div>
     </>
   );

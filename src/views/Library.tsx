@@ -68,7 +68,7 @@ export function Home() {
   if (!sources.length) {
     return (
       <Empty title="Welcome to Wavelength">
-        <p>Connect to your Wavelength Hub, or add your Navidrome, Plex, Audiobookshelf and SubWave servers to build one catalog.</p>
+        <p>Connect to your Wavelength Hub, or add your Navidrome, Plex, Audiobookshelf and SUB/WAVE servers to build one catalog.</p>
         <div className="row gap" style={{ justifyContent: 'center' }}>
           <button className="btn primary" onClick={() => go({ view: 'settings', tab: 'account' })}>Connect to a Hub</button>
           <button className="btn" onClick={() => go({ view: 'settings', tab: 'sources' })}>Add a source</button>
@@ -158,7 +158,7 @@ function QuietNotice({ errors }: { errors: Record<string, string> }) {
   if (!names.length) return null;
   return (
     <p className="quiet-notice" title={Object.entries(errors).map(([n, m]) => `${n}: ${m}`).join('\n')}>
-      {names.join(' and ')} didn’t answer, so some books, podcasts or stations may be missing.{' '}
+      {names.join(' and ')} didn't answer, so some books, podcasts or stations may be missing.{' '}
       <button className="link small" disabled={loading} onClick={() => load()}>Try again</button>{' · '}
       <button className="link small" onClick={() => go({ view: 'settings' })}>Check Sources</button>
     </p>
@@ -323,7 +323,7 @@ function NoLibrary({ count }: { count: number }) {
   }
   if (failed.length) {
     return (
-      <Empty title="Couldn’t load your music">
+      <Empty title="Couldn't load your music">
         {failed.map(([name, e]) => <p key={name}>{name}: {e}</p>)}
       </Empty>
     );

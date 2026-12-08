@@ -73,7 +73,7 @@ export function secretStorage<S>(fields: SecretFields<S>): StateStorage {
     localStorage.setItem(name, full);
     keep(values).then(
       () => localStorage.getItem(name) === full && localStorage.setItem(name, stripped),
-      (e) => console.warn('Couldn’t save to the keychain; kept in app storage', e),
+      (e) => console.warn('Couldn\'t save to the keychain; kept in app storage', e),
     );
   };
 

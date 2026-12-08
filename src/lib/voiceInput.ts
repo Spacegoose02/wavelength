@@ -49,7 +49,7 @@ export interface Listening {
   cancel(): void;
 }
 
-const NOT_HERE = 'This device can’t understand speech by itself. A Hub admin can turn on Whisper or OpenAI under Settings → AI DJ → Voice requests.';
+const NOT_HERE = 'This device can\'t understand speech by itself. A Hub admin can turn on Whisper or OpenAI under Settings → AI DJ → Voice requests.';
 
 /** Start listening. Throws when this device can't. */
 export async function startListening(): Promise<Listening> {
@@ -59,7 +59,7 @@ export async function startListening(): Promise<Listening> {
     if (!R) throw new Error(NOT_HERE);
     return recognise(R);
   }
-  if (!canRecord()) throw new Error('This device can’t record from a microphone.');
+  if (!canRecord()) throw new Error('This device can\'t record from a microphone.');
   return record();
 }
 
@@ -76,7 +76,7 @@ function recognise(R: new () => Recognition): Listening {
     };
     r.onerror = (e) => {
       if (e.error === 'no-speech' || e.error === 'aborted') return;
-      reject(new Error(e.error === 'not-allowed' ? 'Wavelength isn’t allowed to use the microphone' : e.error === 'network' ? NOT_HERE : `Couldn’t listen (${e.error})`));
+      reject(new Error(e.error === 'not-allowed' ? 'Wavelength isn\'t allowed to use the microphone' : e.error === 'network' ? NOT_HERE : `Couldn't listen (${e.error})`));
     };
     r.onend = () => resolve(cancelled ? '' : text);
   });
@@ -95,7 +95,7 @@ async function record(): Promise<Listening> {
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
   } catch {
-    throw new Error('Wavelength isn’t allowed to use the microphone');
+    throw new Error('Wavelength isn\'t allowed to use the microphone');
   }
   const type = mimeType();
   const rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);

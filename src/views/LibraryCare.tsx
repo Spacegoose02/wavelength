@@ -62,7 +62,7 @@ function Duplicates() {
   if (!groups.length) return <p className="muted">No duplicates: every album is in your library once per server. (Explicit and clean versions of an album don't count.)</p>;
   return (
     <>
-      <p className="muted small">{groups.length} album{groups.length === 1 ? '' : 's'} you have more than once on the same server, counting editions like “Deluxe” as the same album. The copy with the most songs is first.{canDelete ? ' Delete the copies you don’t want; they go to the Hub’s trash for 30 days.' : ' A Hub admin can delete the extra copies.'}</p>
+      <p className="muted small">{groups.length} album{groups.length === 1 ? '' : 's'} you have more than once on the same server, counting editions like “Deluxe” as the same album. The copy with the most songs is first.{canDelete ? ' Delete the copies you don\'t want; they go to the Hub\'s trash for 30 days.' : ' A Hub admin can delete the extra copies.'}</p>
       {groups.map((g) => (
         <section key={g.key} className="dup-group">
           <h3>{g.artist} · {g.title}</h3>
@@ -220,7 +220,7 @@ function NumberedTitles() {
     return (
       <>
         <p className="muted">
-          Finds songs whose title has the track number in front, like “04 - God’s Plan”. Some renaming tools copy the
+          Finds songs whose title has the track number in front, like “04 - God's Plan”. Some renaming tools copy the
           file name into the title, which stops lyrics and Deezer from finding the song. Wavelength already shows these
           without the number; fixing them writes the clean title into the files on your server.
         </p>

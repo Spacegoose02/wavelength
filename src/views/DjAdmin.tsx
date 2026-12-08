@@ -80,7 +80,7 @@ export function DjAdminTab() {
         <h2>AI DJ</h2>
         <p className="muted small">
           A chat in the app that finds music in your library, builds and saves playlists, queues songs, recommends music and
-          finds missing albums to request. It runs on the Hub with your AI provider’s API key, which never leaves the Hub.
+          finds missing albums to request. It runs on the Hub with your AI provider's API key, which never leaves the Hub.
           You pay the provider for what it uses; the Hub keeps count and stops at the limits you set.
         </p>
         {err && <div className="errors">{err}</div>}
@@ -105,7 +105,7 @@ export function DjAdminTab() {
             </label>}
           </div>
           {s.provider === 'ollama' && <p className="muted small">The DJ runs on your Ollama server, set up below. Nothing to pay; no API key needed.</p>}
-          {s.provider !== 'ollama' && data.key.unreadable && <div className="errors">The saved key can’t be read (the Hub’s secret key changed). Paste it again.</div>}
+          {s.provider !== 'ollama' && data.key.unreadable && <div className="errors">The saved key can't be read (the Hub's secret key changed). Paste it again.</div>}
           {s.provider !== 'ollama' && <div className="row gap">
             <button className="btn" disabled={!key.trim()} onClick={async () => { await save({ apiKey: key.trim() }, 'Key saved on the Hub.'); setKey(''); }}>Save key</button>
             {data.key.set && <button className="btn ghost" onClick={() => confirm('Remove the API key? The DJ stops working until you add one.') && save({ apiKey: '' }, 'Key removed.')}>Remove key</button>}
@@ -145,7 +145,7 @@ export function DjAdminTab() {
             </label>
             {custom && <label className="span2">Model id<input defaultValue={s.model} onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== s.model && save({ model: e.target.value.trim() })} placeholder="claude-…" /></label>}
           </div>
-          <p className="muted small">{known?.blurb ?? 'A model this page doesn’t know: enter its prices below so costs are counted.'} {EFFORT_HELP[s.effort]}</p>
+          <p className="muted small">{known?.blurb ?? 'A model this page doesn\'t know: enter its prices below so costs are counted.'} {EFFORT_HELP[s.effort]}</p>
           <h3>Prices for {known?.label ?? s.model} <small className="muted">(US$ per million tokens)</small></h3>
           <div className="editor-grid dj-prices">
             {(['input', 'output', 'cacheRead', 'cacheWrite'] as const).map((k) => (
@@ -162,7 +162,7 @@ export function DjAdminTab() {
               <span>When the model declines an answer, let Anthropic try another model <small className="muted">(Opus 5.5 and Sonnet 5.5)</small></span>
             </label>
             <div className="editor-grid">
-              <label className="span2">API address <small className="muted">(empty = the provider’s own; for a gateway or proxy)</small>
+              <label className="span2">API address <small className="muted">(empty = the provider's own; for a gateway or proxy)</small>
                 <input defaultValue={s.baseUrl} placeholder="https://api.anthropic.com" onBlur={(e) => e.target.value.trim() !== s.baseUrl && save({ baseUrl: e.target.value.trim() })} />
               </label>
             </div>
@@ -173,17 +173,17 @@ export function DjAdminTab() {
       <section>
         <h2>Web</h2>
         <p className="muted small">
-          Let the DJ search the web and read pages: today’s top hits and charts, a festival or DJ setlist, a playlist
+          Let the DJ search the web and read pages: today's top hits and charts, a festival or DJ setlist, a playlist
           page someone pasted. It then plays or saves the songs you have. Searches cost {money((s.webSearchPrice ?? 10) / 1000)} each
-          on top of tokens, and count toward everyone’s limits.
+          on top of tokens, and count toward everyone's limits.
         </p>
         <p className="muted small">
-          Turn it on, for grown-ups and for kids separately, under <b>Settings → Features → AI DJ web search</b>. It’s
+          Turn it on, for grown-ups and for kids separately, under <b>Settings → Features → AI DJ web search</b>. It's
           off until you do.
         </p>
         {s.provider === 'ollama' && (
           <p className="muted small">
-            On Ollama the Hub searches through ollama.com instead, with the key in the Ollama section (free within ollama.com’s
+            On Ollama the Hub searches through ollama.com instead, with the key in the Ollama section (free within ollama.com's
             limits), at most three times the number below per message.
           </p>
         )}
@@ -204,7 +204,7 @@ export function DjAdminTab() {
 
       <section>
         <h2>Spending</h2>
-        <p>This month: <b>{money(data.month.spent)}</b>{s.householdLimit !== null && <> of the household’s {money(s.householdLimit)}</>} <span className="muted small">· all time {money(data.allTime)}</span></p>
+        <p>This month: <b>{money(data.month.spent)}</b>{s.householdLimit !== null && <> of the household's {money(s.householdLimit)}</>} <span className="muted small">· all time {money(data.allTime)}</span></p>
         {data.month.byModel.length > 0 && (
           <p className="muted small">{data.month.byModel.map((m) => `${m.model}: ${money(m.cost)} (${m.calls} calls, ${Math.round(m.inputTokens / 1000)}k in / ${Math.round(m.outputTokens / 1000)}k out)`).join(' · ')}</p>
         )}
@@ -290,20 +290,20 @@ function VoiceSection({ c, data, voice: v, save, setErr, setNote }: {
     <section>
       <h2>Talking DJ voice</h2>
       <p className="muted small">
-        Who reads the talking DJ’s lines between songs (turn the talking DJ on in Settings → Features). Each person can pick
-        another of these voices in Settings → Playback, or keep their device’s own.
+        Who reads the talking DJ's lines between songs (turn the talking DJ on in Settings → Features). Each person can pick
+        another of these voices in Settings → Playback, or keep their device's own.
       </p>
       <div className="editor">
         <div className="editor-grid">
           <label>Voice
             <select value={v.engine} onChange={(e) => save({ voice: { engine: e.target.value as HubDjVoiceSettings['engine'] } })}>
-              <option value="device">Each device’s own voice (free)</option>
+              <option value="device">Each device's own voice (free)</option>
               <option value="kokoro">Kokoro on your Hub (free, natural)</option>
               <option value="openai">OpenAI (paid, most expressive)</option>
             </select>
           </label>
           {v.engine === 'kokoro' && (
-            <label>Kokoro’s address
+            <label>Kokoro's address
               <input defaultValue={v.kokoroUrl} placeholder="http://kokoro:8880" onBlur={(e) => e.target.value.trim() !== v.kokoroUrl && save({ voice: { kokoroUrl: e.target.value.trim() } })} />
             </label>
           )}
@@ -346,7 +346,7 @@ function VoiceSection({ c, data, voice: v, save, setErr, setNote }: {
             </label>
           )}
         </div>
-        {data.openaiKey?.unreadable && v.engine === 'openai' && <div className="errors">The saved OpenAI key can’t be read (the Hub’s secret key changed). Paste it again.</div>}
+        {data.openaiKey?.unreadable && v.engine === 'openai' && <div className="errors">The saved OpenAI key can't be read (the Hub's secret key changed). Paste it again.</div>}
         {info?.error && <div className="errors">{info.error}</div>}
         <div className="row gap">
           {v.engine === 'openai' && <button className="btn" disabled={!key.trim()} onClick={async () => { await save({ openaiKey: key.trim() }, 'OpenAI key saved on the Hub.'); setKey(''); }}>Save key</button>}
@@ -389,14 +389,14 @@ function ListenSection({ data, voice: v, save }: {
         <div className="editor-grid">
           <label>Understood by
             <select value={engine} onChange={(e) => save({ voice: { listen: e.target.value as HubDjVoiceSettings['listen'] } })}>
-              <option value="device">Each device’s own speech recognition (free, where there is one)</option>
+              <option value="device">Each device's own speech recognition (free, where there is one)</option>
               <option value="whisper">Whisper on your Hub (free, private)</option>
               <option value="openai">OpenAI (paid, about $0.003 a minute)</option>
             </select>
           </label>
           {engine === 'whisper' && (
             <>
-              <label>Whisper’s address
+              <label>Whisper's address
                 <input defaultValue={v.whisperUrl} placeholder="http://whisper:8000" onBlur={(e) => e.target.value.trim() !== v.whisperUrl && save({ voice: { whisperUrl: e.target.value.trim() } })} />
               </label>
               <label>Model
@@ -476,7 +476,7 @@ function OllamaSection({ c, data, save, setErr, setNote }: {
       </p>
       <div className="editor">
         <div className="editor-grid">
-          <label>Ollama’s address
+          <label>Ollama's address
             <input defaultValue={s.ollamaUrl ?? ''} placeholder="http://192.168.1.20:11434" onBlur={(e) => e.target.value.trim() !== (s.ollamaUrl ?? '') && save({ ollamaUrl: e.target.value.trim() })} />
           </label>
           <label>Model
@@ -491,7 +491,7 @@ function OllamaSection({ c, data, save, setErr, setNote }: {
           </label>
         </div>
         {problem && <div className="errors">{problem}. Is Ollama running, and listening on the network (OLLAMA_HOST=0.0.0.0)?</div>}
-        {picked && !picked.tools && on && <div className="errors">{model} can’t use tools, so the chat can’t search or play. Pick a model with tools, or use Ollama only for the short lines.</div>}
+        {picked && !picked.tools && on && <div className="errors">{model} can't use tools, so the chat can't search or play. Pick a model with tools, or use Ollama only for the short lines.</div>}
         <label className="check">
           <span className="switch"><input type="checkbox" checked={on} disabled={!s.ollamaUrl} onChange={(e) => save({ provider: e.target.checked ? 'ollama' : 'anthropic' })} /><span /></span>
           <span>Run the whole DJ on Ollama <small className="muted">(the chat too)</small></span>
@@ -508,10 +508,10 @@ function OllamaSection({ c, data, save, setErr, setNote }: {
         <>
             <h3>Web search key <small className="muted">(optional)</small></h3>
             <p className="muted small">
-              Ollama can’t search the web by itself. With a key from a free ollama.com account (ollama.com/settings/keys), the
+              Ollama can't search the web by itself. With a key from a free ollama.com account (ollama.com/settings/keys), the
               Hub searches for it, so the DJ can look up top hits and read setlists. Then turn on AI DJ web search in Settings →
               Features. The key never leaves the Hub.
-              {!on && ' It’s used when the whole DJ runs on Ollama; while the chat is on Claude, Claude searches for itself.'}
+              {!on && ' It\'s used when the whole DJ runs on Ollama; while the chat is on Claude, Claude searches for itself.'}
             </p>
             <div className="editor-grid">
               <label>Ollama API key {data.ollamaKey?.set && <small className="muted">saved{data.ollamaKey.hint ? ` (${data.ollamaKey.hint})` : ''}</small>}

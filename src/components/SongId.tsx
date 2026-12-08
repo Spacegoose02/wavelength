@@ -12,7 +12,7 @@ import { RadioGetButton } from './RadioGetButton';
  * with Play when it's in your library, else Get / Request. `from`: where it listens first (the radio station in Now
  * Playing, the room everywhere else); the sheet can switch.
  */
-export function SongIdButton({ from = 'mic', className = 'chip', label = 'What’s this song?' }: { from?: ListenFrom; className?: string; label?: string }) {
+export function SongIdButton({ from = 'mic', className = 'chip', label = 'What\'s this song?' }: { from?: ListenFrom; className?: string; label?: string }) {
   const available = useSongIdAvailable();
   const [open, setOpen] = useState(false);
   if (!available) return null;
@@ -83,22 +83,22 @@ export function SongIdSheet({ from, onClose }: { from: ListenFrom; onClose(): vo
   const other: ListenFrom | undefined = phase.at === 'list' || phase.at === 'found' ? undefined : phase.from === 'mic' ? (playingHere ? 'playing' : undefined) : 'mic';
   const again = (where: ListenFrom) => (
     <button type="button" className="btn" onClick={() => void start(where)}>
-      {where === 'mic' ? <IconMic /> : <IconSongId />} {where === 'mic' ? 'Listen to the room' : 'Listen to what’s playing'}
+      {where === 'mic' ? <IconMic /> : <IconSongId />} {where === 'mic' ? 'Listen to the room' : 'Listen to what\'s playing'}
     </button>
   );
 
   return (
     <div className="pin-backdrop" onClick={onClose}>
-      <div className="songid-sheet" role="dialog" aria-label="What’s this song?" onClick={(e) => e.stopPropagation()}>
+      <div className="songid-sheet" role="dialog" aria-label="What's this song?" onClick={(e) => e.stopPropagation()}>
         <header className="songid-head">
-          <h3>What’s this song?</h3>
+          <h3>What's this song?</h3>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><IconX /></button>
         </header>
 
         {phase.at === 'listening' && (
           <div className="songid-listening" role="status">
             <ListeningRing started={phase.started} />
-            <p>{phase.from === 'mic' ? 'Listening… keep the microphone close to the music' : 'Listening to what’s playing…'}</p>
+            <p>{phase.from === 'mic' ? 'Listening… keep the microphone close to the music' : 'Listening to what\'s playing…'}</p>
             <button type="button" className="link small" onClick={() => clip.current?.stop()}>Stop and look it up now</button>
           </div>
         )}
@@ -108,7 +108,7 @@ export function SongIdSheet({ from, onClose }: { from: ListenFrom; onClose(): vo
         {phase.at === 'found' && <Found song={phase.song} onClose={onClose} />}
         {phase.at === 'none' && (
           <div className="songid-none" role="status">
-            <p>{phase.hidden ? 'That song isn’t available on your profile.' : 'Couldn’t name that one. Try again a little closer to the music, ideally where the singing is.'}</p>
+            <p>{phase.hidden ? 'That song isn\'t available on your profile.' : 'Couldn\'t name that one. Try again a little closer to the music, ideally where the singing is.'}</p>
             <div className="row gap wrap">{again(phase.from)}{other && again(other)}</div>
           </div>
         )}

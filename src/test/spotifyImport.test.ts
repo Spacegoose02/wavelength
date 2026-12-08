@@ -47,7 +47,7 @@ const PLAYLISTS = JSON.stringify({
     {
       name: 'Road trip',
       items: [
-        { track: { trackName: 'Midnight City', artistName: 'M83', albumName: 'Hurry Up, We’re Dreaming', trackUri: 'spotify:track:1' }, episode: null },
+        { track: { trackName: 'Midnight City', artistName: 'M83', albumName: 'Hurry Up, We\'re Dreaming', trackUri: 'spotify:track:1' }, episode: null },
         { track: null, episode: { episodeName: 'A podcast' } },
         { track: { trackName: 'One More Time', artistName: 'Daft Punk', albumName: 'Discovery' } },
       ],
@@ -81,7 +81,7 @@ describe('Move from Spotify', () => {
     await expect(readZip(new Blob(['not a zip at all, just some text here']))).rejects.toThrow(/zip/);
   });
 
-  it('reads Spotify’s data export: playlists, liked songs and followed artists', async () => {
+  it('reads Spotify\'s data export: playlists, liked songs and followed artists', async () => {
     const zip = await makeZip({
       'Spotify Account Data/Playlist1.json': PLAYLISTS,
       'Spotify Account Data/YourLibrary.json': LIBRARY,
@@ -93,7 +93,7 @@ describe('Move from Spotify', () => {
     expect(b).toEqual({
       account: 'mia123',
       playlists: [
-        { name: 'Road trip', songs: [{ title: 'Midnight City', artist: 'M83', album: 'Hurry Up, We’re Dreaming' }, { title: 'One More Time', artist: 'Daft Punk', album: 'Discovery' }] },
+        { name: 'Road trip', songs: [{ title: 'Midnight City', artist: 'M83', album: 'Hurry Up, We\'re Dreaming' }, { title: 'One More Time', artist: 'Daft Punk', album: 'Discovery' }] },
         { name: 'Empty one', songs: [] },
       ],
       liked: [{ title: 'Hello', artist: 'Adele', album: '25' }],
@@ -102,7 +102,7 @@ describe('Move from Spotify', () => {
     });
   });
 
-  it('reads Exportify’s export-all zip and loose files, without doubling up', async () => {
+  it('reads Exportify\'s export-all zip and loose files, without doubling up', async () => {
     const zip = await makeZip({ 'liked_songs.csv': EXPORTIFY, 'road_trip.csv': EXPORTIFY });
     const b = await readSpotifyFiles([
       { name: 'spotify_playlists.zip', blob: zip },

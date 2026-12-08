@@ -87,7 +87,7 @@ export function FamilyPicker({ client, pick, onCancel }: { client: HubClient; pi
         <span className="switch"><input type="checkbox" checked={stay} onChange={(e) => setStay(e.target.checked)} /><span /></span>
         Stay signed in on this device
       </label>
-      <p className="muted small">{stay ? 'Wavelength opens straight into this profile until you sign out.' : 'Next time Wavelength opens, it asks who’s listening again.'}</p>
+      <p className="muted small">{stay ? 'Wavelength opens straight into this profile until you sign out.' : 'Next time Wavelength opens, it asks who\'s listening again.'}</p>
       {err && <div className="errors">{err}</div>}
       <button type="button" className="btn small ghost" onClick={forget}>Use a different sign-in</button>
     </div>

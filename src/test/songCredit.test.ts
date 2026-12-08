@@ -30,7 +30,7 @@ describe('song credits for the Edit song dialog', () => {
     expect(titleFeatures('Real Big [ft. Lil Wayne]')).toEqual({ title: 'Real Big', featured: ['Lil Wayne'] });
     expect(titleFeatures('Laugh Now Cry Later (with Lil Durk)')).toEqual({ title: 'Laugh Now Cry Later', featured: ['Lil Durk'] });
     expect(titleFeatures('Song feat. Drake')).toEqual({ title: 'Song', featured: ['Drake'] });
-    expect(titleFeatures('Wayne’s Takeover 2')).toBeNull();
+    expect(titleFeatures('Wayne\'s Takeover 2')).toBeNull();
     // a known name with a comma isn't cut in two
     expect(titleFeatures('Sticky (feat. Tyler, The Creator & Lil Wayne)', ['Tyler, The Creator'])).toEqual({ title: 'Sticky', featured: ['Tyler, The Creator', 'Lil Wayne'] });
   });

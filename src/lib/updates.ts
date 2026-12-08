@@ -130,7 +130,7 @@ export const useUpdates = create<UpdateState>()((set, get) => ({
     const { available, target } = get();
     if (!available) return;
     const android = window.WavelengthUpdater;
-    if (target === 'android' && !android) return set({ phase: 'error', error: 'This build of the app can’t install updates; download the APK from GitHub.' });
+    if (target === 'android' && !android) return set({ phase: 'error', error: 'This build of the app can\'t install updates; download the APK from GitHub.' });
     // ask for "Install unknown apps" before downloading: Android may restart the app when it's switched on
     if (android && !android.canInstall()) return android.allowInstalls();
     set({ phase: 'downloading', progress: 0, error: undefined });

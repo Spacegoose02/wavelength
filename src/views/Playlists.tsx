@@ -129,7 +129,7 @@ function ServerSectionActions({ cfg }: { cfg: SourceConfig }) {
   return (
     <div className="row gap wrap">
       <button className="btn small" disabled={busy || !list.length} onClick={copyAll}
-        title={`Copy ${cfg.name} playlists Wavelength doesn’t have, add missing songs to the ones it does${cfg.kind === 'plex' ? ', and make Plex smart playlists smart playlists here too' : ''}. Safe to run again.`}>{busy ? 'Syncing…' : 'Sync to Wavelength'}</button>
+        title={`Copy ${cfg.name} playlists Wavelength doesn't have, add missing songs to the ones it does${cfg.kind === 'plex' ? ', and make Plex smart playlists smart playlists here too' : ''}. Safe to run again.`}>{busy ? 'Syncing…' : 'Sync to Wavelength'}</button>
       <button className={`btn small ${done ? 'primary' : 'ghost'}`} disabled={busy} title={`Stop showing ${cfg.name}’s own playlists in Wavelength. Nothing is deleted from ${cfg.name}.`}
         onClick={() => {
           if (!done && !confirm(`Hide ${cfg.name}’s playlists? Sync them to Wavelength first if you want to keep using them. Nothing is deleted, and you can show them again.`)) return;
@@ -437,7 +437,7 @@ export function ServerPlaylistView({ playlist }: { playlist: ServerPlaylist }) {
           )}
           <div className="muted">{tracks ? `${tracks.length} tracks · ${fmtTime(total)}` : ''}</div>
           {tracks && playlist.trackCount !== undefined && playlist.trackCount > tracks.length && (
-            <div className="muted small">{playlist.trackCount - tracks.length} of its {playlist.trackCount} songs couldn’t be found in the music folder and are left out.</div>
+            <div className="muted small">{playlist.trackCount - tracks.length} of its {playlist.trackCount} songs couldn't be found in the music folder and are left out.</div>
           )}
           <div className="hero-actions">
             <button className="btn primary" disabled={!tracks?.length} onClick={() => tracks && playTracks(tracks)}><IconPlay /> Play</button>

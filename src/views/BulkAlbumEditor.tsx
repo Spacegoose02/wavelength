@@ -169,8 +169,8 @@ export function BulkAlbumEditor({ albums, onClose, onSaved }: { albums: Album[];
         <div className="edit-fields">
           <p className="span2 muted small">
             What you fill in goes on all {plural(albums.length, 'album')} ({plural(songs.length, 'song')}). Anything left empty stays as each album has it.
-            {skipped > 0 && ` ${plural(skipped, 'album')} ${skipped === 1 ? 'is' : 'are'} only on Plex and can’t be edited here.`}
-            {missing > 0 && ` ${plural(missing, 'file')} couldn’t be found by your Hub.`}
+            {skipped > 0 && ` ${plural(skipped, 'album')} ${skipped === 1 ? 'is' : 'are'} only on Plex and can't be edited here.`}
+            {missing > 0 && ` ${plural(missing, 'file')} couldn't be found by your Hub.`}
           </p>
           <label>
             Release type
@@ -194,15 +194,15 @@ export function BulkAlbumEditor({ albums, onClose, onSaved }: { albums: Album[];
           <div className="span2 edit-field">
             <span className="edit-field-label">Genres</span>
             <select value={genreMode} onChange={(e) => setGenreMode(e.target.value as GenreMode)} aria-label="What to do with genres">
-              <option value="keep">Keep each album’s genres</option>
-              <option value="add">Add these to each album’s genres</option>
-              <option value="replace">Replace each album’s genres with these</option>
+              <option value="keep">Keep each album's genres</option>
+              <option value="add">Add these to each album's genres</option>
+              <option value="replace">Replace each album's genres with these</option>
             </select>
             {genreMode !== 'keep' && <ChipInput values={genres} onChange={setGenres} list="tag-genres" placeholder="Add a genre" split={splitGenres} label="genre" />}
             {genreMode === 'replace' && !genres.length && <span className="edit-mixed">With no genres here, Save takes every genre off these albums</span>}
           </div>
           <label className="span2 edit-check">
-            <span><input type="checkbox" checked={strip} onChange={(e) => setStrip(e.target.checked)} /> Take the artist’s name off the start of titles (“Lil Wayne - Tha Carter III” becomes “Tha Carter III”)</span>
+            <span><input type="checkbox" checked={strip} onChange={(e) => setStrip(e.target.checked)} /> Take the artist's name off the start of titles (“Lil Wayne - Tha Carter III” becomes “Tha Carter III”)</span>
           </label>
           {strip && (
             <div className="span2 small">
@@ -214,11 +214,11 @@ export function BulkAlbumEditor({ albums, onClose, onSaved }: { albums: Album[];
                     {plan.renames.length > 12 && <li className="muted">…and {plan.renames.length - 12} more</li>}
                   </ul>
                 </>
-              ) : <p className="muted">None of these titles start with the artist’s name.</p>}
+              ) : <p className="muted">None of these titles start with the artist's name.</p>}
             </div>
           )}
-          {m4a > 0 && <p className="span2 muted small">{plural(m4a, 'song')} {m4a === 1 ? 'is an' : 'are'} .m4a, which can’t hold a release type or record label; those are left out for {m4a === 1 ? 'it' : 'them'}.</p>}
-          <p className="span2 muted small">Saves are written into the files by your Hub (the audio isn’t touched) and can be undone in one go under Settings → Server → Tag edits.</p>
+          {m4a > 0 && <p className="span2 muted small">{plural(m4a, 'song')} {m4a === 1 ? 'is an' : 'are'} .m4a, which can't hold a release type or record label; those are left out for {m4a === 1 ? 'it' : 'them'}.</p>}
+          <p className="span2 muted small">Saves are written into the files by your Hub (the audio isn't touched) and can be undone in one go under Settings → Server → Tag edits.</p>
         </div>
       )}
     </EditDialog>

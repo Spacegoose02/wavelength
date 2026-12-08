@@ -46,10 +46,10 @@ describe('findHub', () => {
   });
 
   it('says when something answered that is not a Hub', async () => {
-    await expect(findHub('nas.local', { health: async () => ({ ok: false }) as unknown as HubHealth })).rejects.toThrow(/isn’t a Wavelength Hub/);
+    await expect(findHub('nas.local', { health: async () => ({ ok: false }) as unknown as HubHealth })).rejects.toThrow(/isn't a Wavelength Hub/);
   });
 
   it('says what to check when nothing answers', async () => {
-    await expect(findHub('nas.local', { health: async () => { throw new Error('refused'); } })).rejects.toThrow(/Couldn’t find a Wavelength Hub at nas.local/);
+    await expect(findHub('nas.local', { health: async () => { throw new Error('refused'); } })).rejects.toThrow(/Couldn't find a Wavelength Hub at nas.local/);
   });
 });

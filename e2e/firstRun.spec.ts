@@ -10,7 +10,7 @@ test('the welcome screen asks for the address, and Skip leaves it for good', asy
 
   await welcome.getByLabel('Server address').fill('127.0.0.1:9');
   await welcome.getByRole('button', { name: 'Connect' }).click();
-  await expect(welcome.locator('.errors')).toContainText('Couldn’t find a Wavelength Hub at 127.0.0.1:9');
+  await expect(welcome.locator('.errors')).toContainText('Couldn\'t find a Wavelength Hub at 127.0.0.1:9');
 
   await welcome.getByRole('button', { name: /Skip/ }).click();
   await expect(welcome).toHaveCount(0);
