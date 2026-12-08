@@ -7,8 +7,8 @@ export interface LyricLine {
   /** seconds; undefined for plain (unsynced) lyrics */
   time?: number;
   text: string;
-  /** each word's time (seconds), from enhanced LRC */
-  words?: { time: number; text: string }[];
+  /** each word's time (seconds), from enhanced LRC or LRCLIB's Lyricsfile; `end` when the source says when it ends */
+  words?: { time: number; text: string; end?: number }[];
 }
 
 export interface Lyrics {

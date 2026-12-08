@@ -217,3 +217,32 @@ test('right-click the player and the Now Playing scene for their menus', async (
   await expect(page.locator('.np-stage')).toHaveAttribute('aria-label', /shark/i);
   expect(errors).toEqual([]);
 });
+
+test('headphone correction: search AutoEq, pick a model, then switch it off', async ({ page }) => {
+  // AutoEq's list and one profile, served locally so the test doesn't need the network
+  await page.route('https://raw.githubusercontent.com/jaakkopasanen/AutoEq/**', (route) => {
+    const url = route.request().url();
+    if (url.endsWith('/INDEX.md')) {
+      return route.fulfill({ body: '# Index\n\n- [Sennheiser HD 600](./oratory1990/over-ear/Sennheiser%20HD%20600) by oratory1990\n- [AKG K371](./oratory1990/over-ear/AKG%20K371) by oratory1990\n' });
+    }
+    if (url.endsWith('/Sennheiser%20HD%20600/Sennheiser%20HD%20600%20ParametricEQ.txt')) {
+      return route.fulfill({ body: 'Preamp: -6.4 dB\nFilter 1: ON LSC Fc 105 Hz Gain 6.6 dB Q 0.70\nFilter 2: ON PK Fc 2000 Hz Gain -2 dB Q 1.5\n' });
+    }
+    return route.fulfill({ status: 404 });
+  });
+  await page.goto('/');
+  await page.locator('nav.sidebar button.nav', { hasText: 'Settings' }).click();
+  await page.getByLabel('Search settings').fill('headphone');
+  await page.locator('.settings-found .menu-item', { hasText: 'Equalizer' }).click();
+  await page.getByRole('button', { name: 'Pick headphones' }).click();
+  await page.getByLabel('Search headphones').fill('hd 600');
+  await page.locator('.hp-results button', { hasText: 'Sennheiser HD 600' }).click();
+  await expect(page.locator('.hp-current')).toContainText('Sennheiser HD 600 · oratory1990 · 2 filters, -6.4 dB preamp');
+  await expect(page.locator('.eq-curve path.hp')).toHaveCount(1);
+  const toggle = page.getByRole('checkbox', { name: 'Headphone correction' });
+  await expect(toggle).toBeChecked();
+  await toggle.uncheck();
+  await expect(page.locator('.eq-curve path.hp')).toHaveCount(0);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('tonearm.settings')!).state.headphones);
+  expect(saved).toMatchObject({ enabled: false, name: 'Sennheiser HD 600', preamp: -6.4 });
+});

@@ -12,6 +12,26 @@
 - **Security: files passed on from other servers can't run as pages on the Hub (Hub).** Every `/api/`, `/nd/` and
   `/rest/` answer now carries a sandboxing Content-Security-Policy, so an HTML or SVG file from Audiobookshelf or
   Navidrome can't run script on the Hub's address, where the browser app keeps its sign-in.
+- **Lyrics light up word by word from LRCLIB, and each word fills in as it's sung.** LRCLIB now carries word
+  timing for songs published with it (LRCGET 2's Lyricsfile, sent beside the usual line times), and the app reads
+  it: those songs light up word by word, as Apple Music and Spotify do, where before they only lit up a line at a
+  time. The lookup prefers an upload with word times when there are several of the right length. The word being
+  sung now fills in left to right over the time it's sung instead of switching on all at once, pauses with the
+  song, and is timed on every screen frame, so words no longer light up up to a quarter of a second late. Songs
+  without word times still light up a line at a time. A closing stamp in enhanced LRC (`<00:14.00>` at the end of
+  a line) now says when the last word ends, which the critters' mouths follow too. **Wrong lyrics?** marks entries
+  that are "synced word by word" (`src/lib/lyricsfile.ts`, `readWordTimes` in `src/lib/lyrics.ts`,
+  `src/components/Lyrics.tsx`). The YAML reader for Lyricsfiles is a separate download, fetched only when a song has
+  one. See [Word by word](docs/USER-GUIDE.md#lyrics). Works without a Hub update; with one, the Hub's own `.lrc`
+  reading also keeps the words before a line's first word time and the closing stamp, and no longer reads `[mm:ss]`
+  word times inside a line as extra lines.
+- **Headphone correction.** Pick your headphones or earbuds from AutoEq's free list of about 8,800 measured
+  models, and Wavelength flattens their sound with that model's correction EQ. It runs after the 10-band EQ, so
+  the presets and sliders still work on top, and it has its own on/off. The EQ curve shows the correction as a
+  dashed line. You can also import an Equalizer APO `ParametricEQ.txt`. The profile is saved on the device (not
+  synced, since each device usually has its own headphones) and works offline once picked
+  (`src/player/headphoneEq.ts`, `HeadphoneCorrection` in `src/components/Equalizer.tsx`). See
+  [Headphone correction](docs/USER-GUIDE.md#headphone-correction).
 
 ## 0.67.0
 - **An artist under two names shows as one artist.** Navidrome and Plex make an artist out of each name in the

@@ -5,6 +5,7 @@ import { secretStorage } from '../lib/secrets';
 import type { SourceConfig, Station } from '../sources/types';
 import type { ChartSource, Genre } from '../sources/charts';
 import { DEFAULT_EQ, type EqSettings } from '../player/eq';
+import { DEFAULT_HEADPHONE_EQ, type HeadphoneEq } from '../player/headphoneEq';
 import type { SmartPlaylist } from '../lib/smartPlaylists';
 import type { AiArtistPrefs } from '../../hub/src/api/aiArtists';
 import type { DontPlay } from '../../hub/src/api/dontPlay';
@@ -157,6 +158,9 @@ interface SettingsState {
   setCritterLook(l: CritterLook): void;
   eq: EqSettings;
   setEq(e: Partial<EqSettings>): void;
+  /** Headphone correction from AutoEq (player/headphoneEq.ts), applied after the EQ. Per device, not synced. */
+  headphones: HeadphoneEq;
+  setHeadphones(h: Partial<HeadphoneEq>): void;
   /** The critter mouth tuner (components/MouthTuner.tsx, player/voice.ts). Synced. */
   mouthTune: MouthTune;
   setMouthTune(t: Partial<MouthTune> | null): void;
@@ -327,6 +331,8 @@ export const useSettings = create<SettingsState>()(
       setCritterLook: (critterLook) => set({ critterLook }),
       eq: DEFAULT_EQ,
       setEq: (e) => set((st) => ({ eq: { ...st.eq, ...e } })),
+      headphones: DEFAULT_HEADPHONE_EQ,
+      setHeadphones: (h) => set((st) => ({ headphones: { ...st.headphones, ...h } })),
       smartOffline: DEFAULT_SMART_OFFLINE,
       setSmartOffline: (p) => set((st) => ({ smartOffline: { ...st.smartOffline, ...p } })),
       resume: true,

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { currentLine, currentWord, maskForKids, parseLrc } from '../lib/lyrics';
+import { currentLine, currentWord, maskForKids, parseLrc, wordEnd } from '../lib/lyrics';
 import { sungLines } from '../lib/singAlong';
 import { replayGainFactor, UNTAGGED_DB } from '../player/replayGain';
 
@@ -21,6 +21,17 @@ describe('lyrics', () => {
     expect(currentWord(a, 10)).toBe(1);
     expect(currentWord(a, 30)).toBe(2);
     expect(currentWord(b, 13)).toBe(-1);
+  });
+
+  test('a closing word stamp is when the last word ends, and each word runs to the next', () => {
+    const [a, b] = parseLrc('[00:10.00]<00:10.00>Hold <00:10.50>on<00:13.00>\n[00:20.00]<00:20.00>Next <00:20.40>one');
+    expect(a.words).toEqual([{ time: 10, text: 'Hold ' }, { time: 10.5, text: 'on', end: 13 }]);
+    expect(wordEnd(a, 0, 20)).toBe(10.5);
+    expect(wordEnd(a, 1, 20)).toBe(13);
+    // no end given: the last word fills for at most a moment, and never past the next line
+    expect(wordEnd(b, 1, 30)).toBeCloseTo(21.9);
+    expect(wordEnd(b, 1, 20.6)).toBe(20.6);
+    expect(sungLines([a, b])[0].end).toBe(13);
   });
 
   test('word times end a sung line with its last word and split it at long pauses', () => {

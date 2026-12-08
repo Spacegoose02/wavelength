@@ -75,7 +75,7 @@ export function LyricsFixer({ track, onDone }: { track: Track; onDone: () => voi
                   <span className="muted small">
                     {c.duration ? fmtTime(c.duration) : ''}
                     {Math.abs(off) > 2 ? ` (${off > 0 ? '+' : ''}${off} s)` : ''}
-                    {c.lyrics.synced ? ' · synced' : c.hasTimes ? ' · words only (other length)' : ' · words only'}
+                    {c.lyrics.synced ? (c.lyrics.lines.some((l) => l.words) ? ' · synced word by word' : ' · synced') : c.hasTimes ? ' · words only (other length)' : ' · words only'}
                   </span>
                   <span className="lyric-extra">{first.map((l) => show(l.text)).join(' / ')}</span>
                 </button>
