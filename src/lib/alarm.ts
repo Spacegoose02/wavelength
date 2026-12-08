@@ -12,7 +12,7 @@ import { persist } from 'zustand/middleware';
 import { engine } from '../player/engine';
 import { usePlayer } from '../store/player';
 import type { Track } from '../sources/types';
-import { nextAlarm } from './alarmTime';
+import { fadeInLevel, nextAlarm } from './alarmTime';
 import { kidSafe } from './kids';
 import { featureOn } from './features';
 
@@ -135,7 +135,6 @@ async function fire(at: number) {
     return;
   }
   const started = Date.now();
-  const { fadeInLevel } = await import('./alarmTime');
   ramp = window.setInterval(() => {
     const k = fadeInLevel((Date.now() - started) / 1000, useAlarm.getState().fadeIn);
     engine.setVolume(fullVolume * k);

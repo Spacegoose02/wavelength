@@ -258,6 +258,14 @@ export default function App() {
     document.documentElement.dataset.skinGroup = skinGroup(shown);
     // the window's title bar follows the theme (desktop app)
     paintTitleBar();
+    // public/boot.js opens the next launch in this theme, before the app's code has loaded
+    try {
+      const bg = getComputedStyle(document.body).backgroundColor;
+      document.documentElement.style.background = '';
+      localStorage.setItem('wavelength.bootSkin', JSON.stringify({ skin: shown, group: skinGroup(shown), bg }));
+    } catch {
+      // private mode
+    }
   }, [shown]);
 
   useEffect(() => {

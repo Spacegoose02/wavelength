@@ -438,17 +438,6 @@ function theirs(songs: ArtistSong[], name: string) {
   return songs.filter((s) => same(s.tags.albumArtist, name) || same(readCredit(s.tags.artist ?? '').main, name));
 }
 
-/** The artist page's Edit artist button (admins, artists on a Navidrome server). */
-export function EditArtistButton({ artist, picture }: { artist: Artist; picture?: string }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button className="btn" title="Rename, sort name, biography, members, AI-generated, genres, picture and album order" onClick={() => setOpen(true)}>Edit artist</button>
-      {open && <ArtistEditor artist={artist} picture={picture} onClose={() => setOpen(false)} />}
-    </>
-  );
-}
-
 /**
  * Details filled in by hand (Edit artist → General), for an artist MusicBrainz doesn't have or has wrong: what they
  * are, where they're from, their years, and links. Each one shows on their page over MusicBrainz's; empty ones show

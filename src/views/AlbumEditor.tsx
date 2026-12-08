@@ -258,33 +258,7 @@ export function AlbumEditor({ album, cover, onClose }: { album: Album; cover?: s
   );
 }
 
-/** The album page's Edit album button (admins, Navidrome albums). */
-export function EditAlbumButton({ album, cover }: { album: Album; cover?: string }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button className="btn" title="Fix this album’s title, artist, release type, genres and cover" onClick={() => setOpen(true)}>Edit album</button>
-      {open && <AlbumEditor album={album} cover={cover} onClose={() => setOpen(false)} />}
-    </>
-  );
-}
-
-/**
- * An album with no files to edit here (Plex's copy, with no Navidrome copy of the same album): only what the Hub
- * keeps, its styles, moods and collections, which apply to every copy of the album since they go by album artist and
- * title.
- */
-export function EditAlbumTagsButton({ album }: { album: Album }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button className="btn" title="Styles, moods and collections (the files of this copy are on Plex)" onClick={() => setOpen(true)}>Edit album</button>
-      {open && <AlbumHubTags album={album} onClose={() => setOpen(false)} />}
-    </>
-  );
-}
-
-function AlbumHubTags({ album, onClose }: { album: Album; onClose: () => void }) {
+export function AlbumHubTags({ album, onClose }: { album: Album; onClose: () => void }) {
   const c = hubClient();
   const [start, setStart] = useState<HubLists>();
   const [hub, setHub] = useState<HubLists>();

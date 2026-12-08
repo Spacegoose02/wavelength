@@ -1,7 +1,6 @@
 import type { MenuEntry } from '../lib/contextMenu';
 import { type Act, type CritterLook, type NpScene, type Skin, type Species, SKIN_GROUPS, SKINS } from '../store/settings';
-import { ACTS, critterLabel } from './critters/Critter';
-import { SPECIES } from './critters/species';
+import { ACT_NAMES as ACTS, critterLabel, SPECIES_NAMES as SPECIES } from './critters/names';
 import { VIZ_QUALITIES, type VizQuality } from '../lib/vizQuality';
 
 /** The bits of settings the scene menu shows (store/settings.ts). */

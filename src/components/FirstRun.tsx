@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useWebHub } from '../lib/webHub';
 import { useHub } from '../store/hub';
 import { useSettings } from '../store/settings';
-import { SignedOut } from '../views/HubSettings';
+import { SignedOut } from './SignedOutLazy';
 
 /**
  * The welcome screen on a fresh install (docs/USER-GUIDE.md "Getting started"): one box for the server's address, so

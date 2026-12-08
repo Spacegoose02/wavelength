@@ -1,4 +1,7 @@
-import { RaccoonFace } from "./critters/faces";
+import { lazy, Suspense } from "react";
+
+/** The raccoon head comes from the critters' faces, which load on first use rather than at startup. */
+const RaccoonFace = lazy(() => import("./critters/faces").then((m) => ({ default: m.RaccoonFace })));
 
 /**
  * DJ Trash Panda, the AI DJ's face (views/DJ.tsx): the critters' raccoon head with headphones, rave shades and
@@ -14,7 +17,9 @@ export function TrashPanda({ busy }: { busy?: boolean }) {
       role="img"
       aria-label={DJ_NAME}
     >
-      <RaccoonFace />
+      <Suspense fallback={null}>
+        <RaccoonFace />
+      </Suspense>
       {/* headphones */}
       <path
         d="M118 176 C 112 96, 288 96, 282 176"

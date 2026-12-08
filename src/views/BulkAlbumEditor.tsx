@@ -10,7 +10,7 @@ import { LibraryServer } from '../lib/serverName';
 import { splitGenres } from '../lib/songCredit';
 import { saveInParts } from '../lib/tagSave';
 import type { Album } from '../sources/types';
-import { hubClient, useCan } from '../store/hub';
+import { hubClient } from '../store/hub';
 
 /**
  * Edit several albums at once (docs/USER-GUIDE.md, "Editing several albums at once"): the album select bar's
@@ -222,21 +222,5 @@ export function BulkAlbumEditor({ albums, onClose, onSaved }: { albums: Album[];
         </div>
       )}
     </EditDialog>
-  );
-}
-
-/** The album select bar's Edit (admins). */
-export function BulkEditAlbumsButton({ albums, disabled, onSaved }: { albums: Album[]; disabled?: boolean; onSaved?: () => void }) {
-  const canEdit = useCan('library.edit');
-  const [open, setOpen] = useState(false);
-  const editable = albums.some((a) => navidromeRefs(a).length);
-  if (!canEdit || !hubClient()) return null;
-  return (
-    <>
-      <button className="btn" disabled={disabled || !editable} title="Set the release type, date, artist, label or genres of every ticked album" onClick={() => setOpen(true)}>
-        Edit{albums.length ? ` (${albums.length})` : ''}
-      </button>
-      {open && <BulkAlbumEditor albums={albums} onClose={() => setOpen(false)} onSaved={onSaved} />}
-    </>
   );
 }

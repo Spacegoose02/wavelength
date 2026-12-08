@@ -1,6 +1,6 @@
 import { skipWebSignIn, useWebHub } from '../lib/webHub';
 import { useHub } from '../store/hub';
-import { SignedOut } from '../views/HubSettings';
+import { SignedOut } from './SignedOutLazy';
 
 /** Full-screen sign-in when Wavelength is opened in a browser from the Hub and nobody is signed in yet. */
 export function WebSignIn() {

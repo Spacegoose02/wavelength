@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createAudioReader } from '../player/analysis';
 import { useSettings, type NpScene } from '../store/settings';
 import { usePlayer } from '../store/player';
 import { createCanvasFit, createCssVars, createPacer } from '../lib/framePace';
 import { useVizProfile } from '../lib/vizQuality';
 import { Cover } from './common';
-import { Critter, critterLabel, nextAct, nextSpecies } from './critters/Critter';
+import { critterLabel, nextAct, nextSpecies } from './critters/names';
 import { MouthTuner } from './MouthTuner';
 import { useFeature } from '../lib/features';
 import { keepsOwnMenu, useLongPress } from '../lib/contextMenu';
@@ -18,6 +18,9 @@ import { sceneMenu } from './SceneMenu';
  * music. Every canvas scene draws on one square canvas from the same analyser data (see `player/analysis.ts`);
  * streams without CORS give no data, so scenes then run on a gentle synthetic signal instead.
  */
+/** The critter drawings (every species and act) load the first time a critter is shown, not at startup. */
+const Critter = lazy(() => import('./critters/Critter').then((m) => ({ default: m.Critter })));
+
 export const SCENES: { id: NpScene; label: string }[] = [
   { id: 'art', label: 'Artwork' },
   { id: 'radial', label: 'Halo' },
@@ -328,7 +331,7 @@ export function NowPlayingStage({ art, alt }: { art?: string; alt: string }) {
   return (
     <div className="np-stage-wrap" onContextMenu={(e) => !keepsOwnMenu(e.target) && menu(e)} {...press}>
       <button className={`np-stage ${scene === 'art' ? '' : 'scene'}`} onClick={next} title={`${label}: tap for the next visualizer`} aria-label={`Visualizer: ${label}. Tap for the next one.`}>
-        {scene === 'art' ? <Cover key={art} src={art} alt={alt} className="np-art" /> : scene === 'raccoon' ? <Critter species={critter} act={act} /> : <SceneCanvas scene={scene} art={art} />}
+        {scene === 'art' ? <Cover key={art} src={art} alt={alt} className="np-art" /> : scene === 'raccoon' ? <Suspense fallback={<Cover key={art} src={art} alt={alt} className="np-art" />}><Critter species={critter} act={act} /></Suspense> : <SceneCanvas scene={scene} art={art} />}
         {hint && <span className="np-stage-hint">{hint}</span>}
       </button>
       {scene === 'raccoon' && (
