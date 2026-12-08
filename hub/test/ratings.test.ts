@@ -86,7 +86,7 @@ test('upgrading forgets albums the library check called clean only because Deeze
   const file = join(mkdtempSync(join(tmpdir(), 'wl-ratings-')), 'hub.db');
   const db = openDb(file);
   const { user_version: now } = db.prepare('PRAGMA user_version').get() as { user_version: number };
-  db.exec(`DROP TABLE play_queues; DROP TABLE bookmarks; DROP TABLE rating_overrides; PRAGMA user_version = ${now - 2}`);
+  db.exec(`DROP TABLE play_queues; DROP TABLE bookmarks; DROP TABLE rating_overrides; PRAGMA user_version = ${now - 3}`);
   const add = db.prepare("INSERT INTO ratings (kind, artist, album, title, rating, checked_at) VALUES (?, ?, ?, ?, ?, 0)");
   add.run('album', 'Yo Gotti', 'January 10th : The Mixtape!', '', 'clean');
   add.run('album', 'Eminem', 'The Eminem Show', '', 'explicit');

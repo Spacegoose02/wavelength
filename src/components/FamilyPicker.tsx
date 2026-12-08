@@ -26,7 +26,12 @@ export function FamilyPicker({ client, pick, onCancel }: { client: HubClient; pi
   useEffect(() => {
     if (pick || !family) return;
     client.family(family.token).then(
-      (r) => setData(r.pick),
+      (r) => {
+        setData(r.pick);
+        // family sign-ins end 90 days after they're handed out, and each look at the picker hands out a new one
+        // (one per day, so saving it doesn't ask again in a loop)
+        if (r.pick.familyToken !== family.token) useHub.getState().setFamily({ token: r.pick.familyToken, id: r.pick.family.id, name: r.pick.family.name });
+      },
       (e) => {
         if (e instanceof HubError && e.status === 401) {
           useHub.getState().setFamily(null);
@@ -66,7 +71,7 @@ export function FamilyPicker({ client, pick, onCancel }: { client: HubClient; pi
       {!data.profiles.length && <p className="small">No profiles can be picked with this sign-in yet. Ask your admin to add people to the family.</p>}
       <div className="row gap wrap">
         {data.profiles.map((p) => (
-          <button key={p.id} type="button" className={`btn ${chosen?.id === p.id ? 'primary' : ''}`} disabled={busy} onClick={() => {
+          <button key={p.id} type="button" className={`btn ${chosen?.id === p.id ? 'primary' : ''}`} disabled={busy || p.needsPinSetup} title={p.needsPinSetup ? `${p.displayName} needs to set a switching PIN first (Settings → Account)` : undefined} onClick={() => {
             setPin('');
             if (p.needsPin) setChosen(p);
             else void go(p);
@@ -75,6 +80,12 @@ export function FamilyPicker({ client, pick, onCancel }: { client: HubClient; pi
           </button>
         ))}
       </div>
+      {data.profiles.some((p) => p.needsPinSetup) && (
+        <p className="muted small">
+          {data.profiles.filter((p) => p.needsPinSetup).map((p) => p.displayName).join(', ')} can be picked here once they set a switching PIN
+          (Settings → Account on their own device), so kids on this device can't open their profile.
+        </p>
+      )}
       {chosen?.needsPin && (
         <form onSubmit={(e) => void go(chosen, e)}>
           <div className="editor-grid">

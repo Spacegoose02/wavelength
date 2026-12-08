@@ -4,6 +4,7 @@ import type { Ctx } from '../app.ts';
 import { audit } from '../audit.ts';
 import { itemLink } from '../deemixQueue.ts';
 import { clientIp, HttpError, need } from '../http.ts';
+import { refuseLocalLink } from '../netGuard.ts';
 import type { Db } from '../db.ts';
 import { serviceForHub, serviceIdOfKind } from '../services.ts';
 import { deemixFor, subwaveAdmin, subwaveCopyStation, type SubwaveTarget } from '../upstream.ts';
@@ -168,8 +169,11 @@ export function proxyRoutes(app: FastifyInstance, { db, config, ytdlp, library, 
   const ytSettings = () => hubYtSettings(db, key);
 
   app.post('/api/downloads/ytdlp/search', async (req) => {
-    need(req, 'downloads.run');
-    return { results: await ytdlp.search(str((req.body as Record<string, unknown> | null)?.query, 500)) };
+    const { user } = need(req, 'downloads.run');
+    const query = str((req.body as Record<string, unknown> | null)?.query, 500);
+    // yt-dlp fetches any link it's given: nobody but an admin may aim it at the Hub's own network (netGuard.ts)
+    if (user.role !== 'admin') await refuseLocalLink(query);
+    return { results: await ytdlp.search(query) };
   });
 
   app.get('/api/downloads/ytdlp/jobs', async (req) => {
@@ -185,6 +189,7 @@ export function proxyRoutes(app: FastifyInstance, { db, config, ytdlp, library, 
     const tags = t && typeof t === 'object' && str(t.artist, 200) && str(t.title, 300)
       ? { artist: str(t.artist, 200), title: str(t.title, 300), album: str(t.album, 300) || undefined, cover: str(t.cover, 2000) || undefined }
       : undefined;
+    if (user.role !== 'admin') await refuseLocalLink(str(b.url, 1000));
     const job = ytdlp.start(user, { url: str(b.url, 1000), title: str(b.title, 300), channel: str(b.channel, 200), tags }, ytSettings());
     audit(db, { actorId: user.id, action: 'download.queued', target: job.url, detail: { via: 'yt-dlp', title: job.title }, ip: clientIp(req) });
     const { tags: _, ...shown } = job;
