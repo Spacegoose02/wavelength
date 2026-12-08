@@ -191,15 +191,16 @@ export function authRoutes(app: FastifyInstance, { db, config, limits, oidc }: C
     const p = pickable(db, l.familyId).find((x) => x.id === userId);
     if (!p) throw new HttpError(403, 'That profile can’t be picked with this sign-in');
     if (p.needsPin) {
-      const key = `pick:${clientIp(req)}:${l.id}:${userId}`;
-      limits.login.hit(key);
+      // per profile, not per IP: a family device can pick again and again (http.ts PinGuard)
+      const key = `switch:${userId}`;
+      limits.pin.hit(key);
       const row = db.prepare('SELECT switch_pin FROM users WHERE id = ?').get(userId) as { switch_pin: string | null };
       const pin = (req.body as { pin?: unknown }).pin;
       if (!(typeof pin === 'string' && row.switch_pin && (await verifyPassword(pin, row.switch_pin)))) {
         audit(db, { action: 'auth.pick_failed', target: p.user.username, ip: clientIp(req) });
         throw new HttpError(401, pin ? 'That PIN isn’t right' : `Enter ${p.displayName}’s PIN`, { pin: true });
       }
-      limits.login.clear(key);
+      limits.pin.clear(key);
     }
     const d = deviceInfo(req.body);
     const { device, token } = createDevice(db, p.user.id, d.name, d.platform);

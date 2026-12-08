@@ -1,6 +1,17 @@
 # Changelog
 
 ## Unreleased
+- **Security: PINs can no longer be guessed in a night (Hub).** The grown-up PIN, switching PINs and the family
+  picker's PINs allowed 10 tries a minute, and switching counted per device (a new sign-in started over) and the
+  picker per IP. Now each PIN gets 10 tries an hour and 25 a day, counted per PIN owner whoever asks
+  (`PinGuard` in `hub/src/http.ts`).
+- **Security: logins stay out of the Hub's log (Hub).** The request log kept each URL whole, including the Subsonic
+  relay password (`p=`), token and salt (`t=`, `s=`), the Audiobookshelf relay key (`k=`) and OIDC codes. These are
+  now logged as `[redacted]` (`redactUrl`). Clear the Hub container's older logs; to be safe, sign out other apps'
+  logins under Settings → Account so they get new passwords.
+- **Security: files passed on from other servers can't run as pages on the Hub (Hub).** Every `/api/`, `/nd/` and
+  `/rest/` answer now carries a sandboxing Content-Security-Policy, so an HTML or SVG file from Audiobookshelf or
+  Navidrome can't run script on the Hub's address, where the browser app keeps its sign-in.
 - **Lyrics light up word by word from LRCLIB, and each word fills in as it's sung.** LRCLIB now carries word
   timing for songs published with it (LRCGET 2's Lyricsfile, sent beside the usual line times), and the app reads
   it: those songs light up word by word, as Apple Music and Spotify do, where before they only lit up a line at a
