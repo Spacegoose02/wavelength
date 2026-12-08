@@ -1323,10 +1323,12 @@ Synced ones come first, then the `.lrc` before the tag. `[offset:±ms]` is sent 
 memory for 10 minutes, so a new or edited `.lrc` shows within that time.
 
 **Word times.** Enhanced LRC (`[00:12.00]<00:12.00>Some <00:12.40>words`, or `[mm:ss]` stamps inside the line) is
-taken apart: other apps get the plain line, and each line also carries Wavelength's own `words` list (`start` in ms
-and the word). The app lights the line up word by word, and the critters' mouths stop with the last word and stay
-shut through long pauses inside a line. LRCLIB and `.lrc` files from other tools that have word times work the same
-in the app.
+taken apart: other apps get the plain line, and each line also carries Wavelength's own `words` list (`start` in ms,
+the word, and `end` in ms when a stamp with no word after it closes the word). Words before a line's first word time
+start with the line. A line with several line stamps (sung more than once) keeps no word times. The app lights the
+line up word by word, and the critters' mouths stop with the last word and stay shut through long pauses inside a
+line. LRCLIB entries with word timing (its Lyricsfile) and `.lrc` files from other tools that have word times work
+the same in the app. The shared lyrics cache keeps each word's `end` too.
 
 In the app these show as "Lyrics from your music files". Plain lyrics from the files still get one LRCLIB lookup
 for a synced version, as before.

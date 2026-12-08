@@ -317,3 +317,37 @@ describe('plain lyrics get times when LRCLIB has them', () => {
     expect(c.timedAnyway?.synced).toBe(true);
   });
 });
+
+describe('word-by-word lyrics from LRCLIB', () => {
+  const lyricsfile = 'version: "1.0"\nlines:\n  - text: Hello world\n    start_ms: 10000\n    words:\n      - { text: "Hello ", start_ms: 10000 }\n      - { text: world, start_ms: 10600 }\n  - text: World\n    start_ms: 15000\n';
+
+  test("an entry's Lyricsfile gives each word its time", async () => {
+    replies.set('/get?', { id: 1, trackName: 'Hello', artistName: 'Adele', duration: 200, syncedLyrics: synced, lyricsfile, hasWordSync: true });
+    const ly = await lyricsFor(track('Hello', 'Adele'));
+    expect(ly?.synced).toBe(true);
+    expect(ly?.lines[0].words).toEqual([{ time: 10, text: 'Hello ' }, { time: 10.6, text: 'world' }]);
+    // word times settle it: no searches after the exact match
+    expect(asked.filter((u) => u.includes('/search?'))).toEqual([]);
+  });
+
+  test('an upload with word times wins over one with only line times', async () => {
+    replies.set('/get?', { id: 1, trackName: 'Hello', artistName: 'Adele', duration: 200, syncedLyrics: synced });
+    replies.set('/search?', [{ id: 2, trackName: 'Hello', artistName: 'Adele', duration: 201, syncedLyrics: synced, lyricsfile, hasWordSync: true }]);
+    const ly = await lyricsFor(track('Hello', 'Adele'));
+    expect(ly?.lines[0].words?.length).toBe(2);
+    // one search to look for one, no more
+    expect(asked.filter((u) => u.includes('/search?')).length).toBe(1);
+  });
+
+  test("a Lyricsfile that doesn't read leaves the line times", async () => {
+    replies.set('/get?', { id: 1, trackName: 'Hello', artistName: 'Adele', duration: 200, syncedLyrics: synced, lyricsfile: 'lines: [unclosed' });
+    const ly = await lyricsFor(track('Hello', 'Adele'));
+    expect(ly?.lines.map((l) => [l.time, l.text, l.words])).toEqual([[10, 'Hello', undefined], [15, 'World', undefined]]);
+  });
+
+  test('"Wrong lyrics?" shows which uploads have word times', async () => {
+    replies.set('/search?', [{ id: 3, trackName: 'Hello', artistName: 'Adele', duration: 200, syncedLyrics: synced, lyricsfile }]);
+    const [c] = await lyricsCandidates(track('Hello', 'Adele'));
+    expect(c.lyrics.lines[0].words?.length).toBe(2);
+  });
+});

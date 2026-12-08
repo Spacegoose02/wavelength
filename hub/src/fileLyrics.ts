@@ -25,6 +25,8 @@ const MAX_LRC_BYTES = 512 * 1024;
 export interface LyricWord {
   start: number;
   value: string;
+  /** when the word ends (ms), from a closing stamp with no word after it */
+  end?: number;
 }
 
 /** One line, as OpenSubsonic's songLyrics extension has it (`start` in ms, only for synced lyrics). */
@@ -47,9 +49,11 @@ export interface StructuredLyrics {
   source?: string;
 }
 
-const STAMP = /\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g;
-const WORD = /<(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?>/g;
-const ms = (m: RegExpExecArray | RegExpMatchArray) => (Number(m[1]) * 60 + Number(m[2])) * 1000 + (m[3] ? Math.round((Number(m[3]) / 10 ** m[3].length) * 1000) : 0);
+const STAMP = /^\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/;
+/** a word time: `<mm:ss.xx>`, or `[mm:ss.xx]` inside the line as some taggers write it */
+const WORD = /<(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?>|\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g;
+const toMs = (m: string, s: string, f?: string) => (Number(m) * 60 + Number(s)) * 1000 + (f ? Math.round((Number(f) / 10 ** f.length) * 1000) : 0);
+const ms = (m: RegExpExecArray | RegExpMatchArray) => (m[1] !== undefined ? toMs(m[1], m[2], m[3]) : toMs(m[4], m[5], m[6]));
 
 /** Does this text have LRC line times? */
 export const isLrc = (text: string) => /^\s*\[\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?\]/m.test(text);
@@ -69,19 +73,29 @@ export function structured(text: string, source: string, lang = 'xxx'): Structur
   const la = /^\[(?:la|lang|language):\s*([a-z]{2,3})\s*\]/im.exec(clean)?.[1];
   const line: LyricsLine[] = [];
   for (const raw of clean.split('\n')) {
-    const stamps = [...raw.matchAll(STAMP)];
+    // the line's times are the stamps in front of it; stamps further in are word times
+    const stamps: number[] = [];
+    let rest = raw.trim();
+    for (let m = STAMP.exec(rest); m; m = STAMP.exec(rest)) {
+      stamps.push(ms(m));
+      rest = rest.slice(m[0].length);
+    }
     if (!stamps.length) continue;
-    const last = stamps[stamps.length - 1];
-    const rest = raw.slice(last.index! + last[0].length);
     const words: LyricWord[] = [];
     const marks = [...rest.matchAll(WORD)];
+    // words before the first word time start with the line
+    const lead = marks.length ? rest.slice(0, marks[0].index) : '';
+    if (lead.trim()) words.push({ start: stamps[0], value: lead });
     marks.forEach((m, i) => {
       const end = i + 1 < marks.length ? marks[i + 1].index! : rest.length;
       const value = rest.slice(m.index! + m[0].length, end);
+      const prev = words[words.length - 1];
       if (value.trim()) words.push({ start: ms(m), value });
+      // a stamp with nothing after it ("<00:14.00>" closing the line) is when the word before it ends
+      else if (prev && prev.end === undefined && ms(m) > prev.start) prev.end = ms(m);
     });
     const value = rest.replace(WORD, '').replace(/\s+/g, ' ').trim();
-    for (const s of stamps) line.push({ start: ms(s), value, ...(words.length > 1 && { words }) });
+    for (const s of stamps) line.push({ start: s, value, ...(words.length > 1 && stamps.length === 1 && { words }) });
   }
   if (!line.some((l) => l.value)) return null;
   line.sort((a, b) => a.start! - b.start!);

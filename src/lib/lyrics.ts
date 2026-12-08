@@ -10,12 +10,15 @@
 import { getJson, qs } from './http';
 import type { Track } from '../sources/types';
 import { looseWithoutTrackNumber, withoutTrackNumber } from './trackTitles';
+import { linesFromLyricsfile } from './lyricsfile';
 
 export interface LyricWord {
   /** seconds */
   time: number;
   /** the word with the space after it, as written */
   text: string;
+  /** seconds, when the source says when the word ends (else it runs to the next word) */
+  end?: number;
 }
 
 export interface LyricLine {
@@ -41,7 +44,8 @@ const secs = (m: string, s: string, f?: string) => Number(m) * 60 + Number(s) + 
 /**
  * `[01:23.45]Line` (several stamps in front of a line allowed, `[mm:ss]`/`[mm:ss.x]`/`[mm:ss:xx]`); `[ar:…]` tags are
  * skipped. Enhanced LRC word times, `[00:12.00]<00:12.00>Some <00:12.40>words` (or `[00:12.40]` inside the line), are
- * taken out of the text and kept as the line's `words`.
+ * taken out of the text and kept as the line's `words`. A stamp with no word after it (`<00:14.00>` closing the line)
+ * is when the word before it ends.
  */
 export function parseLrc(lrc: string): LyricLine[] {
   const out: LyricLine[] = [];
@@ -65,12 +69,28 @@ export function parseLrc(lrc: string): LyricLine[] {
     marks.forEach((m, i) => {
       const end = i + 1 < marks.length ? marks[i + 1].index! : rest.length;
       const text = rest.slice(m.index! + m[0].length, end);
-      if (text.trim()) words.push({ time: at(m[1] !== undefined ? secs(m[1], m[2], m[3]) : secs(m[4], m[5], m[6])), text });
+      const time = at(m[1] !== undefined ? secs(m[1], m[2], m[3]) : secs(m[4], m[5], m[6]));
+      const prev = words[words.length - 1];
+      if (text.trim()) words.push({ time, text });
+      else if (prev && prev.end === undefined && time > prev.time) prev.end = time;
     });
     const text = rest.replace(WORD_STAMP, '').replace(/\s+/g, ' ').trim();
     for (const t of times) out.push({ time: at(t), text, ...(words.length > 1 && times.length === 1 && { words }) });
   }
   return out.sort((a, b) => a.time! - b.time!);
+}
+
+/**
+ * When a line's word ends, in seconds: its own end when the source gave one, else the next word's start, else (the
+ * last word) the next line's start, but not more than `hold` seconds on, since a gap before the next line is
+ * usually a pause rather than a held note.
+ */
+export function wordEnd(line: LyricLine, i: number, nextLine?: number, hold = 1.5): number {
+  const w = line.words![i];
+  if (w.end !== undefined && w.end > w.time) return w.end;
+  const next = line.words![i + 1];
+  if (next) return Math.max(next.time, w.time);
+  return Math.min(nextLine !== undefined && nextLine > w.time ? nextLine : Infinity, w.time + hold);
 }
 
 /** The word being sung in a line at `t` seconds: -1 before its first word (or when it has no word times). */
@@ -114,7 +134,12 @@ interface LrcLibHit {
   instrumental?: boolean;
   plainLyrics?: string | null;
   syncedLyrics?: string | null;
+  /** Lyricsfile YAML (lib/lyricsfile.ts), on entries published with word-by-word timing */
+  lyricsfile?: string | null;
+  hasWordSync?: boolean;
   duration?: number;
+  /** ours: `lyricsfile` read into lines with word times, or null when it had none (see `readWordTimes`) */
+  wordLines?: LyricLine[] | null;
 }
 
 const LRCLIB = 'https://lrclib.net/api';
@@ -192,7 +217,35 @@ export function lyricQueries(t: Pick<Track, 'title' | 'artist'> & { trackNumber?
   return out.filter((q) => q.title && !seen.has(`${q.artist}\n${q.title}`) && !!seen.add(`${q.artist}\n${q.title}`));
 }
 
+const MAX_LYRICSFILE = 512 * 1024;
+
+/**
+ * Reads the Lyricsfiles of entries that have one into `wordLines`, loading the YAML parser (a separate download) only
+ * then. Anything that doesn't read leaves the entry with its line times.
+ */
+async function readWordTimes(hits: LrcLibHit[]) {
+  const todo = hits.filter((h) => h.wordLines === undefined && typeof h.lyricsfile === 'string' && h.lyricsfile.trim() && h.lyricsfile.length <= MAX_LYRICSFILE);
+  for (const h of hits) if (h.wordLines === undefined && !todo.includes(h)) h.wordLines = null;
+  if (!todo.length) return;
+  let parse: (text: string, options?: object) => unknown;
+  try {
+    ({ parse } = await import('yaml'));
+  } catch {
+    for (const h of todo) h.wordLines = null;
+    return;
+  }
+  for (const h of todo) {
+    try {
+      h.wordLines = linesFromLyricsfile(parse(h.lyricsfile!, { maxAliasCount: 20 })) ?? null;
+    } catch {
+      h.wordLines = null;
+    }
+  }
+}
+
 function fromLrcLib(hit: LrcLibHit, timed = true): Lyrics | undefined {
+  // word by word when the entry was published with word times
+  if (hit.wordLines?.some((l) => l.text) && timed) return { lines: hit.wordLines, synced: true, source: 'LRCLIB' };
   if (hit.syncedLyrics && timed) return { lines: parseLrc(hit.syncedLyrics), synced: true, source: 'LRCLIB' };
   if (hit.plainLyrics) return { lines: plainLines(hit.plainLyrics), synced: false, source: 'LRCLIB' };
   // a different length (a live take, say): the words are right but the times aren't
@@ -204,7 +257,8 @@ const INSTRUMENTAL = (source: string): Lyrics => ({ lines: [], synced: false, in
 const is404 = (e: unknown) => /^404\b/.test((e as Error)?.message ?? '');
 const timed = (): RequestInit => (typeof AbortSignal.timeout === 'function' ? { signal: AbortSignal.timeout(TIMEOUT_MS) } : {});
 
-const hasWords = (h: LrcLibHit) => !h.instrumental && !NO_VOCALS.test(`${h.trackName ?? ''} ${h.albumName ?? ''}`) && !!(h.syncedLyrics || h.plainLyrics);
+const hasWords = (h: LrcLibHit) => !h.instrumental && !NO_VOCALS.test(`${h.trackName ?? ''} ${h.albumName ?? ''}`) && !!(h.syncedLyrics || h.plainLyrics || h.wordLines);
+const wordTimed = (h: LrcLibHit) => !!h.wordLines;
 
 /**
  * How an LRCLIB entry compares with the song. Names are compared without version notes (`norm`): the same name, or
@@ -261,19 +315,25 @@ async function lrclib(t: Pick<Track, 'title' | 'artist' | 'album' | 'duration'>,
     try {
       const res = await getJson<LrcLibHit | LrcLibHit[]>(`${LRCLIB}/${path}?${qs(params)}`, timed());
       answered++;
-      pool.push(...(Array.isArray(res) ? res : [res]));
+      const hits = Array.isArray(res) ? res : [res];
+      await readWordTimes(hits);
+      pool.push(...hits);
     } catch (e) {
       if (is404(e)) answered++; // no exact match
       else failed = e;
     }
+    if (path === 'search') searched = true;
   };
+  let searched = false;
+  // the right length first, then timed lines, then word times, then the nearest length
   const best = () =>
     pool
       .filter((h) => hasWords(h) && ok(h))
-      .sort((a, b) => Number(lengthOk(b)) - Number(lengthOk(a)) || Number(!!b.syncedLyrics) - Number(!!a.syncedLyrics) || near(a) - near(b))[0];
+      .sort((a, b) => Number(lengthOk(b)) - Number(lengthOk(a)) || Number(!!b.syncedLyrics) - Number(!!a.syncedLyrics) || Number(wordTimed(b)) - Number(wordTimed(a)) || near(a) - near(b))[0];
+  // line times settle it after one search (another upload of the song may have word times); word times at once
   const settled = () => {
     const b = best();
-    return !!b && lengthOk(b) && !!b.syncedLyrics;
+    return !!b && lengthOk(b) && !!b.syncedLyrics && (wordTimed(b) || searched);
   };
 
   // exact lookup (title + artist + album + length within 2 s), then searches by fields, then a free-text search
@@ -529,6 +589,7 @@ export async function lyricsCandidates(t: Track, query?: string): Promise<Lyrics
     }),
   );
   if (!answered && failed) throw failed;
+  await readWordTimes(pool);
   const { nameOk, artistOk, sameName, near } = matchers(t, queries);
   const seen = new Set<string>();
   const out: LyricsCandidate[] = [];
@@ -548,7 +609,7 @@ export async function lyricsCandidates(t: Track, query?: string): Promise<Lyrics
       album: h.albumName || undefined,
       duration: h.duration,
       lyrics,
-      hasTimes: !!h.syncedLyrics,
+      hasTimes: !!h.syncedLyrics || !!h.wordLines,
       timedAnyway: h.syncedLyrics && !lyrics.synced ? fromLrcLib(h, true) : undefined,
       likely: nameOk(h) && artistOk(h) && (sameName(h) || fits) && near(h) <= 60,
     });

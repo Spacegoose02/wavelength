@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { currentLine, currentWord, lyricQueries, lyricsFor, lyricsPickFor, maskForKids, type Lyrics } from '../lib/lyrics';
+import { currentLine, currentWord, type LyricLine, lyricQueries, lyricsFor, lyricsPickFor, maskForKids, type Lyrics, wordEnd } from '../lib/lyrics';
 import { LyricsFixer } from './LyricsFixer';
 import { useFeature } from '../lib/features';
 import { useIsKid } from '../lib/kids';
@@ -12,8 +12,44 @@ import { usePlayer } from '../store/player';
 import { Spinner } from './common';
 
 /**
+ * The player's position between its few-a-second updates, read on every animation frame while a line with word
+ * times is being sung, so each word lights up on time instead of up to a quarter of a second late. Returns the word
+ * being sung and how far into it the song is (seconds); re-renders only when the word changes.
+ */
+function useWordClock(line: LyricLine | undefined): { word: number; into: number } {
+  const [state, setState] = useState({ word: -1, into: 0 });
+  useEffect(() => {
+    if (!line?.words) {
+      setState((s) => (s.word === -1 ? s : { word: -1, into: 0 }));
+      return;
+    }
+    let base = { pos: usePlayer.getState().position, at: performance.now() };
+    const off = usePlayer.subscribe((s, prev) => {
+      if (s.position !== prev.position) base = { pos: s.position, at: performance.now() };
+    });
+    let raf = 0;
+    const tick = () => {
+      const { playing } = usePlayer.getState();
+      // never run on more than a second past the last update (buffering, a stalled stream)
+      const now = base.pos + (playing ? Math.min(1, (performance.now() - base.at) / 1000) : 0);
+      const word = currentWord(line, now + 0.05);
+      setState((s) => (s.word === word ? s : { word, into: word >= 0 ? Math.max(0, now - line.words![word].time) : 0 }));
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => {
+      cancelAnimationFrame(raf);
+      off();
+    };
+  }, [line]);
+  return state;
+}
+
+/**
  * Now Playing lyrics (lib/lyrics.ts). Synced lyrics follow the song, karaoke style: the line being sung is lit and
- * kept in view, and tapping a line jumps there. Plain lyrics just scroll.
+ * kept in view, and tapping a line jumps there. Lyrics with word times (enhanced LRC, LRCLIB's Lyricsfile) light up
+ * word by word, each word filling in over the time it's sung; others light up a line at a time. Plain lyrics just
+ * scroll.
  */
 export function LyricsPanel({ track }: { track: Track }) {
   const [state, setState] = useState<{ key: string; lyrics?: Lyrics; loading: boolean; failed?: boolean }>({ key: '', loading: true });
@@ -21,6 +57,7 @@ export function LyricsPanel({ track }: { track: Track }) {
   const key = `${track.sourceId}:${track.id}`;
   const kid = useIsKid();
   const position = usePlayer((s) => s.position);
+  const playing = usePlayer((s) => s.playing);
   const seek = usePlayer((s) => s.seek);
   const list = useRef<HTMLDivElement>(null);
   const translateFeature = useFeature('lyricsTranslate');
@@ -68,7 +105,14 @@ export function LyricsPanel({ track }: { track: Track }) {
   const busy = extra.key === key && extra.busy;
   const at = synced ? currentLine(lines, position + 0.2) : -1;
   // lyrics with word times light up word by word on the line being sung
-  const word = at >= 0 ? currentWord(lines[at], position + 0.1) : -1;
+  const { word, into } = useWordClock(at >= 0 ? lines[at] : undefined);
+  const sungWords = (l: LyricLine, i: number) =>
+    l.words!.map((w, j) => {
+      if (j !== word) return <span key={j} className={j < word ? 'w sung' : 'w'}>{w.text}</span>;
+      // the word being sung fills in over its length; joined part-way through, it starts part filled
+      const length = Math.max(0.05, wordEnd(l, j, lines[i + 1]?.time) - w.time);
+      return <span key={`${j}-now`} className="w sung now" style={{ animationDuration: `${length}s`, animationDelay: `${-Math.min(into, length)}s` }}>{w.text}</span>;
+    });
 
   useEffect(() => {
     if (at < 0) return;
@@ -103,7 +147,7 @@ export function LyricsPanel({ track }: { track: Track }) {
   const under = (i: number) => (shown?.lines?.[i] && shown.lines[i] !== lines[i].text ? <span className="lyric-extra">{shown.lines[i]}</span> : null);
   const lang = deviceLanguage();
   return (
-    <div className={`lyrics ${synced ? 'synced' : ''}`} ref={list}>
+    <div className={`lyrics ${synced ? 'synced' : ''}${playing ? '' : ' paused'}`} ref={list}>
       <div className="lyrics-tools">
         {translateOn && (
           <>
@@ -123,7 +167,7 @@ export function LyricsPanel({ track }: { track: Track }) {
       {lines.map((l, i) => (
         synced ? (
           <button key={i} data-line={i} className={`lyric ${i === at ? 'now' : i < at ? 'past' : ''}${l.words ? ' worded' : ''}`} onClick={() => l.time !== undefined && seek(l.time)}>
-            {i === at && l.words ? l.words.map((w, j) => <span key={j} className={j <= word ? 'w sung' : 'w'}>{w.text}</span>) : l.text || '♪'}
+            {i === at && l.words ? sungWords(l, i) : l.text || '♪'}
             {under(i)}
           </button>
         ) : (

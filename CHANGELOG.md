@@ -30,6 +30,30 @@
   crash, without a disk sync on every play, heart and scrobble), and the browser version's files are compressed
   once at full strength and kept in memory instead of on every request (`hub/src/web.ts`). **Hub update needed**
   for these two.
+- **Security: PINs can no longer be guessed in a night (Hub).** The grown-up PIN, switching PINs and the family
+  picker's PINs allowed 10 tries a minute, and switching counted per device (a new sign-in started over) and the
+  picker per IP. Now each PIN gets 10 tries an hour and 25 a day, counted per PIN owner whoever asks
+  (`PinGuard` in `hub/src/http.ts`).
+- **Security: logins stay out of the Hub's log (Hub).** The request log kept each URL whole, including the Subsonic
+  relay password (`p=`), token and salt (`t=`, `s=`), the Audiobookshelf relay key (`k=`) and OIDC codes. These are
+  now logged as `[redacted]` (`redactUrl`). Clear the Hub container's older logs; to be safe, sign out other apps'
+  logins under Settings → Account so they get new passwords.
+- **Security: files passed on from other servers can't run as pages on the Hub (Hub).** Every `/api/`, `/nd/` and
+  `/rest/` answer now carries a sandboxing Content-Security-Policy, so an HTML or SVG file from Audiobookshelf or
+  Navidrome can't run script on the Hub's address, where the browser app keeps its sign-in.
+- **Lyrics light up word by word from LRCLIB, and each word fills in as it's sung.** LRCLIB now carries word
+  timing for songs published with it (LRCGET 2's Lyricsfile, sent beside the usual line times), and the app reads
+  it: those songs light up word by word, as Apple Music and Spotify do, where before they only lit up a line at a
+  time. The lookup prefers an upload with word times when there are several of the right length. The word being
+  sung now fills in left to right over the time it's sung instead of switching on all at once, pauses with the
+  song, and is timed on every screen frame, so words no longer light up up to a quarter of a second late. Songs
+  without word times still light up a line at a time. A closing stamp in enhanced LRC (`<00:14.00>` at the end of
+  a line) now says when the last word ends, which the critters' mouths follow too. **Wrong lyrics?** marks entries
+  that are "synced word by word" (`src/lib/lyricsfile.ts`, `readWordTimes` in `src/lib/lyrics.ts`,
+  `src/components/Lyrics.tsx`). The YAML reader for Lyricsfiles is a separate download, fetched only when a song has
+  one. See [Word by word](docs/USER-GUIDE.md#lyrics). Works without a Hub update; with one, the Hub's own `.lrc`
+  reading also keeps the words before a line's first word time and the closing stamp, and no longer reads `[mm:ss]`
+  word times inside a line as extra lines.
 - **Headphone correction.** Pick your headphones or earbuds from AutoEq's free list of about 8,800 measured
   models, and Wavelength flattens their sound with that model's correction EQ. It runs after the 10-band EQ, so
   the presets and sliders still work on top, and it has its own on/off. The EQ curve shows the correction as a

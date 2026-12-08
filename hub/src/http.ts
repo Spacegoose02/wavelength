@@ -67,6 +67,50 @@ export class RateLimiter {
   }
 }
 
+/**
+ * Query parameters that carry a login: Subsonic's `p` / `t` + `s` (a token and salt can be replayed), the relay key
+ * `k` covers and audio carry (routes/absRelay.ts), `apiKey`, one-time links and codes, OIDC's `code` and `state`.
+ */
+const SECRET_PARAMS = new Set(['p', 't', 's', 'k', 'token', 'apikey', 'jwt', 'link', 'code', 'state', 'otp', 'password', 'devicecode', 'familytoken']);
+
+/** A request URL for the log, with every login in its query string replaced by `[redacted]`. */
+export function redactUrl(url: string): string {
+  const q = url.indexOf('?');
+  if (q < 0) return url;
+  const parts = url.slice(q + 1).split('&').map((kv) => {
+    const i = kv.indexOf('=');
+    const name = i < 0 ? kv : kv.slice(0, i);
+    let key = name;
+    try {
+      key = decodeURIComponent(name.replace(/\+/g, ' '));
+    } catch {
+      /* keep it as sent */
+    }
+    return i >= 0 && SECRET_PARAMS.has(key.toLowerCase()) ? `${name}=[redacted]` : kv;
+  });
+  return `${url.slice(0, q)}?${parts.join('&')}`;
+}
+
+/**
+ * Guessing a 4-to-8-digit PIN (kid unlock, profile switching, the family picker). Counted per PIN owner, never per
+ * IP or device, because a kid can get new device tokens (re-pick on a family device) and change IP at will. Ten tries
+ * an hour and 25 a day leave a 4-digit PIN at well over a year of guessing, where 10 a minute took one night.
+ */
+export class PinGuard {
+  private hour = new RateLimiter(10, 60 * 60_000);
+  private day = new RateLimiter(25, 24 * 60 * 60_000);
+  /** Count a try at `key`'s PIN; 429 once spent. */
+  hit(key: string) {
+    this.hour.hit(key);
+    this.day.hit(key);
+  }
+  /** The right PIN: start counting again. */
+  clear(key: string) {
+    this.hour.clear(key);
+    this.day.clear(key);
+  }
+}
+
 export const html = (reply: FastifyReply, body: string, status = 200) =>
   reply
     .code(status)
