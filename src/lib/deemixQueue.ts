@@ -1,3 +1,4 @@
+import { everyVisible } from './everyVisible';
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { Deemix } from '../sources/deemix';
@@ -184,7 +185,7 @@ export async function refreshDeemix() {
 }
 
 let followers = 0;
-let timer: number | undefined;
+let stop: (() => void) | undefined;
 
 /** Keep the queue fresh while the calling component is on screen. */
 export function useFollowDeemix(on = true) {
@@ -192,10 +193,10 @@ export function useFollowDeemix(on = true) {
     if (!on) return;
     if (!followers++) {
       void refreshDeemix();
-      timer = window.setInterval(() => void refreshDeemix(), 4000);
+      stop = everyVisible(() => void refreshDeemix(), 4000);
     }
     return () => {
-      if (!--followers) window.clearInterval(timer);
+      if (!--followers) stop?.();
     };
   }, [on]);
 }

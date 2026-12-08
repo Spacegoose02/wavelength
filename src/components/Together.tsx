@@ -1,3 +1,4 @@
+import { everyVisible } from '../lib/everyVisible';
 import { useEffect, useRef, useState } from 'react';
 import { joinParty, leaveParty, setJam, setRules, startParty, useTogether } from '../lib/together';
 import { hubClient, useHub } from '../store/hub';
@@ -19,8 +20,7 @@ function PartyPanel() {
     if (party) return;
     const load = () => hubClient()?.parties().then((r) => setList(r.parties), () => {});
     load();
-    const t = setInterval(load, 4000);
-    return () => clearInterval(t);
+    return everyVisible(load, 4000);
   }, [party]);
 
   if (!party) {

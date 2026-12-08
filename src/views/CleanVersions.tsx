@@ -1,3 +1,4 @@
+import { everyVisible } from '../lib/everyVisible';
 import { useEffect, useState } from 'react';
 import { getAllClean, getClean, offerCover, offerStatus, previewTracks, refreshCleanQueue, useCleanOffers, useCleanVersions, wanted, type CleanOffer } from '../lib/cleanVersions';
 import { useMustRequest } from '../lib/inbox';
@@ -35,8 +36,7 @@ export function CleanVersions() {
   useEffect(() => {
     if (request || !sentAny) return;
     refreshCleanQueue();
-    const h = window.setInterval(refreshCleanQueue, 5000);
-    return () => window.clearInterval(h);
+    return everyVisible(refreshCleanQueue, 5000);
   }, [request, sentAny]);
 
   if (!offers.length) {

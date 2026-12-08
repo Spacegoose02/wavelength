@@ -1,3 +1,4 @@
+import { everyVisible } from '../lib/everyVisible';
 import { useEffect, useState } from 'react';
 import { refreshInbox, requestStatus, useInbox } from '../lib/inbox';
 import { cleanTitle, findTrackOnSource, pool, primaryArtist } from '../lib/match';
@@ -64,8 +65,7 @@ function useWhileDownloading(data: HubRequest[] | undefined, reload: () => void)
   const downloading = !!data?.some((r) => r.status === 'approved' && !r.downloadedAt);
   useEffect(() => {
     if (!downloading) return;
-    const h = window.setInterval(reload, 10_000);
-    return () => window.clearInterval(h);
+    return everyVisible(reload, 10_000);
   }, [downloading]);
 }
 

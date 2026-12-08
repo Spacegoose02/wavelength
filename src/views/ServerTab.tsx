@@ -1,3 +1,4 @@
+import { everyVisible } from '../lib/everyVisible';
 import { useEffect, useState } from 'react';
 import { HubError, type HubAdminService, type HubBackups, type HubCatalogStatus, type HubAdminUser, type HubContainer, type HubLibraryStatus, type HubListening, type HubServerStatus, type HubTagEdit, type HubTrashAlbum } from '../sources/hub';
 import { hubClient } from '../store/hub';
@@ -97,10 +98,10 @@ function ListeningNow() {
     let alive = true;
     const load = () => hubClient()?.listening().then((r) => alive && setList(r.listening)).catch(() => undefined);
     load();
-    const t = setInterval(load, 15_000);
+    const stop = everyVisible(load, 15_000);
     return () => {
       alive = false;
-      clearInterval(t);
+      stop();
     };
   }, []);
   if (!list) return null;

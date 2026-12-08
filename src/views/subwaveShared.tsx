@@ -1,3 +1,4 @@
+import { everyVisible } from '../lib/everyVisible';
 import { useEffect, useState, type ReactNode } from 'react';
 import { list, swTrack, type SubWaveSource, type SwTrack } from '../sources/subwave';
 import { Cover, fmtTime, timeAgo } from '../components/common';
@@ -14,10 +15,10 @@ export function usePoll<T>(fn: () => Promise<T>, ms: number, deps: unknown[] = [
         .then((d) => alive && (setData(d), setError(undefined)))
         .catch((e) => alive && setError(String(e.message ?? e)));
     run();
-    const h = window.setInterval(run, ms);
+    const stop = everyVisible(run, ms);
     return () => {
       alive = false;
-      window.clearInterval(h);
+      stop();
     };
   }, [...deps, nonce]);
   return { data, error, refresh: () => setNonce((n) => n + 1) };

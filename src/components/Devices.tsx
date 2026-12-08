@@ -1,3 +1,4 @@
+import { everyVisible } from '../lib/everyVisible';
 import { useEffect, useRef, useState } from 'react';
 import { engine } from '../player/engine';
 import { fromHub, forHub } from '../lib/librarySync';
@@ -24,8 +25,7 @@ function DeviceList({ onDone }: { onDone(): void }) {
   const load = () => c.remoteDevices().then((r) => { setDevices(r.devices); setErr(''); }, (e) => setErr(String((e as Error).message ?? e)));
   useEffect(() => {
     void sendState(true).then(load);
-    const t = setInterval(load, 3000);
-    return () => clearInterval(t);
+    return everyVisible(load, 3000);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const send = (d: HubRemoteDevice, cmd: Omit<HubRemoteCommand, 'id' | 'from' | 'at'>) =>

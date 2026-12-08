@@ -1,3 +1,4 @@
+import { everyVisible } from '../lib/everyVisible';
 import { create } from 'zustand';
 import { hubRuns } from '../lib/hubServices';
 import type { HubYtJob, HubYtTags } from '../sources/hub';
@@ -96,14 +97,14 @@ export async function refreshHub() {
   return jobs.some((j) => j.status !== 'done' && j.status !== 'error');
 }
 
-let watching: ReturnType<typeof setInterval> | undefined;
+let watching: (() => void) | undefined;
 /** Poll the Hub while any of its downloads is still running. */
 export function watchHub() {
   if (watching) return;
-  watching = setInterval(async () => {
+  watching = everyVisible(async () => {
     const busy = await refreshHub().catch(() => false);
     if (!busy) {
-      clearInterval(watching);
+      watching?.();
       watching = undefined;
     }
   }, 1500);

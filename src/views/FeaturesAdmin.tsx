@@ -1,3 +1,4 @@
+import { everyVisible } from '../lib/everyVisible';
 import { useEffect, useState } from 'react';
 import { FEATURE_INFO, type FeatureKey } from '../lib/features';
 import { hubClient, useHub } from '../store/hub';
@@ -19,8 +20,7 @@ function SonicProgress() {
     const c = hubClient();
     const load = () => c?.sonicStatus().then(setSt).catch(() => undefined);
     load();
-    const id = setInterval(load, 10_000);
-    return () => clearInterval(id);
+    return everyVisible(load, 10_000);
   }, []);
   if (!st) return null;
   const pct = st.total ? Math.round((st.analysed / st.total) * 100) : 0;
