@@ -41,12 +41,14 @@ export function sungLines(lines: LyricLine[], perSyllable = 0.32): SungLine[] {
     const last = l.words?.[l.words.length - 1];
     if (last && last.time >= l.time) {
       // word times (enhanced LRC): the line ends when its last word does, and a long pause between words is a gap
-      const lastEnd = Math.min(next, last.time + syllables(last.text) * perSyllable + 0.3);
+      // a word's own end when the source gives one (Lyricsfile, a closing enhanced-LRC stamp), else a guess from its syllables
+      const endOf = (w: NonNullable<LyricLine['words']>[number]) => w.end ?? w.time + syllables(w.text) * perSyllable + 0.3;
+      const lastEnd = Math.min(next, endOf(last));
       let start = l.time;
       let from = 0;
       l.words!.forEach((w, j) => {
         const prev = l.words![j - 1];
-        const prevEnd = prev ? prev.time + syllables(prev.text) * perSyllable + 0.3 : 0;
+        const prevEnd = prev ? endOf(prev) : 0;
         if (prev && w.time - prevEnd > 1.5) {
           const part = l.words!.slice(from, j).map((x) => x.text).join('');
           out.push({ start, end: prevEnd, syllables: syllables(part), shapes: syllableShapes(part) });

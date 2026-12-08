@@ -164,7 +164,7 @@ export class NavidromeSource implements MusicSource {
       // only the Hub says where in the files they were
       source: best.source ? 'your music files' : 'Navidrome',
       lines: best.line.map((l: any) => {
-        const words = best.synced && Array.isArray(l.words) ? l.words.filter((w: any) => typeof w?.value === 'string').map((w: any) => ({ time: at(w.start), text: String(w.value) })) : [];
+        const words = best.synced && Array.isArray(l.words) ? l.words.filter((w: any) => typeof w?.value === 'string').map((w: any) => ({ time: at(w.start), text: String(w.value), ...(Number(w.end) > Number(w.start) && { end: at(w.end) }) })) : [];
         return { text: String(l.value ?? '').trim(), time: best.synced ? at(l.start) : undefined, ...(words.length > 1 && { words }) };
       }),
     };

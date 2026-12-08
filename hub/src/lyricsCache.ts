@@ -25,7 +25,11 @@ export function checkLyrics(v: unknown): Lyrics | null {
     // word times (enhanced LRC), kept when they're whole: each a time and a bit of text
     const w = (l as { words?: unknown }).words;
     const words = time !== undefined && Array.isArray(w) && w.length > 1 && w.length <= MAX_WORDS && w.every((y) => typeof y?.text === 'string' && typeof y?.time === 'number' && Number.isFinite(y.time) && y.time >= 0)
-      ? (w as { text: string; time: number }[]).map((y) => ({ time: y.time, text: y.text.slice(0, MAX_TEXT) }))
+      ? (w as { text: string; time: number; end?: unknown }[]).map((y) => ({
+          time: y.time,
+          text: y.text.slice(0, MAX_TEXT),
+          ...(typeof y.end === 'number' && Number.isFinite(y.end) && y.end > y.time && { end: y.end }),
+        }))
       : undefined;
     lines.push({ text: x.text.slice(0, MAX_TEXT), ...(time !== undefined && { time }), ...(words && { words }) });
   }

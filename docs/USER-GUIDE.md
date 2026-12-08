@@ -918,11 +918,22 @@ lyrics when nobody has synced ones, or when the only synced entry is for a recor
 10 s off: a radio edit, an album version with a longer intro), since its times wouldn't line up. **Wrong lyrics?**
 shows each entry's length; **Use with times** keeps an entry's times anyway.
 
-**Word by word.** Lyrics with a time for each word (enhanced LRC, `<00:12.40>word`), from a `.lrc` file or a tag
-in your music or from LRCLIB, light up word by word on the line being sung, and the critters' mouths in
-[Sing mode](#sing-mode) stop with the last word and stay shut through pauses in a line. To add your own, save a
-`.lrc` with the same name next to the song (tools like LRC Maker or a karaoke editor can write word times); the Hub
-picks it up within 10 minutes.
+**Word by word.** Lyrics with a time for each word light up word by word on the line being sung, the way Apple
+Music and Spotify do: the words already sung are lit, the word being sung fills in from left to right over the time
+it's sung (and pauses when you pause), and the rest of the line waits, dimmed. The critters' mouths in
+[Sing mode](#sing-mode) stop with the last word and stay shut through pauses in a line. Word times come from:
+
+- **LRCLIB**, for songs someone published there with word timing (LRCGET 2 and other editors send it as a
+  "Lyricsfile"). When LRCLIB has several uploads of the right length, one with word times is picked over one
+  without. **Wrong lyrics?** marks these entries "synced word by word".
+- **Enhanced LRC** (`[00:12.00]<00:12.00>Some <00:12.40>words`) in a `.lrc` file next to a song or in its lyrics
+  tag, through Navidrome or the Hub, or pasted into **Wrong lyrics? → Paste lyrics**. A stamp with no word after it
+  (`<00:14.00>` at the end of a line) marks when the last word ends. To add your own, save a `.lrc` with the same
+  name next to the song (tools like LRCGET, LRC Maker or a karaoke editor can write word times); the Hub picks it up
+  within 10 minutes.
+
+Songs without word times light up a line at a time, as before. With **Reduce motion** turned on in your system, the
+word being sung lights up at once instead of filling in.
 
 **SUB/WAVE stations** don't send lyrics: SUB/WAVE has no lyrics feature, so its songs show no lyrics while you
 listen to a station.
@@ -949,10 +960,18 @@ If the wrong lyrics came from **Navidrome** (the credit says "Lyrics from Navidr
 or a `.lrc` file next to it: a pick here covers them up in Wavelength, but to fix them at the source, correct the
 tags or the `.lrc` file and rescan.
 
-> **Developer notes.** `src/lib/lyrics.ts` (LRC parsing, the LRCLIB lookup: `cleanTitle` and `artistVariants`
+> **Developer notes.** `src/lib/lyrics.ts` (LRC parsing with enhanced-LRC word times, the LRCLIB lookup: `cleanTitle` and `artistVariants`
 > build the queries, every reply is pooled, entries with words and a matching name win, then a length within
 > 10 s, then synced; an unreachable LRCLIB throws so the miss isn't cached; the kid filter), `NavidromeSource.getLyrics` (OpenSubsonic
 > `getLyricsBySongId`), and `src/components/Lyrics.tsx`. Lyrics are cached per song for the session.
+> Word times: LRCLIB entries with a `lyricsfile` (YAML) are read by `readWordTimes`, which imports the `yaml` package
+> on demand, into lines with `words` (`src/lib/lyricsfile.ts`: times in ms become seconds, each word's spacing is
+> taken from the line's text so syllables stay joined; anything malformed falls back to the entry's
+> `syncedLyrics`). The lookup ranks the right length, then synced, then word-timed, and settles at once on a
+> word-timed match, else after one search. In `Lyrics.tsx`, `useWordClock` interpolates the player's position on
+> each animation frame (re-rendering only when the word changes), and the word being sung gets a CSS fill
+> animation (`lyric-word-fill`) whose duration is `wordEnd` (the word's own `end`, else the next word, else up to
+> 1.5 s and never past the next line) and whose negative delay starts it part-filled.
 > "Wrong lyrics?" is `src/components/LyricsFixer.tsx`; picks are kept in `localStorage` as `wl.lyricsPick.<sourceId>:<id>`
 > and `wl.lyricsPick.<sharedKey>` (`setLyricsPick`, `clearLyricsPick`, `lyricsPickFor`), checked before anything
 > else in `lookup`, and announced with `onLyricsPicked` so the critters' sing-along (`lib/singAlong.ts`) reloads.
