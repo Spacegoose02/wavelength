@@ -6,7 +6,7 @@
 - **Heart the playing song from Now Playing and the player bar.** A **♥** next to **Add to playlist** in Now Playing
   and next to the song in the player bar stars the song on your music server, like the ♥ in song lists, so it shows
   in **Favorites**. Both hearts share state so they agree. On live radio it stars the library's copy of the song the
-  station names, and hides (showing **Get this song**) when the song isn't in the library (`FavoriteButton` in
+  station names, and hides (showing **Get this song**) when the song isn't in the library (`NowPlayingHeart` in
   `src/components/TrackButtons.tsx`, `NowPlaying.tsx`, `PlayerBar.tsx`). See
   [Now Playing buttons](docs/USER-GUIDE.md#now-playing-buttons). App only.
 - **Starts faster.** The code loaded at launch is about half what it was (928 KB down to 444 KB, 262 KB to 135 KB
