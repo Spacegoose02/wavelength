@@ -1,10 +1,70 @@
 # User guide
 
-How to use newer features: browsing Deezer by artist, album and playlist in **Downloads**, choosing which
-charts **Discover** shows (both 0.6.0), the **Now Playing visualizers** (including the raccoons, shark, aliens, bears, moose, turtle, elephant, tiger, lion, panda, owl, T. rex, monkey, flamingo, gorilla, penguin, fox, axolotl, sloth, octopus, dragon, frog, bunny, red panda, turkey, opossum, capybara, crocodile, dolphin, goat, peacock, pangolin, bat, polar bear and squirrel), the **equalizer**,
-**skins and the Themes tab** (holiday themes, Seasonal and Random daily), **editing your radio stations**, **song titles on radio** and
-**searching your playlists**, **Popular**, **Appears On** and **Browse releases** on artist pages, **profiles with a Wavelength Hub** (signing in, settings sync, managing people), the **AI DJ** and **in-app updates**. For how they're built, see the
-developer notes at the end of each section and [SOURCES.md](SOURCES.md).
+How every feature looks and works for a listener, with screenshots. For how they're built, see the developer
+notes at the end of each section and [SOURCES.md](SOURCES.md).
+
+## Contents
+
+- [Browse Deezer by artist, album and playlist](#browse-deezer-by-artist-album-and-playlist)
+- [Choose which charts Discover uses](#choose-which-charts-discover-uses)
+- [The song menu](#the-song-menu)
+- [Browse by genre, decade, style, mood and collection](#browse-by-genre-decade-style-mood-and-collection)
+- [The sidebar](#the-sidebar)
+- [Playlist folders and pins](#playlist-folders-and-pins)
+- [Now Playing buttons](#now-playing-buttons)
+- [Finding a setting](#finding-a-setting)
+- [Getting to the song, artist and album from Now Playing and song lists](#getting-to-the-song-artist-and-album-from-now-playing-and-song-lists)
+- [Multi-disc albums](#multi-disc-albums)
+- [About the artist, song credits and tour dates](#about-the-artist-song-credits-and-tour-dates)
+- [Popular songs (artist pages)](#popular-songs-artist-pages)
+- [Appears On (artist pages)](#appears-on-artist-pages)
+- [Browse an artist's releases](#browse-an-artists-releases)
+- [Now Playing visualizers](#now-playing-visualizers)
+- [Equalizer](#equalizer)
+- [Lyrics](#lyrics)
+- [What's this song?](#whats-this-song)
+- [Music videos](#music-videos)
+- [Discord status](#discord-status)
+- [Sleep timer](#sleep-timer)
+- [Wake-up alarm](#wake-up-alarm)
+- [Pick up where you left off](#pick-up-where-you-left-off)
+- [Streaming quality](#streaming-quality)
+- [Audiobooks and podcasts](#audiobooks-and-podcasts)
+- [Volume levelling, gapless and crossfade](#volume-levelling-gapless-and-crossfade)
+- [Skins and themes](#skins-and-themes)
+- [Sounds like this and sonic journeys](#sounds-like-this-and-sonic-journeys)
+- [Smart playlists](#smart-playlists)
+- [Library care](#library-care)
+- [Selecting several albums or artists](#selecting-several-albums-or-artists)
+- [Searching your playlists](#searching-your-playlists)
+- [Playlist covers](#playlist-covers)
+- [Import a playlist](#import-a-playlist)
+- [Move from Spotify](#move-from-spotify)
+- [Move your Navidrome or Plex playlists into Wavelength](#move-your-navidrome-or-plex-playlists-into-wavelength)
+- [Cast to a speaker](#cast-to-a-speaker)
+- [Control your other devices](#control-your-other-devices)
+- [Listen together](#listen-together)
+- [Scrobbling](#scrobbling)
+- [Rewind](#rewind)
+- [Home and Made for you mixes](#home-and-made-for-you-mixes)
+- [Accessibility](#accessibility)
+- [Don't play this](#dont-play-this)
+- [AI-generated artists](#ai-generated-artists)
+- [Smart Shuffle](#smart-shuffle)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [Mini player, tray and hotkeys](#mini-player-tray-and-hotkeys)
+- [Dead zones](#dead-zones)
+- [Smart offline](#smart-offline)
+- [Following downloads](#following-downloads)
+- [AI DJ](#ai-dj)
+- [Containers (Hub admins)](#containers-hub-admins)
+- [Settings tabs](#settings-tabs)
+- [Editing your radio stations](#editing-your-radio-stations)
+- [Running a SUB/WAVE station](#running-a-subwave-station)
+- [Song titles on radio](#song-titles-on-radio)
+- [Profiles with a Wavelength Hub](#profiles-with-a-wavelength-hub)
+- [Listening with the screen off (Android)](#listening-with-the-screen-off-android)
+- [Updates](#updates)
 
 ---
 
@@ -298,6 +358,9 @@ that has them (see "Editing an album" and "Importing styles and moods from Plex"
 - **Styles** and **Moods**: every style and mood your albums have, most albums first, under the genres.
   **Shuffle** plays a random mix of songs from 25 of its albums; **Play** plays the first 25 in order.
 
+<img src="screenshots/browse.png" alt="Browse: Decades tiles (60s to 2020s, with album counts) above Genres tiles such as Rap / Hip-Hop, Electronic, Rock and Pop, each listing its sub-genres" width="88%">
+<img src="screenshots/browse-styles-moods.png" alt="Browse with a Hub: Collections (Christmas, 80s Gold) at the top, then Decades, Genres, and rows of Style and Mood chips with album counts" width="70%">
+
 Sub-genres come from your genre tags. A genre whose albums all also have a bigger genre counts as its sub-genre, so a
 Hub that tidies genres (see "Tidying genres") gives you sub-genres by itself. Genres that always come together, like
 "Rap" and "Hip-Hop" from **Rap; Hip-Hop**, show as one.
@@ -310,6 +373,8 @@ back. An artist is in a genre or decade when one of their albums is. When your H
 artist's, and an artist's collections count for all their albums. An artist's own genres on the Hub count for them
 on Artists and Browse, even when their albums have other genres. Genre, style, mood and collection chips on album
 and artist pages open Browse on that one.
+
+<img src="screenshots/albums-filters.png" alt="Albums with filters at the top: a genre, a decade (2010s), a sort (A to Z) and Clear, above the album grid" width="88%">
 
 ## The sidebar
 
@@ -334,6 +399,9 @@ The ♥ (also next to the song in the player bar at the bottom) stars the song o
 radio it stars your library's copy of the song the station is playing; when the song isn't in your library the ♥
 hides and **Get this song** shows instead.
 
+<img src="screenshots/now-playing-heart.png" alt="Now Playing with the heart filled in pink next to Add to playlist, Lyrics and More" width="70%">
+<img src="screenshots/player-bar-heart.png" alt="The player bar with a pink heart next to the song title on the left" width="88%">
+
 ## Finding a setting
 
 Type in **Search settings…** at the top of Settings ("crossfade", "kokoro", "backup") and pick the section to
@@ -353,6 +421,8 @@ In **Now Playing**, the album name above the song, the song title and the artist
 **Up next** under the controls lists the whole rest of the queue (it scrolls), and **Played** the songs before this
 one; tap a song to play it. The arrow folds the list away (it starts folded on phones) and the app remembers your
 choice. In DJ mode the last row says DJ Trash Panda adds more before the songs run out.
+
+<img src="screenshots/up-next-covers-after.png" alt="Up next in Now Playing: each song with its album cover, title and artist, and the Played tab beside it" width="60%">
 
 Now Playing closes as the page opens, and **Back** goes to the page you were on before Now Playing.
 For "Artist A feat. Artist B", the link goes to the first artist that's in your library. Live radio,
@@ -673,11 +743,16 @@ alien are all possible.
 <img src="screenshots/critter-disco.png" alt="The fox, raccoon, penguin, flamingo, octopus and turkey in the Disco act in the Vaporwave skin, each in a big-collared shirt and round tinted glasses singing into a hand mic and pointing, on a light-up dance floor under a mirror ball" width="100%">
 <img src="screenshots/critter-turkey.png" alt="The turkey in six acts: DJ, Country, Rocker, Drummer, Surf rock and Singer, its fan of maroon and orange tail feathers behind" width="100%">
 <img src="screenshots/critter-opossum.png" alt="The opossum in six acts: DJ, Country, Rocker, Drummer, Surf rock and Singer, its long bare pink tail curling behind" width="100%">
+<img src="screenshots/critter-opossum-acts.jpg" alt="The opossum boy and girl in every act, from DJ, Country and Rocker to Reactor, Bongo, Pianist, Marimba, Violinist, Surf rock, Acoustic and Singer" width="100%">
+<img src="screenshots/critter-opossum-sing.jpg" alt="The opossum singing at the mic with a mouthful of little teeth, and playing dead on a flourish: crossed-out eyes and its tongue lolling out" width="90%">
+<img src="screenshots/critter-opossum-skins.jpg" alt="The opossum boy and girl as DJ, Country and Rocker in four themes: Christmas hats, Nuclear hazmat hoods, laser visors and Halloween witch hats" width="100%">
 <img src="screenshots/critter-eight-new.png" alt="The capybara, crocodile, dolphin, goat, peacock, pangolin, bat and polar bear singing on stage in sequined jackets" width="100%">
 <img src="screenshots/critter-eight-acts.png" alt="The eight new critters as DJ, Country, Rocker, Drummer, Driver and Surf rock" width="100%">
+<img src="screenshots/critter-eight-girls.png" alt="The capybara, crocodile, dolphin, goat, peacock, pangolin, bat and polar bear as girls, each with a bow, in DJ, Country, Rocker, Drummer, Driver and Surf rock" width="100%">
 <img src="screenshots/critter-marimba.png" alt="Every critter in the Marimba act, boys on top and girls below: each in a pith helmet (or a bow) and khaki, mallets over a wooden marimba in a jungle clearing with a waterfall and a parrot" width="100%">
 <img src="screenshots/critter-violin.png" alt="Every critter in the Violinist act, boys on top and girls below: each in a long coat and flat cap (or a bow), playing a violin tucked under the chin on a rainy street at night, under a street lamp by a brick wall with a lit window" width="100%">
 <img src="screenshots/critter-nine-new.png" alt="The penguin, fox, axolotl, sloth, octopus, dragon, frog, bunny and red panda, each as the rapper between the speakers" width="100%">
+<img src="screenshots/critter-dragon-girl.jpg" alt="The dragon as a boy (charcoal black, lime-green eyes) and as a girl (pearl white, sky-blue eyes) in DJ, Country, Rocker, Surf rock and Singer" width="100%">
 <img src="screenshots/critter-nine-acts.png" alt="The nine newest critters in a mix of acts: the penguin at the DJ decks, the fox on the banjo, the axolotl rocking a flying-V, the sloth on drums under the sea, the octopus at the synth, the dragon at the piano, the frog on bongos, the bunny on the marimba and the red panda on the violin" width="100%">
 <img src="screenshots/critter-nine-moves.gif" alt="The sloth bobbing half a beat behind the others, the frog hopping on the beat and the dragon puffing smoke on a flourish" width="100%">
 <img src="screenshots/critter-new-critters.gif" alt="The monkey, the flamingo and the gorilla playing the marimba in the jungle, bars lighting up under the mallets, and the violin in the rain, bows sawing in time" width="100%">
@@ -790,6 +865,8 @@ and Random daily too.
 ### DJ raccoon
 
 The original critter, behind two decks:
+
+<img src="screenshots/raccoons.png" alt="The four raccoon acts side by side: DJ at the decks, country with a banjo, rapper with a chain, and rocker with a flying-V" width="80%">
 
 <img src="screenshots/raccoon-dj.png" alt="The DJ raccoon in five skins: Neon synth, Christmas (Santa hat), July 4th (Uncle Sam hat), Thanksgiving (pilgrim hat) and Valentine's Day (heart boppers)" width="100%">
 
@@ -970,6 +1047,8 @@ it's sung (and pauses when you pause), and the rest of the line waits, dimmed. T
   name next to the song (tools like LRCGET, LRC Maker or a karaoke editor can write word times); the Hub picks it up
   within 10 minutes.
 
+<img src="screenshots/lyrics-word-by-word.png" alt="Now Playing with Lyrics on: the line being sung is lit word by word, with the words already sung in cyan and the rest of the line still dimmed" width="88%">
+
 Songs without word times light up a line at a time, as before. With **Reduce motion** turned on in your system, the
 word being sung lights up at once instead of filling in.
 
@@ -980,6 +1059,8 @@ listen to a station.
 
 When a song shows another song's words, press **Wrong lyrics?** at the top right of the lyrics (or **Find lyrics**
 when none were found). You get:
+
+<img src="screenshots/wrong-lyrics-picker.png" alt="Wrong lyrics? on Now Playing: a search box with the song and artist, then LRCLIB entries with their album, length and first lines, each with a Use button, and Paste lyrics at the bottom" width="70%">
 
 - **Other LRCLIB entries** for the song, the likeliest first, each with its artist, album, length (and how far off
   the song's it is), whether it's synced, and its first lines. Tap one to see more of it, then **Use**. An entry of
@@ -1043,6 +1124,8 @@ since they listen for the same voice. Admins can turn it off in **Settings → F
 
 Hear a song you like, in a shop, on TV or on a radio station that doesn't say what it's playing? Press **What's this
 song?** and Wavelength listens for 10 seconds, names it, and shows the cover, artist, album and year.
+
+<img src="screenshots/song-id-found.png" alt="What's this song? found One More Time by Daft Punk, with Get this song and Open in other apps, and a list of songs named earlier on this device" width="88%">
 
 - **Where:** on the **Search** page (next to the search box; just the icon on a phone), and in **Now Playing**
   on a radio station: up front when the station sends no song titles (DJ mixes, "sessions" stations), under
@@ -1172,11 +1255,19 @@ what it's about, the narrator, how far you are and how long is left, its **Chapt
 there), **Start over**, **Mark as finished** (or **Mark as not finished**, back to the start), and **More in the
 series** and **More by the author**.
 
+<img src="screenshots/audiobook-page.png" alt="An audiobook's page: cover, title, author and narrator, Resume, Start over and Mark as finished, the description, and the numbered chapter list with the one playing marked" width="88%">
+
 ### Latest episodes
 
 **Podcasts** opens on **Latest episodes**: the newest episodes from all your shows in one list, outside their
 shows, newest first. **Play** runs straight through it, from one show to the next, so you can catch up on, say,
 *In the Dark* and *The Weekly Show* without opening either.
+
+<p align="center">
+  <img src="screenshots/podcasts-latest.png" alt="Podcasts, Latest episodes: Continue listening covers at the top, then the newest episodes from every show with Play, sort and date chips, and the queue on the right" width="70%">
+  &nbsp;
+  <img src="screenshots/podcasts-latest-phone.png" alt="Latest episodes on a phone: Continue listening covers above the list" width="22%">
+</p>
 
 - **Pick shows** with the chips (the number is how many you haven't heard); **All shows** clears them. **Every
   show…** lists the quiet ones too. A show you pick is read in full, so older episodes aren't cut off.
@@ -1197,6 +1288,8 @@ shows as before.
 (handy for a show you listen to from the start; **Play** then plays on in that order), **Unplayed first**,
 **Shortest** or **Longest**. Each choice is remembered on this device. A show's page also has **Mark all played**
 and **Mark all unplayed** (for the episodes shown), and each episode shows how much is left.
+
+<img src="screenshots/podcasts-show.png" alt="A show's page: cover, Play latest, sort, Hide played, Add all to playlist and Mark all played, then its episodes with dates and lengths" width="88%">
 
 While a book or episode plays, Now Playing and the player bar swap shuffle and repeat for **−15** and **+30**
 (seconds back and on, across a book's files too), and add:
@@ -1257,6 +1350,15 @@ device and applies straight away. The visualizers and the LCD follow the skin's 
 On the Windows app the window's title bar follows the skin as well: on Windows 11 it takes the skin's sidebar and text
 colours, and on Windows 10 it turns dark or light to match. Dragging, Snap layouts and the minimise, maximise and close
 buttons work as before.
+<p align="center">
+  <img src="screenshots/titlebar/titlebar-winamp.png" alt="The Windows app in the Winamp skin, its title bar dark to match" width="32%">
+  <img src="screenshots/titlebar/titlebar-amber.png" alt="The Windows app in the Amber CRT skin, its title bar dark with amber text" width="32%">
+  <img src="screenshots/titlebar/titlebar-sakura.png" alt="The Windows app in the Sakura skin, its title bar pale pink" width="32%">
+</p>
+<p align="center">
+  <img src="screenshots/titlebar/titlebar-plexamp.png" alt="The Windows app in the Plexamp skin, its title bar dark to match" width="32%">
+  <img src="screenshots/titlebar/titlebar-win95.png" alt="The Windows app in the Windows 95 skin, its title bar grey" width="32%">
+</p>
 Every skin works on Windows, Android phones and tablets, and Android TV.
 
 <img src="screenshots/themes.png" alt="Settings, Themes tab: Seasonal and Random daily switches, a search box, and the Holidays group with Halloween marked in season" width="80%">
@@ -1639,6 +1741,8 @@ for kids are left out.
 **Playlists → Move from Spotify** brings your Spotify over in one go: the playlists you made, your liked songs and
 the artists you follow. There are two ways in.
 
+<img src="screenshots/spotify-move-review.png" alt="Move from Spotify on a phone: 4 playlists, 812 liked songs and 14 followed artists found, with a tick list of playlists and their song counts" width="30%">
+
 **Connect Spotify** (quickest, with a Hub). Press **Connect Spotify**, sign in on Spotify's page (pick your own
 account if it asks), then come back to Wavelength: it picks up what was read by itself, usually within a minute.
 This has to be set up once for your household (below). Playlists someone else made, like Discover Weekly or ones
@@ -1890,6 +1994,8 @@ other and with their own kids; kids only with their parents. A Hub admin can tur
   **R** switch shuffle and repeat, **N** opens Now Playing, **Q** the queue, **Ctrl+F** search and **Alt+←** goes back
   a page. Letters do nothing while you're typing in a box, and plain arrows are left for moving around (and for a TV
   remote).
+
+  See [Keyboard shortcuts](#keyboard-shortcuts) for the full list.
 - **Questions and notes.** When Wavelength asks before doing something (deleting, signing out, removing a key) it
   asks in its own box, not the browser's. One that can't be easily undone has a red button named for what it does
   and starts on **Cancel**, so a stray Enter or remote press doesn't do it. Esc or Back cancels, and passwords and
@@ -1964,6 +2070,31 @@ might like after every three of yours: songs from your own library by artists li
 ones already in it or on your [Don't play](#dont-play-this) list. Picks have a ✦ in the queue; remove one like any
 queued song. Turning Smart Shuffle off takes the picks still to come back out. It only touches queues you started
 (not DJ mode or a station), and it remembers which setting you had.
+
+## Keyboard shortcuts
+
+Press **?** anywhere in the app (desktop or browser) to see this list. On a Mac, use ⌘ where it says Ctrl.
+
+<img src="screenshots/keyboard-shortcuts.png" alt="The Keyboard shortcuts box: Space, Ctrl+arrows, Shift+arrows, S, R, N, Q, Ctrl+F, Alt+Left, Esc and ?, each with what it does" width="70%">
+
+| Keys | What they do |
+|---|---|
+| **Space** | Play or pause |
+| **Ctrl+→ / Ctrl+←** | Next / previous song |
+| **Shift+→ / Shift+←** | Forward / back 10 seconds |
+| **Ctrl+↑ / Ctrl+↓** | Volume up / down |
+| **S** | Shuffle on or off |
+| **R** | Repeat: off, all, one |
+| **N** | Open or close Now Playing |
+| **Q** | Show or hide the queue |
+| **Ctrl+F** | Search |
+| **Alt+←** | Back a page |
+| **Esc** | Close Now Playing or a box |
+| **?** | This list |
+
+Media keys on your keyboard and headphones work too. Letters do nothing while you're typing in a box, and plain arrows
+are left for moving around (and for a TV remote). For keys that work while another app is in front, see the hotkeys
+below.
 
 ## Mini player, tray and hotkeys
 
@@ -2351,6 +2482,8 @@ it: `192.168.1.10`, `192.168.1.10:7780`, `nas.local` or `music.example.com` all 
 the Hub's pages or an invite link. Wavelength tries `http://`, `https://` and the Hub's port (7780) by itself and
 takes the one that answers. Then sign in, and your music, podcasts and settings arrive on their own.
 
+<img src="screenshots/first-run.png" alt="The first screen of a fresh install: Connect to your server, with one box for the Hub address, Connect, and Skip, I'm not using a Hub" width="60%">
+
 In the app (Android, Android TV, Windows and the other desktops) you often don't have to type anything: while the
 welcome screen is open, Wavelength looks for a Hub on your home network. If it finds one, it connects by itself; if
 it finds several, pick yours from **Found on your network**. Nothing found? Check the TV is on the same Wi-Fi as
@@ -2516,6 +2649,11 @@ the top of the sidebar (top right of **Library** on phones) shows everyone in yo
 **switching PIN**, and Wavelength is theirs: their settings, playlists, history and requests. They don't need to
 have signed in on this device before. Set yours under **Settings → Account → Switching PIN**; without one, nobody can
 switch to you. Grown-ups can switch to their family's kids without a PIN; kids always need one.
+
+A device signed in with a family sign-in opens on the same **Who's listening?** picker: tap a profile and type its
+PIN. A grown-up who hasn't set a switching PIN yet is greyed out until they do, so kids can't open their profile.
+
+<img src="screenshots/family-pin-picker.png" alt="Who's listening? for the Rivera family: Mum, Dad, Maya (kid) and Leo (kid) with lock icons, Grandpa greyed out until a PIN is set, Maya picked with her PIN typed, Continue, and Stay signed in on this device" width="60%">
 
 ### Handing a device to your kid
 
@@ -2779,6 +2917,8 @@ Your Hub needs your music at `/music`, read-write, and the Navidrome admin login
 
 **Edit album**, on a Navidrome album's page, opens a dialog laid out like Plex's:
 
+<img src="screenshots/edit-album.png" alt="Edit album, General tab: Album, Album artist, Sort album, Release date, Release type, Record label, and Save changes" width="60%">
+
 - **General:** the album's title, album artist, **Sort album** (how it sorts, "Mind Of Mannie Fresh, The"),
   **Release date** (a year or a full date), **Release type** and **Record label**. The release type (Album, EP,
   Single or Compilation) decides which shelf the album sits on in its artist's page. Left as **Not set**, an
@@ -2805,9 +2945,13 @@ anything. Then untick any kinds you don't want and press **Import**. Anything yo
 artist is kept. Albums in your library with no genre get Plex's genre as a suggestion (tidied the way your genre
 rules tidy them); check them and press **Write genres**, which you can undo under **Tag edits**.
 
+<img src="screenshots/album-style-mood-chips.png" alt="Album pages after an import: Genres, Styles, Moods and Collections chips for a Christmas album and for an *NSYNC album" width="60%">
+
 ### Editing an artist (admins)
 
 **Edit artist**, on an artist's page, opens the same kind of dialog:
+
+<img src="screenshots/edit-artist.png" alt="Edit artist, General tab: Artist, Sort artist and Biography, with Tags, Poster and Advanced tabs on the left" width="60%">
 
 - **General:** the artist's name, their **Sort artist** ("Weeknd, The"), a **Biography**, and a group's
   **Members**. Changing the name renames them in every song on their albums, credits like "Kodak Black feat. …"

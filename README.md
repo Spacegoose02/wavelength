@@ -18,7 +18,7 @@
 ---
 
 <p align="center">
-  <img src="docs/screenshots/discover.png" alt="Discover: live charts mixed across Billboard, Apple Music, Deezer and iHeartRadio" width="88%">
+  <img src="docs/screenshots/now-playing-hero.png" alt="Now Playing: a fox critter singing at the mic under spotlights, next to the song's lyrics lighting up word by word" width="88%">
 </p>
 
 ## Why Wavelength
@@ -36,6 +36,8 @@ spectrum bars, the skins.
 | **Browse Deezer** | Search Deezer by artist, album, playlist or song, open an artist's full discography or an album's or playlist's tracklist, preview, and send a song, an album, a playlist or a whole discography to deemix. |
 | **Playlists everywhere** | Mixed-source playlists, plus two-way sync with Navidrome and Plex (Plexamp) playlists. |
 | **SUB/WAVE station control** | Run the whole station from Wavelength: on-air view, song requests, likes, queue/cancel songs, DJ controls, a paint-the-hours schedule editor, shows, DJs (personas), skills, the AI and voice settings, a health check, the hourly archive, station profiles and stats. |
+| **Listening** | Lyrics that light up word by word as they're sung, a 10-band EQ with headphone correction for your model, a ♥ in Now Playing and the player bar, sleep timer, wake-up alarm, crossfade, AutoMix and volume levelling, "What's this song?", and keyboard shortcuts (press **?**). |
+| **Everyone at home** | With a Wavelength Hub, each person gets a profile with their own settings, playlists and history. Families share a device through **Who's listening?** with switching PINs, and kid profiles get clean music and limits. |
 | **Offline** | Download albums and playlists to the device and play with no connection. |
 | **Built for every screen** | Desktop, phone (tab bar + mini player), tablets/car head units, and Android TV (D-pad navigation). Native Android media session: steering-wheel, Bluetooth and lock-screen controls. |
 | **62 skins** | Neon synth (default), Winamp, Plexamp, Windows 95, MS-DOS, Game Boy Color, C64, CRTs, iPod, Aqua, Walkman, and the Omarchy palettes (Tokyo Night, Catppuccin, Gruvbox, Nord, …), Dracula, Monokai, Solarized, OLED black, High contrast, Sakura, Cyberpunk, neon skins (Outrun, Acid rave, Miami nights, Blacklight UV, Electric, Neon diner, Neon lime, Neon ice), ten laser skins (Laser grid in cyan, magenta, amber, green and violet, Laser show, Red laser, Green laser, Laser harp, Laser tag), eight nuclear skins (Reactor core, Meltdown, Radiation hazard, Fallout shelter, Uranium glass, Nuclear, Radium, Isotope), and holiday skins (Halloween, Thanksgiving, Christmas, July 4th, Valentine's Day) that can switch on by themselves each season. Critter visualizers (36 of them: a raccoon, shark, alien, grey alien, black or brown bear, moose, turtle, elephant, tiger, lion, panda, owl, T. rex, monkey, flamingo, gorilla, penguin, fox, axolotl, sloth, octopus, dragon, frog, bunny, red panda, turkey, opossum, capybara, crocodile, dolphin, goat, peacock, pangolin, bat or polar bear, as a boy or a girl, playing any of 21 acts: DJ, country, rapper, rocker, drums, theremin, synth, accordion, driver, coast driver, night driver, reactor, bongo, pianist, marimba, violinist, acoustic, surf rock, singer, taiko or disco) sing along, wear the skin's colours and dress for it: hazmat suits on Nuclear skins, laser visors, glow sticks, 8-bit shades, coder glasses and holiday hats. |
@@ -44,6 +46,14 @@ spectrum bars, the skins.
   <img src="docs/screenshots/subwave.png" alt="SUB/WAVE on-air view" width="64%">
   &nbsp;
   <img src="docs/screenshots/phone.png" alt="Phone layout" width="22%">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/discover.png" alt="Discover: live charts mixed across Billboard, Apple Music, Deezer and iHeartRadio" width="64%">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/lyrics-word-by-word.png" alt="Lyrics lighting up word by word in Now Playing" width="64%">
 </p>
 
 <p align="center">
@@ -89,7 +99,7 @@ Start at **[docs/README.md](docs/README.md)** — it's a map of the codebase wri
 - [iPhone app](docs/IOS.md) — Apple account, secrets, TestFlight
 - [Sources & integrations](docs/SOURCES.md) — every server/API Wavelength talks to, and its quirks
 - [Home Assistant](docs/HOME-ASSISTANT.md) — see and control what your devices play from Home Assistant
-- [User guide](docs/USER-GUIDE.md) — browsing Deezer by artist/album/playlist, choosing Discover charts (with screenshots)
+- [User guide](docs/USER-GUIDE.md) — every feature as a listener sees it, with screenshots: lyrics, the EQ, critters, skins, podcasts and audiobooks, families and profiles, keyboard shortcuts and more
 - [Adding features](docs/CONTRIBUTING.md) — step-by-step recipes (new source, chart, page, skin…)
 - [Troubleshooting](docs/TROUBLESHOOTING.md) — symptoms → causes → fixes we've already hit
 - [Releasing](docs/RELEASING.md) — versioning, building, signing, publishing

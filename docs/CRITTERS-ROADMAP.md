@@ -161,6 +161,8 @@ the asset work and a risk on low-end phones and the iOS WebView.
   and off the beat grid its bob trails by a quarter second; the frog (`hop`) hops the head and body up on each beat.
   The dragon's face has a hidden `smoke` part the rig puffs out on a flourish. The axolotl's gills, the dragon's
   wings and the bunny's ears go under the hazmat hood.
+
+  <img src="screenshots/critter-bunny-ear.png" alt="The bunny's floppy ear before and after the fix: close up, then in every act" width="90%">
 - Three more scenes (November 2026): **Saxophone** (`Sax.tsx`, a city rooftop), **Harpist** (`Harp.tsx`, the clouds) and
   **Tuba** (`Tuba.tsx`, a snowy square). The wind players turn the rig's `talk` off, since their mouths are on the
   mouthpiece. The sax tips about the mouthpiece and the hands follow the keys (`turned`); the harp's neck and
@@ -178,6 +180,11 @@ the asset work and a risk on low-end phones and the iOS WebView.
   `tentacle-l` / `tentacle-r` waved by the rig, and two more sticks on the Drummer); the dragon went charcoal black
   with lime eyes and ear fins. A **turkey** joined: an original maroon-and-orange bird in a college-mascot spirit,
   with a tail fan (`Back` on its round figure).
+
+  <img src="screenshots/critter-revamp-acts.jpg" alt="Before and after the revamp for the fox: Saxophone, Harpist and Tuba (before) replaced by Acoustic, Surf rock and Singer (after)" width="100%">
+  <img src="screenshots/critter-revamp-scenes.jpg" alt="Before and after the revamp: the fox in the Driver, Bongo, Marimba, Violinist, Pianist and Reactor scenes, with the painted skies and walls dropped or made see-through after" width="100%">
+  <img src="screenshots/critter-revamp-species.jpg" alt="Before and after the revamp: the flamingo, penguin, sloth, octopus and dragon, with the penguin's flippers, the sloth's face, the octopus's extra arms and the dragon in charcoal black after" width="90%">
+  <img src="screenshots/critter-revamp-flamingo.jpg" alt="The flamingo singing as Country, before (the mouth through the bill) and after (the mouth opening under the bill)" width="70%">
 - An **opossum** joined (November 2026): a pale face under a grey crown, round black ears with pale rims, a long
   snout with a big pink nose and a mouthful of little teeth when it sings (`teeth="rows"`), pink hands (a
   `.hand` override in styles.css) and paws, and a long bare pink tail with a dark furry base on its round figure.
