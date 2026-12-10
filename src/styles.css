@@ -512,6 +512,11 @@ button.station-card:active { transform: none; }
 .deck-now { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .deck-now .cover { width: 62px; height: 62px; flex: none; font-size: 18px; }
 .deck-meta { min-width: 0; }
+.deck-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.deck-heart { flex: none; width: 32px; height: 32px; color: var(--muted); }
+.deck-heart:hover { color: var(--text); }
+.deck-heart.liked { color: #ff5a7a; }
+.deck-heart.liked svg { fill: currentColor; }
 .deck-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .deck-sub { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .deck-center { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
@@ -1499,6 +1504,10 @@ html.tv ::-webkit-scrollbar { width: 0; height: 0; }
 .eq-btn { font-weight: 700; font-size: 12px; letter-spacing: 0.5px; }
 .eq-pop { position: absolute; right: 0; bottom: calc(100% + 10px); z-index: 60; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 140px); overflow-y: auto; padding: 16px; border-radius: var(--radius-lg); background: var(--panel); color: var(--text); border: 1px solid var(--line); box-shadow: 0 20px 60px rgb(0 0 0 / 0.5); }
 .np-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.np-heart { padding: 5px 9px; }
+.np-heart svg { width: 16px; height: 16px; }
+.np-heart.liked { color: #ff5a7a; }
+.np-heart.liked svg { fill: currentColor; }
 .np-actions .eq-pop { left: 0; right: auto; bottom: auto; top: calc(100% + 8px); }
 .np-actions-more { margin-top: -4px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
 @media (max-width: 760px) {

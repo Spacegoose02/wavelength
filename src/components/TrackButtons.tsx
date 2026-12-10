@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { create } from 'zustand';
+import { findInLibrary } from '../lib/match';
+import { songFromTitle } from '../lib/radioPicks';
 import { sourceFor } from '../sources/registry';
 import type { SubWaveSource } from '../sources/subwave';
 import type { Track } from '../sources/types';
@@ -16,6 +19,73 @@ export function FavButton({ track }: { track: Track }) {
     <button className={`icon-btn fav ${on ? 'on' : ''}`} title={on ? 'Remove from favorites' : 'Add to favorites'} disabled={busy}
       onClick={async (e) => {
         e.stopPropagation();
+        setBusy(true);
+        setOn(!on);
+        try {
+          await src.setFavorite!(track, !on);
+          track.starred = !on;
+        } catch {
+          setOn(on);
+        } finally {
+          setBusy(false);
+        }
+      }}>
+      <IconHeart />
+    </button>
+  );
+}
+
+/**
+ * The heart in Now Playing and the player bar: stars the song that's playing. On live radio it stars your library's copy of the
+ * song the station names, and hides when the song isn't in your library (Get this song is there for that).
+ */
+export function NowPlayingHeart({ track, liveTitle, className = 'chip np-heart' }: { track: Track; liveTitle?: string; className?: string }) {
+  const live = track.kind === 'radio';
+  const song = live ? songFromTitle(liveTitle) : undefined;
+  const artist = song?.artist;
+  const title = song?.title;
+  const [match, setMatch] = useState<Track | null>();
+  useEffect(() => {
+    setMatch(undefined);
+    if (!artist || !title) return;
+    let alive = true;
+    void lookUp(artist, title).then((t) => alive && setMatch(t ?? null), () => alive && setMatch(null));
+    return () => {
+      alive = false;
+    };
+  }, [artist, title]);
+  const target = live ? match : track;
+  if (!target) return null;
+  return <NpHeart key={`${target.sourceId}:${target.id}`} track={target} fromRadio={live} className={className} />;
+}
+
+/** One library lookup per radio song, shared by the hearts in Now Playing and the player bar. */
+let lastLookup: { key: string; hit: Promise<Track | undefined> } | undefined;
+function lookUp(artist: string, title: string): Promise<Track | undefined> {
+  const key = `${artist}\n${title}`;
+  if (lastLookup?.key !== key) lastLookup = { key, hit: findInLibrary()({ artist, title }) };
+  return lastLookup.hit;
+}
+
+/** Hearts set from the player this session, so Now Playing and the player bar agree on the same song. */
+const useHearts = create<{ on: Record<string, boolean>; set(key: string, on: boolean): void }>((set) => ({
+  on: {},
+  set: (key, on) => set((s) => ({ on: { ...s.on, [key]: on } })),
+}));
+
+function NpHeart({ track, fromRadio, className }: { track: Track; fromRadio: boolean; className: string }) {
+  const cfg = useSettings((s) => s.sources.find((x) => x.id === track.sourceId));
+  const key = `${track.sourceId}:${track.id}`;
+  const on = useHearts((s) => s.on[key]) ?? !!track.starred;
+  const setOn = (v: boolean) => useHearts.getState().set(key, v);
+  const [busy, setBusy] = useState(false);
+  const src = cfg ? sourceFor(cfg) : undefined;
+  if (!src?.setFavorite || track.kind !== 'track') return null;
+  const where = fromRadio ? ` (your library's copy of ${track.title})` : '';
+  const label = on ? `Remove from favorites${where}` : `Add to favorites${where}`;
+  return (
+    <button type="button" className={`${className} heart ${on ? 'liked' : ''}`} title={label} aria-label={label} aria-pressed={on} disabled={busy}
+      onClick={async () => {
         setBusy(true);
         setOn(!on);
         try {

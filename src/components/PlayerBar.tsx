@@ -16,6 +16,7 @@ import { IconNext, IconPause, IconPlay, IconPrev, IconMini, IconQueue, IconRepea
 import { Visualizer } from './Visualizer';
 import { keepsOwnMenu, useLongPress } from '../lib/contextMenu';
 import { openPlayerMenu } from './PlayerMenu';
+import { NowPlayingHeart } from './TrackButtons';
 
 /** Bottom deck: Plexamp layout with a Winamp LCD in the middle. Right-click (or long-press) it for the player menu. */
 export function PlayerBar() {
@@ -33,13 +34,16 @@ export function PlayerBar() {
 
   return (
     <footer className={`deck ${covered ? 'covered' : ''}`} onContextMenu={(e) => !keepsOwnMenu(e.target) && openPlayerMenu(e, { queue: true })} {...press}>
-      <button className="deck-now" onClick={() => t && ui.setNowPlaying(true)} title="Open Now Playing">
-        <Cover key={art} src={art} alt={t?.title ?? 'Wavelength'} />
-        <div className="deck-meta">
-          <div className="deck-title">{t ? (live ? p.liveTitle ?? t.title : t.title) : 'Nothing playing'}</div>
-          <div className="deck-sub">{t ? (live ? (p.liveTitle ? t.title : 'Live radio') : t.artist) : 'Pick something from your library'}</div>
-        </div>
-      </button>
+      <div className="deck-left">
+        <button className="deck-now" onClick={() => t && ui.setNowPlaying(true)} title="Open Now Playing">
+          <Cover key={art} src={art} alt={t?.title ?? 'Wavelength'} />
+          <div className="deck-meta">
+            <div className="deck-title">{t ? (live ? p.liveTitle ?? t.title : t.title) : 'Nothing playing'}</div>
+            <div className="deck-sub">{t ? (live ? (p.liveTitle ? t.title : 'Live radio') : t.artist) : 'Pick something from your library'}</div>
+          </div>
+        </button>
+        {t && (t.kind === 'track' || live) && <NowPlayingHeart track={t} liveTitle={p.liveTitle} className="icon-btn deck-heart" />}
+      </div>
 
       <div className="deck-center">
         <div className="lcd">
