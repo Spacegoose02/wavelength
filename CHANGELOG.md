@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.68.0
 - **Starts faster.** The code loaded at launch is about half what it was (928 KB down to 444 KB, 262 KB to 135 KB
   zipped). The critters and their acts, the Hub admin pages, the album and artist editors and the QR code library
   now load the first time they're used (`src/components/critters/names.ts`, `SignedOutLazy.tsx`,
@@ -22,6 +22,11 @@
   admin status stop checking the Hub while the app is minimized or the phone is locked, and catch up when it comes
   back (`src/lib/everyVisible.ts`). The alarm, sleep timer, kid limits, resume, radio titles and play reporting keep
   running.
+- **Visualizer quality.** **Settings → Themes & critters → Visualizer → Quality** (Automatic, Low, Medium, High), also
+  in the Now Playing scene menu so a TV remote's **Menu** key reaches it. Each device keeps its own choice. Automatic
+  is Low on Android TV boxes, Medium on other Android and High elsewhere. Low draws at 24 frames a second at 1×,
+  with fewer stars and halo spokes and no glow or blurred artwork; the critters follow the cap too
+  (`src/components/Scenes.tsx`, `SceneMenu.ts`). See [Quality](docs/USER-GUIDE.md#visualizer-quality).
 - **Wording.** Messages that only mentioned Navidrome now name the Hub too (Spotify import's Liked songs, Browse
   and Favorites when empty, the yt-dlp and slskd folder notes, ReplayGain), **Navidrome accounts** no longer shows
   in Settings search when the Hub is your server, and the three Hub catalog switches lose "(beta)". Apostrophes in
@@ -30,6 +35,12 @@
   crash, without a disk sync on every play, heart and scrobble), and the browser version's files are compressed
   once at full strength and kept in memory instead of on every request (`hub/src/web.ts`). **Hub update needed**
   for these two.
+- **Release builds can sign the Windows installer.** `release.yml` signs the installer and `Wavelength.exe` with
+  Azure Artifact Signing when the `AZURE_*` secrets are set, checks the signature and timestamp, and makes the update
+  `.sig` files from the signed files. Without the secrets the build is unsigned as before. See
+  [WINDOWS-SIGNING.md](docs/WINDOWS-SIGNING.md).
+- **Dependencies:** the weekly app, Hub and Rust updates, including `wasapi` 0.28, `windows-sys` 0.101 and
+  `android-native-keyring-store` 2.0.
 - **Security: kids can't pick a grown-up's profile on a family device (Hub, app).** In a family with kids, a grown-up
   now needs a switching PIN before **Who's listening?** opens their profile; until then it's greyed out with a note.
   Switching profiles already worked this way.
@@ -72,8 +83,6 @@
   synced, since each device usually has its own headphones) and works offline once picked
   (`src/player/headphoneEq.ts`, `HeadphoneCorrection` in `src/components/Equalizer.tsx`). See
   [Headphone correction](docs/USER-GUIDE.md#headphone-correction).
-
-## 0.67.0
 - **An artist under two names shows as one artist.** Navidrome and Plex make an artist out of each name in the
   tags, so an artist who changed names showed up twice, each with half the albums (Jeezy and Young Jeezy). The
   library now joins names that are the same MusicBrainz artist into one entry whose page lists every album, with
@@ -84,9 +93,10 @@
   artist page checks all of its artist's other names. **Not the same artist** splits a wrong pair on this device.
   Search, filters, sorting by albums and the artist link on albums and songs find them by either name. Files aren't
   changed; **Merge into…** still retags them for good (`src/lib/artistAliases.ts`, `aliasOwner` in
-  `src/lib/artistInfo.ts`). See [One artist under two names](docs/USER-GUIDE.md#one-artist-under-two-names). App only.
+  `src/lib/artistInfo.ts`). See [One artist under two names](docs/USER-GUIDE.md#one-artist-under-two-names). App only. Prepared
+  as 0.67.0, which was never published, so it ships here.
 - **Security:** updated the desktop app's `serde_json` library to 1.0.157 for two advisories published on
-  2026-12-06 (RUSTSEC-2026-0649 and RUSTSEC-2026-0650).
+  2026-12-06 (RUSTSEC-2026-0649 and RUSTSEC-2026-0650). Prepared as 0.67.0, which was never published.
 
 ## 0.66.0
 - **yt-dlp downloads on the Hub no longer fail with "module mutagen was not found".** The Hub's image ran yt-dlp
