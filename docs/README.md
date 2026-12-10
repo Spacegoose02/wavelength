@@ -12,8 +12,8 @@ around in an afternoon, fix bugs without archaeology, and add features in the ho
 4. **[CONTRIBUTING.md](CONTRIBUTING.md)** — recipes: add a source, a chart, a page, a skin, a Rust command.
 5. **[TROUBLESHOOTING.md](TROUBLESHOOTING.md)** — read this before debugging anything; most problems
    have already been met once.
-6. **[USER-GUIDE.md](USER-GUIDE.md)** — how features look and work for a listener, with screenshots
-   (Deezer artist/album/playlist browsing, choosing Discover charts).
+6. **[USER-GUIDE.md](USER-GUIDE.md)** — how every feature looks and works for a listener, with screenshots
+   (lyrics, the EQ, critters, skins, Browse, podcasts and audiobooks, families and PINs, keyboard shortcuts …).
 7. **[RELEASING.md](RELEASING.md)** — ship a new version. **[WINDOWS-SIGNING.md](WINDOWS-SIGNING.md)** —
    what to buy and set up so the Windows installer is signed.
 8. **[BRAND.md](BRAND.md)** — the look and the voice.
