@@ -26,6 +26,7 @@ import { TrashPanda, DJ_NAME } from './TrashPanda';
 import { LyricsPanel } from './Lyrics';
 import { SingButton, SingControls } from './SingButton';
 import { VideoButton } from './VideoButton';
+import { NowPlayingHeart } from './TrackButtons';
 import { useState } from 'react';
 import { useSleep } from '../lib/sleep';
 import { useSing } from '../lib/singMode';
@@ -84,6 +85,7 @@ export function NowPlaying() {
           {!p.error && p.noSignal && <div className="np-note muted small" role="status">No signal · playing songs saved on this device until it's back</div>}
           {/* the actions people use most, then the rest behind More (remembered on this device) */}
           <div className="np-actions">
+            {(t.kind === 'track' || live) && <NowPlayingHeart track={t} liveTitle={p.liveTitle} />}
             {t.kind !== 'book' && <AddToPlaylist tracks={[t]} label="Add to playlist" />}
             {t.kind === 'track' && <button className={`chip ${showLyrics ? 'on' : ''}`} onClick={() => setShowLyrics(!showLyrics)} title="Lyrics">Lyrics</button>}
             {live && <RadioGetButton text={p.liveTitle} />}

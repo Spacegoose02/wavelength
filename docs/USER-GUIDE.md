@@ -326,9 +326,13 @@ puts it at the top of the sidebar and the Playlists page. Folders fold open in t
 
 ## Now Playing buttons
 
-Now Playing shows **Add to playlist**, **Lyrics**, **Cast** and **DJ mode**. **More** shows the rest (Song radio,
+Now Playing shows a **♥** (favorite the song), **Add to playlist**, **Lyrics**, **Cast** and **DJ mode**. **More** shows the rest (Song radio,
 Sounds like this, Sing, Video, Credits, Listen together, Devices, EQ, Sleep), and stays open next time if you leave it
 open. A running sleep timer or Sing mode always shows.
+
+The ♥ (also next to the song in the player bar at the bottom) stars the song on your music server, the same as the ♥ in song lists, so it shows up in **Favorites**. On live
+radio it stars your library's copy of the song the station is playing; when the song isn't in your library the ♥
+hides and **Get this song** shows instead.
 
 ## Finding a setting
 
