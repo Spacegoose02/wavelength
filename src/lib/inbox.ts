@@ -119,3 +119,33 @@ export const shareOfStation = (s: Station): ShareWhat => ({
 });
 
 export const shareOfArtist = (name: string, cover?: string): ShareWhat => ({ kind: 'artist', title: name, subtitle: 'Artist', cover: publicCover(cover), payload: { artist: name } });
+
+/**
+ * Share several things in one go (Playlists → Select → Share). The Hub takes one share per call, so they go
+ * one after another; a failure doesn't stop the rest. `progress(n)` is called before the nth (from 0).
+ */
+export async function shareEach<T>(items: T[], send: (x: T) => Promise<unknown>, progress?: (n: number) => void): Promise<{ sent: number; failed: string[] }> {
+  let sent = 0;
+  const failed: string[] = [];
+  for (let i = 0; i < items.length; i++) {
+    progress?.(i);
+    try {
+      await send(items[i]);
+      sent++;
+    } catch (e) {
+      failed.push(String((e as Error)?.message ?? e));
+    }
+  }
+  return { sent, failed };
+}
+
+const KIND_PLURAL: Record<ShareKind, string> = { playlist: 'playlists', album: 'albums', track: 'songs', artist: 'artists', station: 'stations', favorites: 'favorites lists' };
+
+/** "3 playlists", "1 song". */
+export const countOf = (kind: ShareKind, n: number) => (n === 1 ? `1 ${kind === 'track' ? 'song' : kind === 'favorites' ? 'favorites list' : kind}` : `${n} ${KIND_PLURAL[kind]}`);
+
+/** What the Share button says once several have gone: "Shared 3 playlists with Sam", "…, 1 failed". */
+export function sharedSummary(kind: ShareKind, r: { sent: number; failed: string[] }, to: string): string {
+  if (!r.sent) return `Failed: ${r.failed[0] ?? 'nothing to share'}`;
+  return `Shared ${countOf(kind, r.sent)} with ${to}${r.failed.length ? `, ${r.failed.length} failed` : ''}`;
+}
