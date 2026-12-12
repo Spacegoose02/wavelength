@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.70.0
+- **Select several playlists to play, shuffle or share at once.** **Playlists** gets the same **Select** as Albums:
+  press **Select**, hover and click a card's round tick, or **Ctrl**/**Shift**-click. Your Wavelength playlists and
+  your Navidrome or Plex ones can be ticked together (household and smart playlists can't). **Play** and **Shuffle**
+  play every ticked playlist one after another in the order ticked. **Share N** sends each ticked playlist to
+  **Everyone** or one person on your Hub with one note, each arriving in their **Inbox** as its own playlist; the
+  button counts up while it works and says how many failed if a server was offline. With public links on, the copy
+  options make one link per playlist and copy them one per line (`Playlists` and `PlaylistSelectActions` in
+  `src/views/Playlists.tsx`, `ShareButton.tsx`, `shareEach` in `src/lib/inbox.ts`). See
+  [Selecting several playlists](docs/USER-GUIDE.md#selecting-several-playlists). App only.
+- **Docs:** screenshots for lyrics, keyboard shortcuts, family PINs, Browse, podcasts and more in the user guide.
+
 ## 0.69.0
 0.68.0 and 0.67.0 were prepared but never published, so their changes ship here.
 
