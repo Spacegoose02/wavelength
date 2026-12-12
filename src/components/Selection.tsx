@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 
 /**
- * Plex-style multi-select for album and artist grids (docs/USER-GUIDE.md "Selecting several albums or
- * artists"). Press Select, or the round tick on a card, or Ctrl/⌘- or Shift-click a card, to start. Then a
+ * Plex-style multi-select for album, artist and playlist grids (docs/USER-GUIDE.md "Selecting several albums or
+ * artists", "Selecting several playlists"). Press Select, or the round tick on a card, or Ctrl/⌘- or Shift-click a card, to start. Then a
  * click ticks a card, Shift-click ticks every card between it and the last one ticked, and Done stops.
  *
  * The ticks keep the order they were made in, because the first one ticked matters: it's the one the others
@@ -62,14 +62,14 @@ export function useSelection<T>(items: T[], keyOf: (x: T) => string) {
 
 export type Selection<T> = ReturnType<typeof useSelection<T>>;
 
-/** The bar over a grid while selecting: Select all, how many, who the merge target is, and the actions. */
+/** The bar over a grid while selecting: Select all, how many, who the merge target is (if any), and the actions. */
 export function SelectBar<T>({ sel, all, filtered, name, status, children }: {
   sel: Selection<T>;
   /** What Select all ticks: the cards on screen. */
   all: T[];
   filtered: boolean;
-  /** The first ticked card's name, for the merge hint. */
-  name: (x: T) => string;
+  /** The first ticked card's name, for the merge hint. Leave out where ticked cards can't be merged (Playlists). */
+  name?: (x: T) => string;
   status?: string;
   children: ReactNode;
 }) {
@@ -81,7 +81,7 @@ export function SelectBar<T>({ sel, all, filtered, name, status, children }: {
         Select all{filtered ? ' matching' : ''}
       </label>
       <span className="muted small">
-        {status ?? (n ? `${n} selected${n > 1 ? ` · merges into ${name(sel.chosen[0])}` : ''}` : 'Tap to select. Shift-click selects a range')}
+        {status ?? (n ? `${n} selected${n > 1 && name ? ` · merges into ${name(sel.chosen[0])}` : ''}` : 'Tap to select. Shift-click selects a range')}
       </span>
       <span className="grow" />
       {children}

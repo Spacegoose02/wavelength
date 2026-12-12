@@ -78,7 +78,7 @@ interface Pickable<T> {
   onPick?(x: T, e?: MouseEvent): void;
 }
 
-function PickMarks<T>({ x, selected, badge, onPick }: Omit<Pickable<T>, 'onOpen'> & { x: T }) {
+export function PickMarks<T>({ x, selected, badge, onPick }: Omit<Pickable<T>, 'onOpen'> & { x: T }) {
   return (
     <>
       {selected !== undefined
@@ -90,7 +90,7 @@ function PickMarks<T>({ x, selected, badge, onPick }: Omit<Pickable<T>, 'onOpen'
   );
 }
 
-const cardClass = (selected?: boolean, pickable?: boolean) =>
+export const cardClass = (selected?: boolean, pickable?: boolean) =>
   `card ${selected !== undefined || pickable ? 'selectable' : ''} ${selected ? 'selected' : ''}`;
 
 /** `selected`: the card is in a list being picked from (Albums → Select); tapping it ticks it instead of opening it. */

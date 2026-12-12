@@ -13,15 +13,16 @@ import { useServerPlaylists } from '../store/serverPlaylists';
 import { useSettings } from '../store/settings';
 import { useUi } from '../store/ui';
 import { useHub } from '../store/hub';
-import { Empty, Grid, SourceDots, Spinner, TrackList, fmtTime } from '../components/common';
+import { Empty, Grid, PickMarks, SourceDots, Spinner, TrackList, cardClass, fmtTime } from '../components/common';
 import { PlaylistArt, PlaylistCoverButton } from '../components/PlaylistCoverButton';
-import { forgetPlaylistCover, serverCoverKey, usePlaylistCover, wavelengthCoverKey } from '../lib/playlistCovers';
+import { forgetPlaylistCover, playlistCoverOf, serverCoverKey, usePlaylistCover, wavelengthCoverKey } from '../lib/playlistCovers';
 import { IconPlay, IconRefresh, IconShuffle } from '../components/Icons';
 import { ErrorList } from './Library';
 import { QueueAllOnSubwave } from '../components/TrackButtons';
 import { DownloadButton } from '../components/DownloadButton';
 import { ShareButton } from '../components/ShareButton';
-import { shareOfTracks } from '../lib/inbox';
+import { shareOfTracks, useCanShare } from '../lib/inbox';
+import { SelectBar, useSelection, type Selection } from '../components/Selection';
 import { SmartPlaylists } from './SmartPlaylists';
 import { AddToHousehold, HouseholdPlaylists } from './Household';
 
@@ -148,6 +149,58 @@ function ServerSectionActions({ cfg }: { cfg: SourceConfig }) {
   );
 }
 
+/** A playlist card on the Playlists page, for Select: a Wavelength one, or one on Navidrome / Plex. */
+type PlaylistPick = { key: string; local?: Playlist; server?: ServerPlaylist };
+
+/** A ticked playlist's songs: a Wavelength one has them, a server one is asked for them. */
+async function tracksOfPick(x: PlaylistPick): Promise<Track[]> {
+  if (x.local) return x.local.tracks;
+  const p = x.server!;
+  const cfg = useSettings.getState().sources.find((s) => s.id === p.sourceId);
+  const src = cfg && sourceFor(cfg);
+  if (!src?.getPlaylistTracks) throw new Error(`${p.name}: its server isn't set up here`);
+  return src.getPlaylistTracks(p.id);
+}
+
+/** What Share sends for a ticked playlist, the same as its own page's Share. */
+async function shareOfPick(x: PlaylistPick) {
+  const tracks = await tracksOfPick(x);
+  if (x.local) return shareOfTracks('playlist', x.local.name, tracks, undefined, shareable(playlistCoverOf(wavelengthCoverKey(x.local.id))));
+  const p = x.server!;
+  return shareOfTracks('playlist', p.name, tracks, undefined, shareable(playlistCoverOf(serverCoverKey(p))) ?? p.coverUrl);
+}
+
+/** The bar's actions on Playlists → Select: play or shuffle the ticked playlists' songs together, or share them all. */
+function PlaylistSelectActions({ sel, setBusy }: { sel: Selection<PlaylistPick>; setBusy: (s?: string) => void }) {
+  const can = useCanShare();
+  const n = sel.chosen.length;
+  // songs of every ticked playlist, in the order they were ticked
+  const all = async () => {
+    setBusy(n > 1 ? 'Getting the songs…' : undefined);
+    try {
+      return (await Promise.all(sel.chosen.map(tracksOfPick))).flat();
+    } finally {
+      setBusy(undefined);
+    }
+  };
+  const play = (shuffle: boolean) => async () => {
+    try {
+      const tracks = await all();
+      if (tracks.length) (shuffle ? shuffleAndPlay : usePlayer.getState().playTracks)(tracks);
+    } catch (e) {
+      setBusy(`Couldn't play: ${(e as Error).message ?? e}`);
+    }
+  };
+  return (
+    <>
+      <button className="btn small primary" disabled={!n} onClick={play(false)}><IconPlay /> Play</button>
+      <button className="btn small" disabled={!n} onClick={play(true)}><IconShuffle /> Shuffle</button>
+      {can && n > 0 && <ShareButton className="btn small" kind="playlist" label={n > 1 ? `Share ${n}` : 'Share'}
+        what={() => Promise.all(sel.chosen.map(shareOfPick))} />}
+    </>
+  );
+}
+
 export function Playlists() {
   const { playlists, createPlaylist } = useLibrary();
   const server = useServerPlaylists();
@@ -189,6 +242,26 @@ export function Playlists() {
   const remote = (id: string) => server.bySource[id].filter((p) => playlistMatch(p.name, undefined, q));
   const total = playlists.length + serverSections.reduce((n, s) => n + server.bySource[s.id].length, 0);
   const found = local.length + serverSections.reduce((n, s) => n + remote(s.id).length, 0);
+  const songOf = useMemo(() => new Map(local.map((x) => [x.p.id, x.song])), [local]);
+  const g = useMemo(() => groupPlaylists(local.map((x) => x.p), folders, pinned, sort), [local, folders, pinned, sort]);
+
+  // Select: every card on screen, in the order they're shown (so Shift-click ticks the run between two)
+  const picks = useMemo<PlaylistPick[]>(() => [
+    ...[...g.pinned, ...g.loose, ...g.folders.flatMap((f) => f.playlists)].map((p) => ({ key: `wavelength:${p.id}`, local: p })),
+    ...serverSections.flatMap((cfg) => remote(cfg.id).map((p) => ({ key: `${p.sourceId}:${p.id}`, server: p }))),
+  ], [g, server.bySource, sources, q]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pickOf = useMemo(() => new Map(picks.map((x) => [x.key, x])), [picks]);
+  const sel = useSelection(picks, (x) => x.key);
+  const [busy, setBusy] = useState<string>();
+  /** Open a card, or tick it while selecting (or on Ctrl/⌘- or Shift-click). */
+  const open = (key: string, e: React.MouseEvent, go: () => void) => {
+    const x = pickOf.get(key);
+    if (!(x && sel.click(x, e))) go();
+  };
+  const marks = (key: string) => {
+    const x = pickOf.get(key);
+    return x ? <PickMarks x={x} selected={sel.isPicked(x)} onPick={sel.pick} /> : null;
+  };
 
   return (
     <div className="page">
@@ -198,6 +271,8 @@ export function Playlists() {
         <button className="btn small" onClick={() => server.load()}><IconRefresh /> Sync</button>
         <button className="btn small" onClick={() => go({ view: 'import' })}>Import</button>
         <button className="btn small" onClick={() => go({ view: 'spotify' })}>Move from Spotify</button>
+        {total > 0 && <button className={`btn small ${sel.selecting ? 'primary' : ''}`} title="Tick several playlists to play or share together"
+          onClick={sel.selecting ? sel.stop : sel.start}>{sel.selecting ? 'Done' : 'Select'}</button>}
         <form className="inline-form push" onSubmit={(e) => {
           e.preventDefault();
           const id = createPlaylist(name || 'New playlist');
@@ -214,6 +289,11 @@ export function Playlists() {
           value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQ('')} />
       )}
       {searching && !found && <p className="muted">No playlists match “{q.trim()}”.</p>}
+      {sel.selecting && (
+        <SelectBar sel={sel} all={picks} filtered={searching} status={busy}>
+          <PlaylistSelectActions sel={sel} setBusy={setBusy} />
+        </SelectBar>
+      )}
 
       {(!searching || local.length > 0) && <section>
         <h2>Wavelength <small className="muted">mix any source · {signedIn ? 'yours on every device' : 'stored on this device'}</small></h2>
@@ -227,12 +307,13 @@ export function Playlists() {
               ))}
             </div>
             {(() => {
-              const songOf = new Map(local.map((x) => [x.p.id, x.song]));
-              const g = groupPlaylists(local.map((x) => x.p), folders, pinned, sort);
               const card = (p: (typeof playlists)[number]) => {
                 const song = songOf.get(p.id);
+                const key = `wavelength:${p.id}`;
+                const picked = pickOf.has(key) ? sel.isPicked(pickOf.get(key)!) : undefined;
                 return (
-                  <button key={p.id} className="card" onClick={() => go({ view: 'playlist', id: p.id })}>
+                  <button key={p.id} className={cardClass(picked, true)} aria-pressed={picked} onClick={(e) => open(key, e, () => go({ view: 'playlist', id: p.id }))}>
+                    {marks(key)}
                     <PlaylistCover p={p} />
                     <div className="card-title">{pinned.includes(p.id) ? '● ' : ''}{p.name}</div>
                     <div className="card-sub"><SourceDots sourceIds={p.tracks.map((t) => t.sourceId)} /><span>{song ? `Has ${song.title} · ${song.artist}` : `${p.tracks.length} items`}</span></div>
@@ -264,13 +345,18 @@ export function Playlists() {
           {!searching && server.bySource[cfg.id].length > 0 && <ServerSectionActions cfg={cfg} />}
           {!server.bySource[cfg.id].length ? <p className="muted">No playlists on this server.</p> : (
             <Grid>
-              {remote(cfg.id).map((p) => (
-                <button key={p.id} className="card" onClick={() => go({ view: 'serverPlaylist', playlist: p })}>
+              {remote(cfg.id).map((p) => {
+                const key = `${p.sourceId}:${p.id}`;
+                const picked = pickOf.has(key) ? sel.isPicked(pickOf.get(key)!) : undefined;
+                return (
+                <button key={p.id} className={cardClass(picked, true)} aria-pressed={picked} onClick={(e) => open(key, e, () => go({ view: 'serverPlaylist', playlist: p }))}>
+                  {marks(key)}
                   <PlaylistArt coverKey={serverCoverKey(p)} name={p.name} fallback={p.coverUrl} />
                   <div className="card-title">{p.name}</div>
                   <div className="card-sub"><SourceDots sourceIds={[p.sourceId]} /><span>{p.trackCount ?? 0} tracks{p.readOnly ? ' · read-only' : ''}</span></div>
                 </button>
-              ))}
+                );
+              })}
             </Grid>
           )}
         </section>

@@ -36,6 +36,7 @@ notes at the end of each section and [SOURCES.md](SOURCES.md).
 - [Smart playlists](#smart-playlists)
 - [Library care](#library-care)
 - [Selecting several albums or artists](#selecting-several-albums-or-artists)
+- [Selecting several playlists](#selecting-several-playlists)
 - [Searching your playlists](#searching-your-playlists)
 - [Playlist covers](#playlist-covers)
 - [Import a playlist](#import-a-playlist)
@@ -1660,6 +1661,37 @@ Tick albums on **Albums** or an artist's page, then **Delete selected**. Wavelen
 delete and asks first. The files go to the Hub's trash, and **Settings → Server → Deleted albums** can put them
 back for 30 days. Only copies on a Navidrome server can be deleted this way.
 
+## Selecting several playlists
+
+**Playlists** has a **Select** button too, so you can play or share several playlists in one go. It works like
+[selecting albums](#selecting-several-albums-or-artists): press **Select**, or hover over a card and click the
+round tick in its corner, or **Ctrl**-click (**⌘** on a Mac) or **Shift**-click a card. Then click cards to tick
+them, **Shift-click** to tick a run of them, and **Select all** to tick every playlist on screen (just the ones
+your search matches, if you've typed one). **Done** goes back to opening playlists when you click them.
+
+<p align="center">
+  <img src="screenshots/playlists-select-share.png" alt="Playlists with three playlists ticked and the Share 3 menu open, offering Everyone, Sam or Robin" width="80%">
+</p>
+
+You can tick your Wavelength playlists and your Navidrome or Plex ones together. Household and smart playlists
+can't be ticked. The bar at the top has:
+
+| Action | What it does |
+|---|---|
+| **Play** / **Shuffle** | Plays the songs of every ticked playlist, one playlist after another, in the order you ticked them. |
+| **Share 3** | Shares every ticked playlist with **Everyone** or one person on your Hub, with one note for all of them. Each arrives in their **Inbox** as its own playlist, as if you'd pressed **Share** on each. |
+
+**Share** shows up when you're signed in to a Hub. While it works the button counts up ("Sharing 2 of 3…") and
+then says "Shared 3 playlists with Sam". If some couldn't be sent (a Navidrome or Plex server that's offline, say)
+it says how many failed, and the rest still go. With [public links](#public-links) on, **Copy a link for a week**
+and **Copy a link that lasts** make one link per playlist and copy them all, one per line, as "Name: link".
+
+> **Developer notes.** `Playlists` and `PlaylistSelectActions` in `src/views/Playlists.tsx` use the same
+> `useSelection` and `SelectBar` as Albums (`src/components/Selection.tsx`; leaving out `name` hides the merge
+> hint). `ShareButton` takes a list or an async function of one (pass `kind` then); each item goes as its own
+> `POST /api/shares` through `shareEach` in `src/lib/inbox.ts`, so a failure doesn't stop the rest. Navidrome and
+> Plex playlists' songs are fetched when you press Play or Share, not when you tick them.
+
 ## Searching your playlists
 
 When you have lots of playlists, use the search box at the top of **Playlists**. Type part of a playlist's
@@ -3126,7 +3158,7 @@ changed, so other apps keep showing the old art.
 ### Sharing with each other
 
 **Share** sends something to one person on your Hub, or to **Everyone**, with an optional note. It's on
-playlists (yours and Navidrome/Plex ones), albums, artists, radio stations, every song's row, and **Favorites
+playlists (yours and Navidrome/Plex ones, or [several at once](#selecting-several-playlists)), albums, artists, radio stations, every song's row, and **Favorites
 → Share favorites**.
 
 What you're sent is in **Inbox → Shared with you**, with who sent it. **Play** finds the songs in *your*
