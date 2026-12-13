@@ -3163,8 +3163,10 @@ playlists (yours and Navidrome/Plex ones, or [several at once](#selecting-severa
 
 What you're sent is in **Inbox → Shared with you**, with who sent it. **Play** finds the songs in *your*
 library (by title and artist, since everyone's servers and logins differ) and plays them; **Save as playlist**
-keeps them as a Wavelength playlist, and it tells you how many it couldn't find. A station plays straight
-away, and an artist opens a search. **✕** takes it off your list. **You shared** lists what you've sent, with
+keeps them as a Wavelength playlist, and it tells you how many it couldn't find. With two or more on the list,
+**Save all** at the top saves each one as its own playlist in one go, skipping any you've already saved (it
+counts the ones left, and says **All saved** when there are none) and telling you how many it saved. A station plays straight
+away, and an artist opens a search; **Save all** leaves those alone. **✕** takes it off your list. **You shared** lists what you've sent, with
 **Unshare**.
 
 ### Public links
