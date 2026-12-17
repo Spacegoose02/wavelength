@@ -2534,6 +2534,7 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; }
 .tabbar button { position: relative; }
 .tab-dot { position: absolute; top: 6px; right: calc(50% - 16px); width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 .share-list { display: flex; flex-direction: column; gap: 10px; }
+.share-bulk { display: flex; gap: 10px; align-items: center; justify-content: flex-end; flex-wrap: wrap; margin-bottom: 10px; }
 .share-card { display: flex; gap: 14px; align-items: center; padding: 12px; border-radius: var(--radius); background: var(--panel); }
 .share-card .share-cover { width: 72px; height: 72px; flex: none; border-radius: calc(var(--radius) * 0.7); }
 .share-card .kicker { margin-bottom: 2px; }

@@ -85,7 +85,68 @@ function SharedWithYou() {
     setData(data.filter((x) => x.id !== s.id));
     await hubClient()?.hideShare(s.id).catch(() => undefined);
   };
-  return <div className="share-list">{data.map((s) => <ShareCard key={s.id} s={s} onHide={() => hide(s)} />)}</div>;
+  return (
+    <>
+      <SaveAll shares={data} />
+      <div className="share-list">{data.map((s) => <ShareCard key={s.id} s={s} onHide={() => hide(s)} />)}</div>
+    </>
+  );
+}
+
+/** The Wavelength playlist name a share is saved under, so Save all can tell which are already saved. */
+const savedName = (s: HubShare) => `${s.title} (from ${s.from.displayName})`;
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
+/**
+ * Save every share that has songs as its own Wavelength playlist, like each card's Save as playlist, one after
+ * another. Ones already saved (a playlist with the same name exists) are skipped, so pressing it twice is harmless.
+ * Stations and artists have no song list and are left alone.
+ */
+function SaveAll({ shares }: { shares: HubShare[] }) {
+  const playlists = useLibrary((l) => l.playlists);
+  const [progress, setProgress] = useState<string>();
+  const [msg, setMsg] = useState<string>();
+  const withSongs = shares.filter((s) => (s.payload.tracks?.length ?? 0) > 0);
+  const have = new Set(playlists.map((p) => p.name));
+  const todo = withSongs.filter((s) => !have.has(savedName(s)));
+  if (withSongs.length < 2 && !msg) return null;
+
+  const run = async () => {
+    setMsg(undefined);
+    let saved = 0;
+    let songs = 0;
+    let none = 0;
+    for (const [i, s] of todo.entries()) {
+      setProgress(`Saving ${i + 1} of ${todo.length}…`);
+      const r = await findShared(s, () => undefined);
+      if (!r.found.length) {
+        none++;
+        continue;
+      }
+      // checked again in case its card's Save as playlist was pressed while this was running
+      if (useLibrary.getState().playlists.some((p) => p.name === savedName(s))) continue;
+      useLibrary.getState().createPlaylist(savedName(s), r.found);
+      saved++;
+      songs += r.found.length;
+    }
+    setProgress(undefined);
+    const skipped = withSongs.length - todo.length;
+    setMsg([
+      saved ? `Saved ${plural(saved, 'playlist')} (${plural(songs, 'song')})` : 'Nothing new saved',
+      skipped ? `${skipped} already saved` : '',
+      none ? `${none} had none of their songs in your library` : '',
+    ].filter(Boolean).join(' · '));
+  };
+
+  return (
+    <div className="share-bulk">
+      {(progress ?? msg) && <span className="muted small">{progress ?? msg}</span>}
+      <button className="btn small" disabled={!!progress || !todo.length} onClick={run}
+        title={todo.length ? 'Save each shared playlist, album and song list as its own playlist' : 'Everything here is already saved'}>
+        {todo.length ? `Save all (${todo.length})` : 'All saved'}
+      </button>
+    </div>
+  );
 }
 
 const KIND_LABEL: Record<HubShare['kind'], string> = { playlist: 'Playlist', album: 'Album', track: 'Song', artist: 'Artist', station: 'Station', favorites: 'Favorites' };
@@ -135,7 +196,7 @@ function ShareCard({ s, onHide, onUnshare }: { s: HubShare; onHide?: () => void;
   const save = async () => {
     const r = await match();
     if (!r.found.length) return setMsg('None of these are in your library yet');
-    const id = useLibrary.getState().createPlaylist(`${s.title} (from ${s.from.displayName})`, r.found);
+    const id = useLibrary.getState().createPlaylist(savedName(s), r.found);
     setMsg(`Saved ${r.found.length} song${r.found.length === 1 ? '' : 's'}`);
     window.setTimeout(() => useUi.getState().go({ view: 'playlist', id }), 700);
   };
