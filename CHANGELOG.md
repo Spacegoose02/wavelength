@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.71.0
 - **Podcasts → History.** A new tab lists the episodes you've listened to, on any device or in Audiobookshelf's own
   apps, most recently played first and grouped by day (Today, Yesterday, then the weekday or date), with the time you
   last played each one. Every row shows its show and how far you got (**Played** or the time left); tap one to carry
@@ -10,6 +10,11 @@
   (`getEpisodeHistory` in `src/sources/audiobookshelf.ts`, which shares Continue listening's careful reads;
   `loadEpisodeHistory`, `filterHistory` and `groupByDay` in `src/lib/episodes.ts`; `EpisodeHistory` in
   `src/views/Podcasts.tsx`). See [Podcast history](docs/USER-GUIDE.md#podcast-history).
+- **Save all in Inbox → Shared with you.** When two or more shares have songs, a **Save all (N)** button at the top
+  saves each one as its own Wavelength playlist (`<title> (from <sender>)`), like each card's **Save as playlist**,
+  one after another. Shares already saved under that name are skipped and not counted; when none are left it reads
+  **All saved**. It says how far it got while it works and sums up at the end. Stations and artists are left alone
+  (`SaveAll` and `savedName` in `src/views/Inbox.tsx`). See [Sharing with each other](docs/USER-GUIDE.md#sharing-with-each-other).
 
 ## 0.70.0
 - **Select several playlists to play, shuffle or share at once.** **Playlists** gets the same **Select** as Albums:
