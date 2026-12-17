@@ -5,8 +5,12 @@ import type { Book, BookDetails, BookPlayback, Chapter, MusicSource, Podcast, Se
 const IN_PROGRESS_MAX = 20;
 const IN_PROGRESS_LATEST = 200;
 const IN_PROGRESS_SHOW_READS = 5;
+/** Podcasts → History: how many episodes, and how many shows the latest list misses to read (one at a time). */
+const HISTORY_MAX = 100;
+const HISTORY_SHOW_READS = 15;
 
-type Progress = Map<string, { progress: number; currentTime: number; finished: boolean; lastUpdate?: number }>;
+type ProgressEntry = { progress: number; currentTime: number; finished: boolean; lastUpdate?: number };
+type Progress = Map<string, ProgressEntry>;
 
 /** Audiobookshelf: audiobooks + podcasts (kept separate), with progress synced back to the server. */
 export class AudiobookshelfSource implements MusicSource {
@@ -163,20 +167,34 @@ export class AudiobookshelfSource implements MusicSource {
    * one show at a time and only for the few most recent, so the server only ever holds one show.
    */
   async getEpisodesInProgress(): Promise<Track[]> {
+    return this.episodesFromProgress((p) => !p.finished && p.currentTime > 0, IN_PROGRESS_MAX, IN_PROGRESS_SHOW_READS);
+  }
+
+  /**
+   * Podcasts → History: episodes you've listened to, finished or not, most recently played first. Read the same way
+   * as Continue listening (your saved progress, then the latest list, then a few shows one at a time). An episode only
+   * marked played, never listened to, has no position, so it's left out.
+   */
+  async getEpisodeHistory(): Promise<Track[]> {
+    return this.episodesFromProgress((p) => p.currentTime > 0, HISTORY_MAX, HISTORY_SHOW_READS);
+  }
+
+  private async episodesFromProgress(keep: (p: ProgressEntry) => boolean, max: number, showReads: number): Promise<Track[]> {
     const progress = await this.progressMap();
     const wanted = [...progress.entries()]
-      .filter(([key, p]) => key.includes(':') && !p.finished && p.currentTime > 0)
+      .filter(([key, p]) => key.includes(':') && keep(p))
       .sort(([, a], [, b]) => (b.lastUpdate ?? 0) - (a.lastUpdate ?? 0))
-      .slice(0, IN_PROGRESS_MAX)
+      .slice(0, max)
       .map(([key]) => key);
     if (!wanted.length) return [];
+    const want = new Set(wanted);
     const found = new Map<string, Track>();
     const latest = await this.latestEpisodes(IN_PROGRESS_LATEST, progress).catch(() => [] as Track[]);
-    for (const t of latest) if (wanted.includes(t.id)) found.set(t.id, t);
-    const shows = [...new Set(wanted.filter((k) => !found.has(k)).map((k) => k.split(':')[0]))].slice(0, IN_PROGRESS_SHOW_READS);
+    for (const t of latest) if (want.has(t.id)) found.set(t.id, t);
+    const shows = [...new Set(wanted.filter((k) => !found.has(k)).map((k) => k.split(':')[0]))].slice(0, showReads);
     for (const showId of shows) {
       const episodes = await this.showEpisodes(showId, progress).catch(() => [] as Track[]);
-      for (const t of episodes) if (wanted.includes(t.id)) found.set(t.id, t);
+      for (const t of episodes) if (want.has(t.id)) found.set(t.id, t);
     }
     return wanted.map((k) => found.get(k)).filter((t): t is Track => !!t);
   }

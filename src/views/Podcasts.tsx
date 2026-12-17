@@ -27,6 +27,11 @@ import {
   useMarks,
   withMarks,
   episodeDate,
+  filterHistory,
+  groupByDay,
+  HISTORY_SHOWS,
+  loadEpisodeHistory,
+  type HistoryShow,
   type LatestFilter,
 } from '../lib/episodes';
 
@@ -34,11 +39,13 @@ const SORT_KEY = 'wavelength.podcastsSort';
 const EPISODE_SORT_KEY = 'wavelength.episodesSort';
 const TAB_KEY = 'wavelength.podcastsTab';
 
-type Tab = 'latest' | 'shows';
+type Tab = 'latest' | 'shows' | 'history';
 const TABS: [Tab, string][] = [
   ['latest', 'Latest episodes'],
   ['shows', 'Shows'],
+  ['history', 'History'],
 ];
+const HISTORY_KEY = 'wavelength.podcastHistoryShow';
 
 export function PodcastCard({ podcast }: { podcast: Podcast }) {
   return (
@@ -62,7 +69,7 @@ export function Podcasts() {
           <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); saveChoice(TAB_KEY, k); }}>{label}</button>
         ))}
       </div>
-      {tab === 'latest' ? <LatestEpisodes /> : <Shows />}
+      {tab === 'latest' ? <LatestEpisodes /> : tab === 'history' ? <EpisodeHistory /> : <Shows />}
     </div>
   );
 }
@@ -252,6 +259,70 @@ function LatestEpisodes() {
         </p>
       ) : (
         <TrackList tracks={shown} showCover sub={(t) => <EpisodeSub t={t} />} meta={(t) => episodeDate(t.publishedAt)} />
+      )}
+    </>
+  );
+}
+
+/**
+ * Podcasts → History: the episodes you've listened to, on any device, most recently played first and grouped by day.
+ * Each shows how far you got (Played, or the time left); tap one to play it from there.
+ */
+function EpisodeHistory() {
+  const sources = useSettings((s) => s.sources);
+  const marks = useMarks((s) => s.marks);
+  const [list, setList] = useState<Track[] | null>(null);
+  const [errors, setErrors] = useState<string[]>([]);
+  const [show, setShow] = useState<HistoryShow>(() => savedChoice(HISTORY_KEY, HISTORY_SHOWS, 'all'));
+  const [filter, setFilter] = useState('');
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    setList(null);
+    loadEpisodeHistory().then((r) => {
+      if (!alive) return;
+      setList(r.tracks);
+      setErrors(r.errors);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [sources, reload]);
+
+  const f = filter.toLowerCase();
+  const all = list ? withMarks(list, marks) : [];
+  const shown = filterHistory(all, show).filter((t) => !f || t.title.toLowerCase().includes(f) || (t.album ?? '').toLowerCase().includes(f));
+  const time = (ms?: number) => (ms ? new Date(ms).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '');
+
+  return (
+    <>
+      <div className="latest-head">
+        <h2>History {list ? <small className="muted">{shown.length}</small> : null}</h2>
+        {!list && <Spinner />}
+        <button className="btn ghost small" onClick={() => setReload((n) => n + 1)} title="Load your history again">Refresh</button>
+      </div>
+      <div className="shelf-bar">
+        <div className="chips" role="group" aria-label="Show">
+          {HISTORY_SHOWS.map(([k, label]) => (
+            <button key={k} className={`chip ${show === k ? 'on' : ''}`} onClick={() => { setShow(k); saveChoice(HISTORY_KEY, k); }}>{label}</button>
+          ))}
+        </div>
+        <input className="filter" placeholder="Filter episodes…" value={filter} onChange={(e) => setFilter(e.target.value)} />
+      </div>
+      {errors.length > 0 && <div className="errors">{errors.join('\n')}</div>}
+      {list && !shown.length ? (
+        <Empty title={all.length ? 'Nothing here' : 'No history yet'}>
+          {all.length ? 'Try All, or clear the filter.' : 'Episodes you listen to, here or in other Audiobookshelf apps, show up here.'}
+        </Empty>
+      ) : (
+        groupByDay(shown).map((g) => (
+          <section key={g.day} className="history-day">
+            <h3>{g.day}</h3>
+            <TrackList tracks={g.tracks} showCover sub={(t) => <EpisodeSub t={t} />}
+              meta={(t) => <span title={t.lastPlayedAt ? new Date(t.lastPlayedAt).toLocaleString() : undefined}>{time(t.lastPlayedAt)}</span>} />
+          </section>
+        ))
       )}
     </>
   );

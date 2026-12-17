@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+- **Podcasts → History.** A new tab lists the episodes you've listened to, on any device or in Audiobookshelf's own
+  apps, most recently played first and grouped by day (Today, Yesterday, then the weekday or date), with the time you
+  last played each one. Every row shows its show and how far you got (**Played** or the time left); tap one to carry
+  on from there. **All**, **In progress** or **Played** narrows it (remembered on this device), and the filter box
+  finds an episode or show. It comes from your saved progress on Audiobookshelf, so it's the same everywhere;
+  episodes only marked played, never listened to, aren't in it. Up to the last 100 episodes
+  (`getEpisodeHistory` in `src/sources/audiobookshelf.ts`, which shares Continue listening's careful reads;
+  `loadEpisodeHistory`, `filterHistory` and `groupByDay` in `src/lib/episodes.ts`; `EpisodeHistory` in
+  `src/views/Podcasts.tsx`). See [Podcast history](docs/USER-GUIDE.md#podcast-history).
+
 ## 0.70.0
 - **Select several playlists to play, shuffle or share at once.** **Playlists** gets the same **Select** as Albums:
   press **Select**, hover and click a card's round tick, or **Ctrl**/**Shift**-click. Your Wavelength playlists and
