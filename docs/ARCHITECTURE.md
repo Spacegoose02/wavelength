@@ -59,6 +59,7 @@ under it.
 | `getAppearsOn` (Navidrome) | Artist page → Appears On (`lib/appearsOn.ts`) |
 | `search(q)` | Search (fan-out to every source) |
 | `getBooks / startBook / syncBook / getPodcasts / getEpisodes` | Audiobooks, Podcasts |
+| `getLatestEpisodes / getEpisodesInProgress / getEpisodeHistory` (Audiobookshelf) | Podcasts → Latest episodes, Continue listening, History (`lib/episodes.ts`) |
 | `getStations` | Radio, SUB/WAVE |
 | `getHistory / getRecentlyPlayedAlbums` | History, Release Radar |
 | `getFavorites / setFavorite` | Favorites, ♥ buttons |

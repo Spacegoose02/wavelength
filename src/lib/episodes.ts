@@ -163,3 +163,50 @@ export async function loadInProgress(): Promise<Track[]> {
   const lists = await Promise.all(enabledSources().map((cfg) => sourceFor(cfg).getEpisodesInProgress?.().catch(() => [] as Track[]) ?? []));
   return lists.flat().sort((a, b) => (b.lastPlayedAt ?? 0) - (a.lastPlayedAt ?? 0));
 }
+
+// ---- Podcasts → History ----
+
+/**
+ * Episodes you've listened to on any device, finished or not, most recently played first. It comes from each
+ * server's saved progress, so it's the same everywhere; a server that can't be reached is named in errors.
+ */
+export async function loadEpisodeHistory(): Promise<{ tracks: Track[]; errors: string[] }> {
+  const errors: string[] = [];
+  const lists = await Promise.all(
+    enabledSources().map((cfg) => {
+      const src = sourceFor(cfg);
+      return src.getEpisodeHistory?.().catch((e: Error) => {
+        errors.push(`${cfg.name}: ${e.message ?? e}`);
+        return [] as Track[];
+      }) ?? [];
+    }),
+  );
+  return { tracks: lists.flat().sort((a, b) => (b.lastPlayedAt ?? 0) - (a.lastPlayedAt ?? 0)), errors };
+}
+
+export type HistoryShow = 'all' | 'started' | 'played';
+
+export const HISTORY_SHOWS: [HistoryShow, string][] = [
+  ['all', 'All'],
+  ['started', 'In progress'],
+  ['played', 'Played'],
+];
+
+/** The history to show: everything, only what you're part way through, or only what you finished. */
+export function filterHistory(list: Track[], show: HistoryShow): Track[] {
+  if (show === 'started') return list.filter(isStarted);
+  if (show === 'played') return list.filter(isPlayed);
+  return list;
+}
+
+/** The history in days ("Today", "Yesterday", "Tuesday", then dates), keeping the order it came in. */
+export function groupByDay(list: Track[], now = Date.now()): { day: string; tracks: Track[] }[] {
+  const out: { day: string; tracks: Track[] }[] = [];
+  for (const t of list) {
+    const day = t.lastPlayedAt ? episodeDate(t.lastPlayedAt, now) : 'Earlier';
+    const last = out[out.length - 1];
+    if (last?.day === day) last.tracks.push(t);
+    else out.push({ day, tracks: [t] });
+  }
+  return out;
+}

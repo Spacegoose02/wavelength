@@ -49,4 +49,15 @@ describe('Audiobookshelf continue listening', () => {
     expect(await src.getEpisodesInProgress()).toEqual([]);
     expect(calls).toEqual(['/api/me']);
   });
+
+  it('history has finished episodes too, newest first, but not ones only marked played', async () => {
+    (replies['/api/me'] as { mediaProgress: unknown[] }).mediaProgress.push({ libraryItemId: 'show1', episodeId: 'marked', currentTime: 0, progress: 1, isFinished: true, lastUpdate: 500 });
+    replies['/api/items/show1'] = { media: { metadata: { title: 'Show 1' }, episodes: [ep('e1', 'New one'), ep('done', 'Done one'), ep('marked', 'Marked')] } };
+    const src = new AudiobookshelfSource({ id: 's', kind: 'audiobookshelf', name: 'ABS', url: 'https://abs.test', token: 't' } as never);
+    const list = await src.getEpisodeHistory();
+    expect(list.map((t) => t.title)).toEqual(['Done one', 'Old one', 'New one']);
+    expect(list[0].progress).toBe(1);
+    expect(list[0].lastPlayedAt).toBe(300);
+    expect(calls).not.toContain('/api/me/items-in-progress');
+  });
 });

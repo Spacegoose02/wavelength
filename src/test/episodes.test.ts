@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { episodeDate, filterLatest, isPlayed, mergeEpisodes, timeLeft, withMarks, type LatestFilter } from '../lib/episodes';
+import { episodeDate, filterHistory, filterLatest, groupByDay, isPlayed, mergeEpisodes, timeLeft, withMarks, type LatestFilter } from '../lib/episodes';
 import { AudiobookshelfSource } from '../sources/audiobookshelf';
 import type { Track } from '../sources/types';
 
@@ -116,5 +116,22 @@ describe('Audiobookshelf', () => {
       { libraryItemId: 'dark', episodeId: 'e1', isFinished: false, progress: 0, currentTime: 0 },
       { libraryItemId: 'weekly', episodeId: 'e2', isFinished: false, progress: 0, currentTime: 0 },
     ]);
+  });
+});
+
+describe('podcast history', () => {
+  const played = (id: string, daysAgo: number, progress: number) => ep(id, 'show', 10, { progress, lastPlayedAt: NOW - daysAgo * DAY });
+  const list = [played('a', 0, 0.3), played('b', 0, 1), played('c', 1, 1), played('d', 3, 0.6), ep('e', 'show', 10, { progress: 1 })];
+
+  test('shows everything, only what you are part way through, or only what you finished', () => {
+    expect(ids(filterHistory(list, 'all'))).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(ids(filterHistory(list, 'started'))).toEqual(['a', 'd']);
+    expect(ids(filterHistory(list, 'played'))).toEqual(['b', 'c', 'e']);
+  });
+
+  test('groups by the day it was played, in the order given', () => {
+    const groups = groupByDay(list, NOW);
+    expect(groups.map((g) => g.day)).toEqual(['Today', 'Yesterday', episodeDate(NOW - 3 * DAY, NOW), 'Earlier']);
+    expect(groups.map((g) => ids(g.tracks))).toEqual([['a', 'b'], ['c'], ['d'], ['e']]);
   });
 });

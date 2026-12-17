@@ -272,6 +272,8 @@ export interface MusicSource {
   getLatestEpisodes?(limit?: number): Promise<Track[]>;
   /** Episodes you're part way through, most recently played first (Podcasts → Continue listening). */
   getEpisodesInProgress?(): Promise<Track[]>;
+  /** Episodes you've listened to, finished or not, most recently played first (Podcasts → History). */
+  getEpisodeHistory?(): Promise<Track[]>;
   /** Mark episodes played (finished) or unplayed (back to the start), on the server. */
   setPlayed?(tracks: Track[], played: boolean): Promise<void>;
   /** A book's page: its description and chapters. */

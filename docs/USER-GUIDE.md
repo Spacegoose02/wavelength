@@ -1292,6 +1292,24 @@ and **Mark all unplayed** (for the episodes shown), and each episode shows how m
 
 <img src="screenshots/podcasts-show.png" alt="A show's page: cover, Play latest, sort, Hide played, Add all to playlist and Mark all played, then its episodes with dates and lengths" width="88%">
 
+### Podcast history
+
+**Podcasts → History** lists the episodes you've listened to, most recently played first, grouped by day
+(**Today**, **Yesterday**, the weekday, then the date) with the time you last played each one. Each row shows the
+show (tap it to open the show) and how far you got: **Played**, or the time left with a progress bar. Tap an
+episode to carry on from where you stopped (a played one starts again from the beginning).
+
+<img src="screenshots/podcasts-history.png" alt="Podcasts, History: All, In progress and Played chips and a filter box, then episodes grouped under Today, Yesterday and Monday, each with its show, Played or the time left, and the time it was played" width="88%">
+
+- **All**, **In progress** or **Played** narrows the list; your pick is remembered on this device.
+- **Filter episodes…** finds an episode or a show by name.
+- **Refresh** loads it again, say after listening on another device.
+
+The history comes from your progress on Audiobookshelf, so it's the same on every device, and includes what you
+played in Audiobookshelf's own apps. An episode you only marked played without listening isn't in it, and marking
+an episode unplayed takes it out (it's back at the start). It holds your last 100 episodes. Your music history is
+separate, under **History** in the sidebar.
+
 While a book or episode plays, Now Playing and the player bar swap shuffle and repeat for **−15** and **+30**
 (seconds back and on, across a book's files too), and add:
 
