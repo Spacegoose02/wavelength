@@ -5,6 +5,7 @@ notes at the end of each section and [SOURCES.md](SOURCES.md).
 
 ## Contents
 
+- [Getting started](#getting-started)
 - [Browse Deezer by artist, album and playlist](#browse-deezer-by-artist-album-and-playlist)
 - [Choose which charts Discover uses](#choose-which-charts-discover-uses)
 - [The song menu](#the-song-menu)
@@ -68,6 +69,19 @@ notes at the end of each section and [SOURCES.md](SOURCES.md).
 - [Updates](#updates)
 
 ---
+
+## Getting started
+
+Wavelength is its own music server: the **Wavelength Hub**. Someone in the house sets it up once (one Docker
+container with the music folder mapped to `/music`, see [HUB.md](HUB.md)), and everyone else just signs in.
+
+1. Open Wavelength. The welcome screen asks for your Hub's address; type it and sign in (or pick your profile).
+2. That's it: your albums, artists, playlists and favorites come from the Hub, which shows as **Hub** under
+   **Settings → Sources**.
+
+You don't need Navidrome, Plex or any other music server. If you already run one, or want audiobooks and podcasts
+from Audiobookshelf or a SUB/WAVE station, add it under **Settings → Sources** and it joins the same catalog. Where
+this guide mentions Navidrome, it's about a Navidrome you added yourself, or a Hub that still uses one.
 
 ## Browse Deezer by artist, album and playlist
 

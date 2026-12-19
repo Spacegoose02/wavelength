@@ -61,9 +61,11 @@ function passwordOf(q: Record<string, string>, expected: string): boolean {
  * A relay login always ends in `~<device id>`. Without it someone typed their own Navidrome login over the one the
  * Hub gave the device, so say what this address is rather than only "wrong password".
  */
-const wrongLogin = (u: string | undefined) => /~\d+$/.test(u ?? '')
+const wrongLogin = (u: string | undefined, off: boolean) => /~\d+$/.test(u ?? '')
   ? 'Wrong username or password'
-  : 'Wrong username or password. This address is Navidrome through your Hub, which signs your devices in by itself: use the login the Hub gave this device (Wavelength fills it in), not your Navidrome one';
+  : off
+    ? 'Wrong username or password. Use the login the Hub gave this device (Wavelength fills it in; other music apps get one under Settings → Account → Other music apps), not your Hub password'
+    : 'Wrong username or password. This address is Navidrome through your Hub, which signs your devices in by itself: use the login the Hub gave this device (Wavelength fills it in), not your Navidrome one';
 
 const one = (v: unknown) => (Array.isArray(v) ? String(v[0] ?? '') : typeof v === 'string' ? v : '');
 
@@ -97,7 +99,7 @@ export function relayRoutes(app: FastifyInstance, { db, config, catalog, sonic, 
   app.post<{ Params: { id: string } }>('/nd/:id/auth/login', async (req, reply) => {
     const b = (req.body ?? {}) as { username?: unknown; password?: unknown };
     const who = signIn(req.params.id, typeof b.username === 'string' ? b.username : '', (expected) => typeof b.password === 'string' && safeEqual(b.password, expected));
-    if (typeof who === 'string') return reply.code(401).send({ error: wrongLogin(typeof b.username === 'string' ? b.username : '') });
+    if (typeof who === 'string') return reply.code(401).send({ error: wrongLogin(typeof b.username === 'string' ? b.username : '', catalog.standalone()) });
     return { token: nativeToken(who.device.id), username: b.username, isAdmin: false };
   });
   app.get<{ Params: { id: string }; Querystring: Record<string, string> }>('/nd/:id/api/song', async (req, reply) => {
@@ -141,8 +143,8 @@ export function relayRoutes(app: FastifyInstance, { db, config, catalog, sonic, 
     reply.header('access-control-allow-origin', '*');
 
     const who = signIn(serviceId, q.u, (expected) => passwordOf(q, expected));
-    if (who === 'login') return fail(reply, 40, wrongLogin(q.u));
-    if (who === 'server') return fail(reply, 50, 'This Navidrome server isn’t shared with you through the Hub any more');
+    if (who === 'login') return fail(reply, 40, wrongLogin(q.u, catalog.standalone()));
+    if (who === 'server') return fail(reply, 50, catalog.standalone() ? 'The music library isn’t shared with you any more' : 'This Navidrome server isn’t shared with you through the Hub any more');
     const { user, target } = who;
     // Navidrome is off for this household (catalog.ts standalone): everything below is answered here, nothing is
     // passed on, and what the Hub can't answer is an error rather than a call to a server that isn't there

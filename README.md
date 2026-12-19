@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  <b>One player for every self-hosted audio source.</b><br>
-  Navidrome · Plex · Audiobookshelf · SUB/WAVE · internet radio — with deemix &amp; yt-dlp downloads,<br>
+  <b>Your own music server and the player for it.</b><br>
+  The Wavelength Hub serves your music folder; Plex, Audiobookshelf, SUB/WAVE and internet radio join in if you have them — with deemix &amp; yt-dlp downloads,<br>
   live charts, offline playback and 62 skins. Windows, macOS, Linux, Android phones/tablets, Android TV, and iPhone/iPad (TestFlight).
 </p>
 
@@ -23,18 +23,22 @@
 
 ## Why Wavelength
 
-Self-hosted music ends up scattered: albums in Navidrome, more in Plex, audiobooks and podcasts in
-Audiobookshelf, a radio station somewhere else, and a downloader in another browser tab. Wavelength
-puts all of it behind one player with a Plexamp-style library and a Winamp soul — the LCD, the
-spectrum bars, the skins.
+Wavelength is its own music server. Point the **Wavelength Hub** (one Docker container) at your music folder and
+it scans it, streams it to every device, and keeps everyone's profiles, hearts, play counts and playlists. You don't
+need Navidrome or any other music server. The app puts it behind one player with a Plexamp-style library and a
+Winamp soul — the LCD, the spectrum bars, the skins.
+
+Already run Plex, Audiobookshelf, SUB/WAVE or Navidrome? Bring them in too, and their albums, books and stations
+join the same catalog. They're optional extras, never required.
 
 | | |
 |---|---|
-| **One catalog** | Albums and artists from Navidrome and Plex merged into one library. The same album on two servers shows once, with source dots. Search covers every source at once. |
+| **Your own server** | The Hub reads your music folder, plays the songs (converting them on the fly for phones), and keeps hearts, plays, ratings, playlists, lyrics from your files and radio stations. Other Subsonic apps (Symfonium, Feishin…) can use it too. |
+| **One catalog** | Your Hub's library, plus Plex or another server if you add one, merged into one library. The same album on two servers shows once, with source dots. Search covers every source at once. |
 | **Everything that plays** | Music, audiobooks (with resume + progress sync), podcasts, internet radio (50k-station directory), and [SUB/WAVE](https://github.com/perminder-klair/subwave) AI radio. |
 | **Discover** | Live charts per genre from Billboard, Apple Music, Deezer, RadioWave and iHeartRadio, combined into a "Mix" — and you pick which charts each genre uses. **Release Radar** finds new albums from the artists *you* play, and with a Hub you can **follow artists** (get notified of their new releases) and get suggestions of who else to follow. 30-second previews; one-click **Get** sends songs to deemix (yt-dlp as backup). |
 | **Browse Deezer** | Search Deezer by artist, album, playlist or song, open an artist's full discography or an album's or playlist's tracklist, preview, and send a song, an album, a playlist or a whole discography to deemix. |
-| **Playlists everywhere** | Mixed-source playlists, plus two-way sync with Navidrome and Plex (Plexamp) playlists. |
+| **Playlists everywhere** | Playlists on your Hub, mixed-source playlists, and two-way sync with Plex (Plexamp) playlists if you add Plex. |
 | **SUB/WAVE station control** | Run the whole station from Wavelength: on-air view, song requests, likes, queue/cancel songs, DJ controls, a paint-the-hours schedule editor, shows, DJs (personas), skills, the AI and voice settings, a health check, the hourly archive, station profiles and stats. |
 | **Listening** | Lyrics that light up word by word as they're sung, a 10-band EQ with headphone correction for your model, a ♥ in Now Playing and the player bar, sleep timer, wake-up alarm, crossfade, AutoMix and volume levelling, "What's this song?", and keyboard shortcuts (press **?**). |
 | **Everyone at home** | With a Wavelength Hub, each person gets a profile with their own settings, playlists and history. Families share a device through **Who's listening?** with switching PINs, and kid profiles get clean music and limits. |
@@ -76,7 +80,9 @@ Grab the files from the [latest release](../../releases/latest):
 | Android phone / tablet / TV | `Wavelength-x.y.z-android.apk` | One APK for arm64 + armv7. Allow "install unknown apps" for your file manager. On Android 17+ tap **Allow** for local-network access, or it can't reach your servers. |
 | iPhone / iPad | TestFlight invite | Built and sent to TestFlight by each release once the Apple developer secrets are set; see [docs/IOS.md](docs/IOS.md). |
 
-Then open **Settings → Sources** and add your servers. Each source has a **Test connection** button.
+Then set up the Hub ([docs/HUB.md](docs/HUB.md): one Docker container with your music folder mapped to `/music`)
+and sign in to it from the app. That's your music server; there's nothing else to install. If you also run Plex,
+Audiobookshelf, SUB/WAVE or Navidrome, add them under **Settings → Sources** (each has a **Test connection** button).
 
 After that, Wavelength tells you when a new version is out and installs it for you (**Settings → Updates**).
 

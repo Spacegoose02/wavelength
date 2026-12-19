@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+- **The Hub is your music server; Navidrome isn't needed.** A new Hub with a music folder now serves it from its first
+  start: it adds a library called **Hub** that everyone's devices sign in to, scans the folder, gives every song its own
+  id, and plays, browses, searches and keeps hearts, plays and playlists by itself. There's nothing to turn off and no
+  Navidrome to set up (`ensureHubLibrary` in `hub/src/services.ts`). A Hub that already uses a Navidrome keeps it until
+  an admin turns it off. Plex, Audiobookshelf, SUB/WAVE and Navidrome can still be added, as optional extras. See
+  [Your music server](docs/HUB.md#your-music-server).
+- **Words in the app put the Hub first.** The welcome screen, the empty Home, Browse and Favorites pages, Settings →
+  Sources and the Spotify import point at the Hub, and mention other servers only as something you can add. With the
+  Hub as the music server, Settings → Server hides **Navidrome accounts** and **Library updates** (they only set up a
+  Navidrome), and the Music catalog card has no "turn Navidrome back on" when there never was one. Hub: the server status
+  says who serves the music (`musicServer`), and relay errors no longer mention Navidrome when there isn't one.
+- **Docs:** the README, [HUB.md](docs/HUB.md), the [user guide](docs/USER-GUIDE.md#getting-started), SOURCES.md and the
+  Docker and Unraid templates describe the Hub as the music server, with other servers optional.
+
 ## 0.71.0
 - **Podcasts → History.** A new tab lists the episodes you've listened to, on any device or in Audiobookshelf's own
   apps, most recently played first and grouped by day (Today, Yesterday, then the weekday or date), with the time you

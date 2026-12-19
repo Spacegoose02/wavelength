@@ -18,12 +18,13 @@ const openAlbum = (album: Album) => useUi.getState().go({ view: 'album', album }
 
 export function Favorites() {
   const tabsRef = useTabStrip();
-  // Only Navidrome stars: SUB/WAVE likes are mirrored there, and SUB/WAVE has no getFavorites of its own.
+  // Only the library's stars (the Hub, or a Navidrome added by hand): SUB/WAVE likes are mirrored there, and SUB/WAVE
+  // has no getFavorites of its own.
   const sources = useSettings(useShallow((s) => s.sources.filter((x) => x.enabled && x.kind === 'navidrome')));
   const [tab, setTab] = useState(sources[0]?.id);
   const cfg = sources.find((s) => s.id === tab) ?? sources[0];
 
-  if (!cfg) return <Empty title="No favorites source">Connect your Hub, or a Navidrome server, to see favorites.</Empty>;
+  if (!cfg) return <Empty title="No favorites yet">Connect your Hub under Settings → Account to see favorites.</Empty>;
   return (
     <div className="page">
       <header className="page-head"><h1>Favorites</h1></header>

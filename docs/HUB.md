@@ -1,16 +1,15 @@
 # Wavelength Hub
 
-The Hub is the small server that gives Wavelength **user accounts, roles and admin-only controls**. It runs
-as one Docker container next to Navidrome. The app keeps streaming straight from Navidrome, Plex and the
-rest; the Hub only decides *who* is signed in and *what they're allowed to do*. Why it exists and what
-comes next: [USERS-AND-ADMIN.md](USERS-AND-ADMIN.md).
+The Hub is **Wavelength's own music server**. It runs as one Docker container: map your music folder to `/music`
+and it scans it, plays the songs to every device (and to other Subsonic apps), and keeps each person's profile,
+hearts, play counts, ratings and playlists. It also gives Wavelength **user accounts, roles and admin-only
+controls**. You don't need Navidrome or any other music server.
 
-> **Status: Phase 1.** Accounts, roles (admin, member, kid), sign-in (Hub password, tinyauth single
-> sign-on, device pairing codes), linking tinyauth to a password account, devices, synced settings and the
-> audit log work, and the app has Settings → Account and Settings → Users (see the
-> [user guide](USER-GUIDE.md#profiles-with-a-wavelength-hub)). Service keys, SUB/WAVE admin through the Hub,
-> requests and kids filtering follow in later phases.
+Plex, Audiobookshelf, SUB/WAVE and Navidrome are optional extras: if you already run one, the Hub can keep its login
+and hand it to everyone's devices, and its music joins the same catalog. Why the Hub exists:
+[USERS-AND-ADMIN.md](USERS-AND-ADMIN.md).
 
+- [Your music server](#your-music-server)
 - [Install on Unraid](#install-on-unraid)
 - [Other Docker hosts](#other-docker-hosts)
 - [First admin](#first-admin)
@@ -22,6 +21,30 @@ comes next: [USERS-AND-ADMIN.md](USERS-AND-ADMIN.md).
 - [Security notes](#security-notes)
 - [Backups](#backups)
 - [Developing the Hub](#developing-the-hub)
+
+## Your music server
+
+A new Hub with a music folder is the music server from its first start (`ensureHubLibrary` in `hub/src/services.ts`,
+called from `main.ts`). It adds a library named **Hub** that everyone's devices sign in to (they talk Subsonic to it,
+so it's stored with kind `navidrome`, at the Hub's own address), turns on everything under
+[Music catalog](#music-catalog) at once (`catalog.standalone`, the same switch as [Moving from
+Navidrome](#without-navidrome)), and scans the folder 30 seconds later. Every song gets the Hub's own id. From then on:
+
+- devices signed in to the Hub get the library under Settings → Sources as **Hub** ("Wavelength Hub"), with a login
+  made for that device,
+- the Hub plays the songs (converting them for phones and slow connections), answers browsing, search and covers,
+  and keeps hearts, plays, ratings, playlists, play queues, bookmarks, radio stations and the lyrics in your files,
+- rescans after downloads, tag edits and deletes are its own scans,
+- **Settings → Server → Music catalog** shows what it found, and there's no Navidrome section to fill in.
+
+Nothing else is needed. A Hub that was set up next to a Navidrome before this keeps using it until an admin turns
+Navidrome off (see [Moving from Navidrome](#without-navidrome)); a Hub where an admin turned Navidrome back on stays
+that way. A Hub without a music folder (`WAVELENGTH_MUSIC_DIR` empty) serves no music. Audited as
+`catalog.hub_library`.
+
+**Bringing in other servers.** Plex, Audiobookshelf and SUB/WAVE are added under Settings → Sources (an admin can
+**Move to Hub** so everyone's devices get them) and join the same catalog. Navidrome or another Subsonic server can be
+added on a device under Settings → Sources too. None of them are needed for the Hub to work.
 
 ## Install on Unraid
 
@@ -321,14 +344,14 @@ profile's username signs into that profile instead of getting a new one.
 | `WAVELENGTH_DATA_DIR` | `/data` (image) | Database (`hub.db`) and `secret.key`. |
 | `WAVELENGTH_SECRET_KEY` | generated into `secret.key` | 32 bytes (64 hex chars or base64). Signs pairing forms; encrypts the saved server logins. |
 | `WAVELENGTH_MUSIC_DIR` | `/music` (image) | The music library. yt-dlp downloads go into a folder inside it, and the tag editor writes the files in it. |
-| `WAVELENGTH_NAVIDROME_MUSIC_DIR` | `/music` | Where Navidrome's container sees the same music. The tag editor maps Navidrome's file paths from here onto `WAVELENGTH_MUSIC_DIR`. |
+| `WAVELENGTH_NAVIDROME_MUSIC_DIR` | `/music` | Only with a Navidrome next to the Hub: where Navidrome's container sees the same music. The tag editor maps Navidrome's file paths from here onto `WAVELENGTH_MUSIC_DIR`. |
 | `WAVELENGTH_YTDLP` | `yt-dlp` | The yt-dlp command (the image includes it). |
 | `WAVELENGTH_WEB_DIR` | `/app/web` (image) | The app's web build, served at `/`. Without one, `/` goes to the sign-in page. |
 | `WAVELENGTH_FANART_KEY` | — | A [fanart.tv](https://fanart.tv/get-an-api-key/) API key (free). Adds fanart.tv artist pictures and album covers to the cover art picker. Without it the picker uses Deezer, Apple Music and the Cover Art Archive. Can also be saved in the app instead ([Shared keys](#families)), which wins. |
 | `WAVELENGTH_LASTFM_KEY` | — | A [Last.fm API account](https://www.last.fm/api/account/create)'s API key. With the secret below, people can connect Last.fm for scrobbling. ListenBrainz needs nothing here. Can also be saved in the app instead ([Shared keys](#families)), which wins. |
 | `WAVELENGTH_LASTFM_SECRET` | — | That API account's shared secret. |
 | `WAVELENGTH_DOCKER_URL` | — | A Docker socket proxy, e.g. `http://docker-socket-proxy:2375`. Turns on Docker control (below). Never the Docker socket itself. |
-| `WAVELENGTH_DOCKER_CONTAINERS` | — | Comma-separated container names admins may see, start, stop and restart, e.g. `navidrome,slskd`. Others stay invisible. |
+| `WAVELENGTH_DOCKER_CONTAINERS` | — | Comma-separated container names admins may see, start, stop and restart, e.g. `slskd,kokoro`. Others stay invisible. |
 | `WAVELENGTH_BACKUP_DIR` | `<data>/backups` | Where the nightly database copies go ([Backups](#backups)). Point it at a folder on another disk (a second volume in Docker) so a failed disk doesn't take the copies with it. |
 | `WAVELENGTH_SSO` | `false` | Accept tinyauth identity headers on `/auth/sso/`. This and the SSO settings below can be set in the app instead (Settings → Users → Single sign-on); one set here wins and is locked there. |
 | `WAVELENGTH_PROXY_SECRET` | — | Value the proxy sends as `X-Wavelength-Proxy-Secret`. |
@@ -415,8 +438,10 @@ that token; disabling a user signs out all their devices at once.
 ## Server logins
 
 The Hub keeps the household's server logins so they don't have to be typed into, or stored on, every
-device: **Plex**, **Audiobookshelf**, **SUB/WAVE**, **deemix** and **yt-dlp**, and each person's own
-**Navidrome** login (Settings → Server → Navidrome accounts; the Navidrome admin login stays on the Hub).
+device: **Plex**, **Audiobookshelf**, **SUB/WAVE**, **deemix** and **yt-dlp**, and, only on a Hub that still uses a
+Navidrome, each person's own **Navidrome** login (Settings → Server → Navidrome accounts; the Navidrome admin login
+stays on the Hub). When the Hub is the music server there are no Navidrome logins: everyone's devices get a login for
+the Hub's own library, and the Navidrome parts below don't apply.
 
 - **Adding them:** in the app, an admin uses **Move to Hub** on a server in Settings → Sources, or on deemix /
   yt-dlp in Settings → Downloads. New Plex, Audiobookshelf and SUB/WAVE servers an admin adds while signed in
@@ -563,7 +588,7 @@ services:
   wavelength-hub:
     environment:
       WAVELENGTH_DOCKER_URL: http://docker-socket-proxy:2375
-      WAVELENGTH_DOCKER_CONTAINERS: navidrome,slskd
+      WAVELENGTH_DOCKER_CONTAINERS: slskd,kokoro
 ```
 
 On Unraid, install **docker-socket-proxy** from Community Apps with `CONTAINERS=1` and `POST=1`, put it and the
@@ -581,7 +606,7 @@ title, artist, track and disc numbers, album artist, year and genre for the admi
 Every save is kept in an undo log (migration 11, `tag_edits`): **Undo** on the page, or under **Settings →
 Server → Tag edits**, puts those tags back. After a save or an undo the Hub asks Navidrome to rescan.
 
-It needs the music mounted read-write at `/music` (as for yt-dlp) and a Navidrome admin login on the Hub.
+It needs the music mounted read-write at `/music` (as for yt-dlp). With a Navidrome next to the Hub it also needs the Navidrome admin login; when the Hub is the music server it doesn't.
 The Hub signs in to Navidrome's own API once and keeps that session for 10 minutes (`hub/src/routes/navidrome.ts`):
 Navidrome lets only a few sign-ins through per address in a short window (`AuthRequestLimit`, 5 per 20 s by default)
 and answers the rest with 429, so signing in per request cut long Library care scans off.
@@ -722,7 +747,7 @@ edits) puts them back; Navidrome rescans afterwards. **Keep** leaves an album as
 **Genres without a rule** lists the genres no rule knows, with how many albums have each: pick what one becomes
 (**Save rule**), or **Keep** it as a genre of its own. Code: `src/views/GenreReview.tsx`.
 
-It needs what the tag editor needs: the music read-write at `/music` and a Navidrome admin login on the Hub.
+It needs what the tag editor needs: the music read-write at `/music` (and the Navidrome admin login only on a Hub that still uses Navidrome).
 
 ## Styles, moods and collections
 
@@ -1112,8 +1137,10 @@ three ways:
 
 ## Music catalog
 
-The first step of the Hub becoming the household's music server instead of Navidrome (plan and phases:
-`reviews/wavelength-own-music-server-2026-11-08.md` in the project files). The Hub reads the music folder itself
+How the Hub serves the music itself. A new Hub has all of this on from the start ([Your music server](#your-music-server)).
+The phases below are how a household that ran Navidrome moved over, one switch at a time, and they still apply to a
+Hub that has a Navidrome next to it (plan and phases: `reviews/wavelength-own-music-server-2026-11-08.md` in the
+project files). The Hub reads the music folder itself
 (`hub/src/catalog.ts`, table `catalog_songs`, migration 30) and keeps one row per music file: title, artist, album,
 album artist, track and disc, year, genre as tagged, explicit / clean (`ITUNESADVISORY`), length, bit rate, format,
 MusicBrainz ids, and which Navidrome song it is. **Nothing devices play changes yet:** Navidrome still scans, streams
@@ -1218,6 +1245,10 @@ and hands out ids.
   ids) still come from Navidrome.
 
 ### Without Navidrome
+
+Moving from Navidrome. (A new Hub starts here, with no Navidrome at all: [Your music server](#your-music-server). It
+answers `409` to turning Navidrome back on, since there's none behind it, and the app hides the Navidrome part of the
+card, `hubOnly` in the catalog status.)
 
 Phase 6: **Turn Navidrome off** on the Music catalog card (`PUT /api/admin/catalog/navidrome { off: true }`,
 `catalog.standalone`, audited `catalog.navidrome_off`). Navidrome support stays for anyone who hosts their own; this is

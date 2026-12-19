@@ -37,7 +37,7 @@ export function Browse(slice: BrowseSlice) {
   }, [signedIn]);
   const albums = useMemo(() => all.filter((a) => !hidden.album(a)), [all, hidden]);
   const tree = useMemo(() => genreTree(albums), [albums]);
-  if (!albums.length) return loading ? <div className="page"><Spinner /></div> : <div className="page"><Empty title="Nothing to browse yet">Connect your Hub under Settings → Account, or add a Navidrome or Plex server under Settings → Sources.</Empty></div>;
+  if (!albums.length) return loading ? <div className="page"><Spinner /></div> : <div className="page"><Empty title="Nothing to browse yet">Connect your Hub under Settings → Account. Servers you already run, like Plex, can be added under Settings → Sources too.</Empty></div>;
   const any = slice.genre || slice.decade !== undefined || slice.style || slice.mood || slice.collection;
   return any
     ? <Slice key={`${Object.keys(tagsAt).length}:${songsAt}`} albums={albums} artists={artists} tree={tree} q={slice} />

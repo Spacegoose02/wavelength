@@ -479,7 +479,7 @@ function Review({ bundle, onStartOver, onDone }: { bundle: SpotifyBundle; onStar
           <h2>Liked songs</h2>
           <label className="check">
             <input type="checkbox" checked={fav && favSource} disabled={!favSource} onChange={(e) => setFav(e.target.checked)} />
-            <span>Add the {plural(bundle.liked.length, 'song')} you have to Favorites {!favSource && <span className="muted small">(needs your Hub or a Navidrome server, under Settings → Sources)</span>}</span>
+            <span>Add the {plural(bundle.liked.length, 'song')} you have to Favorites {!favSource && <span className="muted small">(needs your Hub, under Settings → Account)</span>}</span>
           </label>
           <label className="check">
             <input type="checkbox" checked={likedList} onChange={(e) => setLikedList(e.target.checked)} />

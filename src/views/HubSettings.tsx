@@ -792,7 +792,7 @@ function SignedIn() {
 
       <div className="editor">
         <h3>Settings sync</h3>
-        <p className="muted small">Your theme, equalizer, Now Playing scene, radio stations and Discover chart picks follow you to every device you sign in on. Plex, Audiobookshelf, SUB/WAVE, your own Navidrome login and download logins kept on the Hub arrive too (Settings → Sources and Downloads).</p>
+        <p className="muted small">Your theme, equalizer, Now Playing scene, radio stations and Discover chart picks follow you to every device you sign in on. Your music library, and any Plex, Audiobookshelf, SUB/WAVE, Navidrome or download logins kept on the Hub, arrive too (Settings → Sources and Downloads).</p>
         <div className="row gap">
           <button className="btn" onClick={async () => {
             setMsg('Syncing…');
@@ -891,7 +891,7 @@ function AppLogins({ url }: { url: string }) {
           {loadErr
             ? `Couldn't ask the Hub for app logins: ${loadErr}. An older Hub doesn't have them; update it.`
             : st
-              ? 'Not available yet: turn Navidrome off, or turn on “Send everyone through the Hub”, in Settings → Server → Music catalog.'
+              ? 'Not available yet: let the Hub serve the music (Settings → Server → Music catalog), or turn on “Send everyone through the Hub” for your Navidrome.'
               : 'Loading…'}
         </p>
       </div>
