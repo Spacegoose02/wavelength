@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.72.0
 - **The Hub is your music server; Navidrome isn't needed.** A new Hub with a music folder now serves it from its first
   start: it adds a library called **Hub** that everyone's devices sign in to, scans the folder, gives every song its own
   id, and plays, browses, searches and keeps hearts, plays and playlists by itself. There's nothing to turn off and no
