@@ -423,6 +423,32 @@ export const serviceIdOfKind = (db: Db, kind: ServiceKind) =>
 export const navidromeOff = (db: Db) =>
   (db.prepare("SELECT value FROM hub_settings WHERE key = 'catalog.standalone'").get() as { value: string } | undefined)?.value === 'true';
 
+/**
+ * The Hub is the music server out of the box (docs/HUB.md "Your music server"). On a Hub with a music folder that has
+ * no Navidrome and hasn't chosen either way (`catalog.standalone` never set), add the library row devices sign in to
+ * (kind `navidrome`, because devices talk Subsonic to it, named "Hub", at the Hub's own address) and turn Navidrome
+ * off, so the Hub scans the folder, gives every song its own id and answers everything itself. A Hub that was set up
+ * with a Navidrome keeps it. Also puts the row back if it was removed while the Hub serves the music. Runs at start
+ * (main.ts). Returns the row's id when it made one.
+ */
+export function ensureHubLibrary(db: Db, key: Buffer, { musicDir, publicUrl }: { musicDir: string; publicUrl: string }): number | undefined {
+  if (!musicDir || serviceIdOfKind(db, 'navidrome') !== undefined) return undefined;
+  const chosen = (db.prepare("SELECT value FROM hub_settings WHERE key = 'catalog.standalone'").get() as { value: string } | undefined)?.value;
+  if (chosen === 'false') return undefined;
+  const url = /^https?:\/\/\S+$/i.test(publicUrl) ? publicUrl : 'http://localhost:7780';
+  const { id } = createService(db, key, { kind: 'navidrome', name: 'Hub', url, access: 'everyone' });
+  const set = db.prepare('INSERT INTO hub_settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value');
+  set.run('catalog.standalone', 'true');
+  set.run('catalog.hubLibrary', String(id));
+  return id;
+}
+
+/** The library row ensureHubLibrary made: it is the Hub itself, so there's no Navidrome behind it to turn back on. */
+export const hubLibraryId = (db: Db) => {
+  const v = (db.prepare("SELECT value FROM hub_settings WHERE key = 'catalog.hubLibrary'").get() as { value: string } | undefined)?.value;
+  return v ? Number(v) : undefined;
+};
+
 /** Kids always reach Navidrome through the Hub, so their login never sits on a device they hold. */
 export const relayed = (role: string, config: Config) => role === 'kid' || config.relay === 'everyone';
 /** The relay login is per device, so revoking a device ends its access straight away. */

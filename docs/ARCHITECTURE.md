@@ -50,7 +50,9 @@ under it.
 ### The source abstraction
 
 `sources/types.ts` defines `MusicSource`. Each adapter (`navidrome.ts`, `plex.ts`,
-`audiobookshelf.ts`, `subwave.ts`) implements what its server supports. All optional:
+`audiobookshelf.ts`, `subwave.ts`) implements what its server supports. The household's own library is the Hub,
+which speaks Subsonic, so it comes through `navidrome.ts` as a source marked `hubServed` (shown as **Hub**); a real
+Navidrome, Plex and the rest are optional extras ([HUB.md](HUB.md#your-music-server)). All methods are optional:
 
 | Method | Used by |
 |---|---|

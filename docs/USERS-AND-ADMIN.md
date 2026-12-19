@@ -4,6 +4,10 @@ Status: **agreed design** (October 2026), owner decisions recorded in [§9](#9-o
 roles, keys and admin-only rules live, and orders the planned board cards into phases with effort and
 dependencies. It assumes Navidrome stays the main music server.
 
+> **Since then:** the Hub has become the music server itself and Navidrome is optional. A new Hub serves your music
+> folder with no Navidrome at all. What's below is the original design, kept for its reasoning; for how things work
+> now see [HUB.md](HUB.md#your-music-server).
+
 - [1. Where we are today](#1-where-we-are-today)
 - [2. The core decision: add a small server, the Wavelength Hub](#2-the-core-decision-add-a-small-server-the-wavelength-hub)
 - [3. Accounts, roles and the auth model](#3-accounts-roles-and-the-auth-model)

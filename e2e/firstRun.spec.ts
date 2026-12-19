@@ -14,7 +14,7 @@ test('the welcome screen asks for the address, and Skip leaves it for good', asy
 
   await welcome.getByRole('button', { name: /Skip/ }).click();
   await expect(welcome).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Connect to a Hub' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Connect to your Hub' })).toBeVisible();
   await page.reload();
   await expect(page.locator('nav.sidebar button.nav').first()).toBeVisible();
   await expect(page.locator('.first-run')).toHaveCount(0);

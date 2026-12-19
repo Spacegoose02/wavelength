@@ -92,7 +92,7 @@ function DiscoverCharts() {
 }
 
 const HINTS: Record<SourceKind, { url: string; fields: (keyof SourceConfig)[]; help: string; labels?: Partial<Record<keyof SourceConfig, string>> }> = {
-  navidrome: { url: 'http://192.168.1.10:4533', fields: ['username', 'password'], help: 'Your Navidrome login. Any Subsonic-compatible server works too.' },
+  navidrome: { url: 'http://192.168.1.10:4533', fields: ['username', 'password'], help: 'Only if you run your own Navidrome or another Subsonic server: with a Hub you don\'t need one, because the Hub is your music server. Enter that server\'s login.' },
   plex: { url: 'http://192.168.1.10:32400', fields: ['token'], help: 'Your X-Plex-Token: in Plex Web, open any item, choose "Get Info", then "View XML", and copy the X-Plex-Token from the URL.' },
   audiobookshelf: { url: 'http://192.168.1.10:13378', fields: ['token'], help: 'Create an API key in Audiobookshelf under Settings → Users → your user (or API Keys).' },
   subwave: {
@@ -207,7 +207,7 @@ function SourcesTab() {
       <section>
         <h2>Sources</h2>
         <p className="muted small">When the same album is on several servers, the source listed first wins. Use the arrows to reorder.</p>
-        {signedIn && <p className="muted small">Plex, Audiobookshelf and SUB/WAVE logins can be kept on your Hub, so signed-in devices get them without typing them in. Admins give people their own Navidrome login under Settings → Server.{canKeys ? ' Use Move to Hub on a server that is only on this device.' : ''}</p>}
+        {signedIn && <p className="muted small">Your Hub is your music library, so you don't need another server. If you also run Plex, Audiobookshelf or SUB/WAVE, their logins can be kept on your Hub, so signed-in devices get them without typing them in.{hubServesLibrary(sources) ? '' : ' Admins give people their own Navidrome login under Settings → Server.'}{canKeys ? ' Use Move to Hub on a server that is only on this device.' : ''}</p>}
         {err && <div className="errors">{err}</div>}
         {sources.map((s, i) => (
           <div key={s.id}>
@@ -815,7 +815,7 @@ const SEARCH_INDEX: { tab: SettingsTab; heading: string; also?: string; sub?: Lo
   { tab: 'users', heading: 'Families', also: 'family managers family sign-ins login profile picker' },
   { tab: 'server', heading: 'Load', also: 'cpu memory slow' },
   { tab: 'server', heading: 'Storage', also: 'disk space' },
-  { tab: 'server', heading: 'Library updates', also: 'scan rescan navidrome login' },
+  { tab: 'server', heading: 'Library updates', also: 'scan rescan navidrome login', navidromeOnly: true },
   { tab: 'server', heading: 'Navidrome accounts', navidromeOnly: true },
   { tab: 'server', heading: 'Containers', also: 'docker restart' },
   { tab: 'server', heading: 'Push notifications', also: 'ntfy' },

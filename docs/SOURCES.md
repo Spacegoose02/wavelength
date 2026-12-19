@@ -5,7 +5,12 @@ Every external system Wavelength talks to, how, and what bites. All HTTP goes th
 
 ## Library servers
 
-### Navidrome — `src/sources/navidrome.ts`
+The household's library is the **Wavelength Hub** (`hub/`, [HUB.md](HUB.md#your-music-server)): it serves the music
+folder itself and speaks Subsonic, so the app reaches it with the same adapter as Navidrome (`navidrome.ts`, a source
+marked `hubServed`, shown as **Hub**). Everything else in this section is optional: servers a household may already
+run and bring in.
+
+### Navidrome (optional) and the Hub's library — `src/sources/navidrome.ts`
 - **Protocol**: Subsonic REST (`/rest/<method>?u=&t=&s=&v=1.16.1&c=Wavelength&f=json`). Token auth: `t = md5(password + salt)`, fresh salt per URL.
 - **Also uses Navidrome's native API** for per-track play history: `POST /auth/login` → JWT, then `GET /api/song?_sort=play_date&_order=DESC` with header `x-nd-authorization: Bearer …`. Subsonic has no track-level history.
 - Albums (`getAlbumList2`, paged by 500), artists, search (`search3`), internet radio, stars (`star`/`unstar`/`getStarred2`), playlists (`getPlaylists`, `createPlaylist`, `updatePlaylist` with repeated `songIdToAdd`/`songIndexToRemove`), scrobble, `startScan`.

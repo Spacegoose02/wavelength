@@ -1,3 +1,4 @@
+import { navidromeOff } from '../services.ts';
 import { accessSync, constants, existsSync, readFileSync, renameSync, rmSync, statfsSync, statSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { cpus, freemem, loadavg, totalmem } from 'node:os';
@@ -81,6 +82,8 @@ export function serverRoutes(app: FastifyInstance, { db, config, library, restar
       data: { dir: config.dataDir, dbBytes: size(dbFile) + size(`${dbFile}-wal`), disk: disk(config.dataDir) },
       music: config.musicDir ? { dir: config.musicDir, exists: existsSync(config.musicDir), writable: musicWritable, disk: disk(config.musicDir) } : null,
       ytdlp: await ytdlpVersion(config.ytdlpBin),
+      // who serves the music: the Hub itself, or a Navidrome next to it (docs/HUB.md "Your music server")
+      musicServer: navidromeOff(db) ? 'hub' : 'navidrome',
       load: load(),
       index: { songs: libraryIndex.status().songs, listedAt: libraryIndex.status().listedAt, lyrics: lyrics.count() },
       counts: {

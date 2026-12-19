@@ -661,6 +661,8 @@ export interface HubServerStatus {
   data: { dir: string; dbBytes: number; disk: { free: number; total: number } | null };
   music: { dir: string; exists: boolean; writable: boolean; disk: { free: number; total: number } | null } | null;
   ytdlp: string | null;
+  /** Who serves the music: the Hub itself or a Navidrome next to it (older Hubs leave it out). */
+  musicServer?: 'hub' | 'navidrome';
   /** older Hubs don't send these */
   load?: { cpus: number; loadAvg: number[]; memory: { total: number; free: number; hub: number }; eventLoopMs: { p99: number; max: number } };
   index?: { songs: number; listedAt: number | null; lyrics: number };
@@ -733,6 +735,8 @@ export interface HubCatalogStatus {
   people?: { people: number; stars: number; plays: number };
   /** Navidrome is off: the Hub answers everything itself (absent on older Hubs) */
   standalone?: boolean;
+  /** Navidrome was never set up: the Hub has been the only music server from the start (older Hubs leave it out). */
+  hubOnly?: boolean;
   /** after turning Navidrome off: whose data was copied, and whose couldn't be */
   copied?: string[];
   notCopied?: { user: string; error: string }[];

@@ -359,11 +359,12 @@ function MusicCatalog() {
       <p className="muted small">
         {st.standalone ? (
           <>The Hub is your music server. It reads your music folder, keeps its own list of every song with its tags, plays the
-          songs and keeps everyone's hearts, plays and playlists. It looks for changes every hour. Apps reach it through the
-          Navidrome source in Settings → Sources, so keep that switched on.</>
+          songs and keeps everyone's hearts, plays and playlists. It looks for changes every hour, and right after downloads,
+          tag edits and deletes. Apps reach it through the Hub source in Settings → Sources, so keep that switched on.</>
         ) : (
-          <>The Hub reads your music folder itself and keeps its own list of every song, with its tags, on the way to becoming
-          your music server. Navidrome still plays everything; this list is matched to Navidrome's songs. Once nearly all of
+          <>The Hub reads your music folder itself and keeps its own list of every song, with its tags, so it can be your music
+          server. Right now a Navidrome is still playing everything, and this list is matched to Navidrome's songs. Turn
+          Navidrome off below to let the Hub do it all. Once nearly all of
           them match, Library care, the tag editors, the genre review and Delete album read this list instead of asking
           Navidrome. The Hub looks for changes every hour and after every Navidrome scan.</>
         )}
@@ -432,13 +433,13 @@ function MusicCatalog() {
               </p>
             </>
           )}
-          {st.standalone !== undefined && (
+          {st.standalone !== undefined && !st.hubOnly && (
             <div style={{ marginTop: 16 }}>
               <h3 className="small">Navidrome</h3>
               {st.standalone ? (
                 <>
-                  <p className="small"><b>Navidrome is off.</b> The Hub is your music server: it scans the music folder, plays the songs and keeps everyone's hearts, plays and playlists. New songs get ids from the Hub.</p>
-                  <p className="muted small">Turning Navidrome back on lets it answer again, but it won't know about hearts, plays, playlists or songs added while it was off.</p>
+                  <p className="small"><b>Navidrome is off, and not needed.</b> The Hub is your music server: it scans the music folder, plays the songs and keeps everyone's hearts, plays and playlists. New songs get ids from the Hub. You can stop and remove the Navidrome container.</p>
+                  <p className="muted small">Only if you want Navidrome back: turning it on lets it answer again, but it won't know about hearts, plays, playlists or songs added while it was off.</p>
                   <button className="btn" onClick={() => navidrome(false)}>Turn Navidrome back on</button>
                 </>
               ) : (
@@ -810,8 +811,9 @@ export function ServerTab() {
       <PushNotifications />
       <ListeningNow />
       <Containers />
-      <NavidromeAccounts />
-      <LibraryScan />
+      {/* with the Hub as the music server there's no Navidrome to make accounts on or to ask to scan */}
+      {s.musicServer !== 'hub' && <NavidromeAccounts />}
+      {s.musicServer !== 'hub' && <LibraryScan />}
       <MusicCatalog />
       <GenreReview />
       <PlexImport />

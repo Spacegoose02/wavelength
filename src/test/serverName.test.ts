@@ -17,7 +17,9 @@ describe('server name with Navidrome off on the Hub', () => {
     expect(libraryServer([nd({ hubServed: true })])).toBe('the Hub');
     expect(LibraryServer([nd({ hubServed: true })])).toBe('The Hub');
     expect(libraryServer([nd()])).toBe('Navidrome');
-    expect(LibraryServer([])).toBe('Navidrome');
+    // no library yet: the Hub is the music server people set up
+    expect(LibraryServer([])).toBe('The Hub');
+    expect(libraryServer([nd({ enabled: false })])).toBe('the Hub');
     // a switched-off Hub login doesn't count
     expect(hubServesLibrary([nd({ hubServed: true, enabled: false })])).toBe(false);
   });

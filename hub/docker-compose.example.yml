@@ -1,4 +1,5 @@
-# Wavelength Hub next to Navidrome. On Unraid use unraid/wavelength-hub.xml instead. See docs/HUB.md.
+# Wavelength Hub: your music server. Map your music folder to /music and it scans and serves it; no Navidrome needed.
+# On Unraid use unraid/wavelength-hub.xml instead. See docs/HUB.md.
 services:
   wavelength-hub:
     image: ghcr.io/spacegoose02/wavelength-hub:latest
@@ -22,11 +23,11 @@ services:
       PGID: "1000"
     volumes:
       - ./wavelength-hub:/data
-      - /path/to/music:/music # yt-dlp downloads go into a folder inside it
+      - /path/to/music:/music # your music library: the Hub scans and plays it; yt-dlp downloads go into a folder inside it
   # Optional: start, stop and restart other containers from Settings → Server. See docs/HUB.md "Docker control".
   # Then add to wavelength-hub's environment:
   #   WAVELENGTH_DOCKER_URL: http://docker-socket-proxy:2375
-  #   WAVELENGTH_DOCKER_CONTAINERS: navidrome
+  #   WAVELENGTH_DOCKER_CONTAINERS: slskd,kokoro
   # docker-socket-proxy:
   #   image: tecnativa/docker-socket-proxy:latest
   #   container_name: docker-socket-proxy

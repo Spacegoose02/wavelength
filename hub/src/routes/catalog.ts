@@ -70,6 +70,7 @@ export function catalogRoutes(app: FastifyInstance, ctx: Ctx) {
     const body = (req.body ?? {}) as { off?: unknown; force?: unknown };
     if (typeof body.off !== 'boolean') throw new HttpError(400, 'Send { off: true } or { off: false }');
     if (!body.off) {
+      if (ctx.catalog.status().hubOnly) throw new HttpError(409, 'This Hub has no Navidrome to turn back on: it has been the music server from the start');
       ctx.catalog.setStandalone(false);
       audit(ctx.db, { actorId: user.id, action: 'catalog.navidrome_on', ip: clientIp(req) });
       return { ...ctx.catalog.status(), summary: summary(ctx), people: userDataSummary(ctx.db), copied: [], notCopied: [] };

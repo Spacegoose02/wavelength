@@ -5,6 +5,7 @@ import { setPriority } from 'node:os';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import type { Db } from './db.ts';
 import { tx } from './db.ts';
+import { hubLibraryId, serviceIdOfKind } from './services.ts';
 import { AUDIO_EXT, type Tags } from './tags.ts';
 
 /**
@@ -119,6 +120,8 @@ export interface CatalogStatus {
   userData: boolean;
   /** Navidrome is off: the Hub keeps the ids and answers everything (phase 6) */
   standalone: boolean;
+  /** Navidrome was never set up: the Hub is the only music server, so there's nothing to turn back on. */
+  hubOnly: boolean;
 }
 
 /** Turn ffprobe's tag names (any case, ID3 / Vorbis / MP4) into FileTags. */
@@ -468,6 +471,8 @@ export class Catalog {
       streaming: this.streaming(),
       userData: this.keepsUserData(),
       standalone: this.standalone(),
+      // the Hub has been the music server from the start: no Navidrome behind it to turn back on (services.ts ensureHubLibrary)
+      hubOnly: this.standalone() && hubLibraryId(this.db) !== undefined && hubLibraryId(this.db) === serviceIdOfKind(this.db, 'navidrome'),
     };
   }
 
