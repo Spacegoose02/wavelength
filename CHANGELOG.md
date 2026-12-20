@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- **Back and Forward go where you expect.** The mouse's Forward button (and the browser's) went *back* a page, so a
+  few presses of Back and Forward ended up on Home; Forward now goes forward. Opening an album or artist in an
+  artist's **Browse releases** is now a page of its own, so Back returns to the releases list rather than leaving
+  for the artist page or further, and the **Releases** and artist links in its trail stay in step with Back. Pages
+  open scrolled to the top, instead of halfway down where the last page was (an album opened from far down the
+  releases list, or Downloads → Deezer); Back puts the page you return to where you'd scrolled it. See
+  [Routing](docs/ARCHITECTURE.md#routing).
 - **Radio stations start in seconds again on Windows.** Every live station, SUB/WAVE included, sat on **BUF** for 30 to
   45 seconds before playing, while songs started at once. The app first tries a station on its EQ-capable player, which
   needs the station to allow it (CORS); Windows' WebView2 now waits a long time on a station that doesn't before giving

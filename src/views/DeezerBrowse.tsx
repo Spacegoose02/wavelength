@@ -17,7 +17,7 @@ import { useOwnedRelease } from '../lib/artistReleases';
 import { useVersionPref } from '../lib/versions';
 import { discHeading, hasDiscs } from '../lib/discs';
 import { useSettings } from '../store/settings';
-import { useUi } from '../store/ui';
+import { scrollMainTop, useUi } from '../store/ui';
 import { getDeezerAlbum, getDeezerArtist, getDeezerPlaylist, type DeezerAlbumPage, type DeezerArtistPage, type DeezerPlaylistPage, type DeezerResult } from '../sources/deemix';
 import type { Track } from '../sources/types';
 import { usePlayer } from '../store/player';
@@ -46,14 +46,19 @@ export interface BrowseProps {
  * The state behind a browse stack: the pages opened, what's been sent, and Clean only. `send` gets with deemix,
  * or asks the Hub admin (`request`, for people without Autodownload).
  */
-export function useDeezerBrowse({ request, initial = [] }: { request?: boolean; initial?: Browse[] } = {}) {
+export function useDeezerBrowse({ request, initial = [], open: openPage }: { request?: boolean; initial?: Browse[]; open?(b: Browse): void } = {}) {
   const deemix = useSettings((s) => s.deemix);
   const [status, setStatus] = useState<Record<string, SendStatus>>({});
   // Clean only starts on for people who prefer clean versions (Settings → Playback; kid profiles always do)
   const pref = useVersionPref();
   const [clean, setClean] = useState(pref === 'clean');
   const [stack, setStack] = useState<Browse[]>(initial);
-  const open = (b: Browse) => setStack((st) => [...st, b]);
+  // a page opened on top starts at its top, not wherever the page under it was scrolled to.
+  // `openPage`: the caller keeps the stack itself (Browse releases keeps it in the route, for Back)
+  const open = openPage ?? ((b: Browse) => {
+    setStack((st) => [...st, b]);
+    scrollMainTop();
+  });
 
   const send = async (r: DeezerResult) => {
     const key = statusKey(r);
