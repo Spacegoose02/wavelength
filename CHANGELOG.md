@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+- **Radio stations start at once on Windows (for real this time).** Every live station, SUB/WAVE included, still sat
+  on **BUF** for about 40 seconds in 0.73.0. Measured in the app: the stream arrives in milliseconds, but Chromium 159
+  (the WebView2 behind the Windows app, and Edge) won't start a live MP3 given to `<audio src>` until it has about
+  1.45 MB, which a 192 kbps station takes about 40 s to send. 0.73.0's 4-second limit didn't help, since the plain player
+  waits just as long. Radio now plays through MediaSource: the app fetches the stream and feeds it to the player
+  itself, so it starts with the first chunk (`src/player/liveStream.ts`). As a bonus the EQ and visualizer work on
+  every MP3 or AAC station, CORS or not. Ogg and HLS stations, and any station that won't answer that way, play as
+  before.
+
 ## 0.73.0
 - **Artists show real artist pictures with the Hub as your music server.** Without Navidrome, the Hub had no artist
   photos, so every artist on the Artists page and artist pages showed their newest album cover. Now the Hub uses a

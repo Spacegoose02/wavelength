@@ -12,6 +12,7 @@ import { useLibrary } from './library';
 import { offlinePlaybackUrl, trackKey, useOffline } from './offline';
 import { isAndroid } from '../lib/platform';
 import { replayGainFactor } from '../player/replayGain';
+import { openLiveFeed } from '../player/liveStream';
 import { planTransition, toNextBeat, type SoundInfo, type Transition } from '../player/automix';
 import { featuresFor } from '../lib/sonic';
 import { featureOn } from '../lib/features';
@@ -464,6 +465,20 @@ async function loadCurrent(startAt = 0) {
     if (!ready.streamUrl) throw new Error('No stream for this item');
     releaseLocalBlob();
     fromStream = true;
+    // Live radio: fed through MediaSource, which starts at once (a plain <audio src> waits ~40 s in Chromium 159)
+    if (ready.kind === 'radio' && !engine.isRemote()) {
+      const feed = await openLiveFeed(ready.streamUrl, () => engine.el.currentTime);
+      if (token !== loadSeq) return feed?.stop();
+      if (feed) {
+        try {
+          await engine.load(feed.url, 0, true, { live: true, noFallback: true, release: feed.stop });
+          return;
+        } catch {
+          feed.stop(); // didn't start: the station's own address below
+          if (token !== loadSeq) return;
+        }
+      }
+    }
     await engine.load(streamAt(ready), startAt || prepared.startAt || 0, true, { live: ready.kind === 'radio' });
     if (ready.kind === 'track') sourceOf(ready)?.scrobble?.(ready, false).catch(() => {});
   } catch (e) {
