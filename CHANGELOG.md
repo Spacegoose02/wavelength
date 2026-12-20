@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- **Merging artists works on songs with a second copy of the artist tag.** Some files (older downloads, Picard,
+  deemix) carry the album artist twice, as Album artist and as a leftover "ALBUM ARTIST" or "ALBUMARTIST" tag, and the
+  Hub's library lists the leftover. The tag editor read only the first, so **Merge** said *Nothing to change* while
+  "3LAU Feat. CXLOE" stayed on the list. The editor now reads tags the way the library does (`readTags` in
+  `hub/src/tags.ts`), and writing Artist or Album artist clears the leftover copies, ARTISTS and ALBUMARTISTS
+  included, which Navidrome reads instead when a file has them. Merge them again and they go.
+- **"98º" and "98°" are one artist.** The ordinal sign º looks just like a degree sign but was matched as the letter
+  o, so the two spellings sat side by side as two artists with the same name. They're joined now (`norm` in
+  `src/sources/registry.ts`).
 - **Radio stations start in seconds again on Windows.** Every live station, SUB/WAVE included, sat on **BUF** for 30 to
   45 seconds before playing, while songs started at once. The app first tries a station on its EQ-capable player, which
   needs the station to allow it (CORS); Windows' WebView2 now waits a long time on a station that doesn't before giving
