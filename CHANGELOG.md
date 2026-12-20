@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.73.0
 - **Artists show real artist pictures with the Hub as your music server.** Without Navidrome, the Hub had no artist
   photos, so every artist on the Artists page and artist pages showed their newest album cover. Now the Hub uses a
   picture in the artist's folder (`artist.jpg`, or `folder.jpg` in a folder named for them, as deemix saves it), else
