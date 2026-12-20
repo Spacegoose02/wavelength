@@ -22,7 +22,35 @@ const plain = new Audio();
 plain.preload = 'auto';
 const all = [...decks, plain];
 
-const noCorsHosts = new Set<string>();
+/**
+ * Hosts whose streams play only on the plain element (no CORS), kept across launches so a radio station that once
+ * needed it starts on the plain element straight away instead of trying a deck first.
+ */
+const NO_CORS_KEY = 'wavelength-no-cors-hosts';
+const noCorsHosts = new Set<string>(readNoCors());
+function readNoCors(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(NO_CORS_KEY) ?? '[]');
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+function rememberNoCors(h: string) {
+  if (noCorsHosts.has(h)) return;
+  noCorsHosts.add(h);
+  try {
+    localStorage.setItem(NO_CORS_KEY, JSON.stringify([...noCorsHosts].slice(-200)));
+  } catch {
+    /* storage full or off: remembered for this run only */
+  }
+}
+/**
+ * How long a live stream (radio, SUB/WAVE) may take to get ready on a deck before the plain element is tried. A
+ * station without CORS should fail on the deck at once, but Windows' WebView2 can sit on such a stream for 30-45 s
+ * before giving up, so the station showed BUF all that time. Songs have no limit: a slow first byte is normal there.
+ */
+export const LIVE_DECK_WAIT_MS = 4000;
 let current: HTMLAudioElement = decks[0];
 let ctx: AudioContext | null = null;
 let analyser: AnalyserNode | null = null;
@@ -249,10 +277,13 @@ function applyVolume() {
   for (const el of all) el.volume = effectiveVolume(el);
 }
 
-const waitReady = (el: HTMLAudioElement) =>
+/** Resolves true once `el` can play, false on an error, or false after `limitMs` (when given). */
+const waitReady = (el: HTMLAudioElement, limitMs?: number) =>
   new Promise<boolean>((resolve) => {
     if (el.readyState >= 3) return resolve(true);
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const done = (v: boolean) => {
+      if (timer !== undefined) clearTimeout(timer);
       el.removeEventListener('canplay', yes);
       el.removeEventListener('error', no);
       resolve(v);
@@ -261,6 +292,7 @@ const waitReady = (el: HTMLAudioElement) =>
     const no = () => done(false);
     el.addEventListener('canplay', yes, { once: true });
     el.addEventListener('error', no, { once: true });
+    if (limitMs !== undefined) timer = setTimeout(() => done(false), limitMs);
   });
 
 /**
@@ -275,7 +307,7 @@ async function loadPlain(url: string, startAt: number, autoplay: boolean, token:
   plain.src = url;
   if (startAt > 0) plain.currentTime = startAt;
   void waitReady(plain).then((ok) => {
-    if (ok && token === loadToken) noCorsHosts.add(host(url));
+    if (ok && token === loadToken) rememberNoCors(host(url));
   });
   if (token !== loadToken) return;
   if (autoplay) await engine.play();
@@ -367,7 +399,8 @@ export const engine = {
   on(type: string, fn: Listener) {
     listeners.set(type, [...(listeners.get(type) ?? []), fn]);
   },
-  async load(url: string, startAt = 0, autoplay = true): Promise<void> {
+  /** `live`: a radio stream, which gets LIVE_DECK_WAIT_MS on a deck before the plain element is tried. */
+  async load(url: string, startAt = 0, autoplay = true, opts: { live?: boolean } = {}): Promise<void> {
     const token = ++loadToken;
     current.pause();
     if (remote) {
@@ -407,7 +440,7 @@ export const engine = {
       ensureGraph();
       setGain(el, levelValue);
       fallbackPending = true;
-      const ok = await waitReady(el);
+      const ok = await waitReady(el, opts.live ? LIVE_DECK_WAIT_MS : undefined);
       fallbackPending = false;
       if (token !== loadToken) return;
       if (!ok) return loadPlain(url, startAt, autoplay, token);
