@@ -64,6 +64,21 @@ const READ: Record<TagKey, string[]> = {
   releaseType: ['releasetype', 'musicbrainz_albumtype', 'musicbrainz album type', 'release type'],
   mood: ['mood', 'tmoo'],
 };
+/** A tag's name as the catalog keys it: "ALBUM ARTIST", "AlbumArtist" and "album_artist" are one tag. */
+const foldTag = (name: string) => name.toLowerCase().replace(/[\s_]+/g, '');
+
+/**
+ * Other copies of a tag that files carry beside the one ffmpeg writes, removed when that tag is written so the old
+ * value can't outlive the edit: a TXXX "ALBUMARTIST" or "ALBUM ARTIST" beside an mp3's TPE2, which the Hub's catalog
+ * reads, and the multi-valued ARTISTS / ALBUMARTISTS (Picard, deemix) that Navidrome reads instead of Artist and
+ * Album artist when a file has them. A Merge or Edit artist that left them would leave the artist listed under its
+ * old name.
+ */
+const STALE_COPIES: Partial<Record<TagKey, string[]>> = {
+  artist: ['artists'],
+  albumArtist: ['albumartist', 'album artist', 'albumartists', 'album artists'],
+};
+
 export const AUDIO_EXT = /\.(mp3|flac|m4a|mp4|aac|ogg|opus|oga|wma|wav|aiff?)$/i;
 /** Ogg files keep their tags on the audio stream rather than the file. */
 const STREAM_TAGS = /\.(ogg|opus|oga)$/i;
@@ -92,13 +107,16 @@ export async function readTags(file: string): Promise<Tags> {
   const r = await run(FFPROBE, ['-v', 'error', '-show_entries', 'format_tags:stream_tags', '-of', 'json', '--', file]).catch(() => ({ code: 1, out: '', err: 'ffprobe is missing' }));
   if (r.code !== 0) throw new HttpError(502, `Couldn't read the tags of ${basename(file)}: ${r.err.trim().split('\n').pop() ?? ''}`);
   const json = JSON.parse(r.out || '{}') as { format?: { tags?: Record<string, string> }; streams?: { tags?: Record<string, string> }[] };
+  // names folded the way the Hub's catalog folds them (catalog.ts parseProbe), the file's own tags winning, so the
+  // editor sees what the library shows: an mp3 with Album artist (TPE2) "3LAU" and a leftover TXXX "ALBUM ARTIST" of
+  // "3LAU Feat. CXLOE" is listed under the leftover, so that's the value here too, and Merge sees it needs changing
   const all: Record<string, string> = {};
   for (const t of [...(json.streams ?? []).map((s) => s.tags), json.format?.tags]) {
-    for (const [k, v] of Object.entries(t ?? {})) all[k.toLowerCase()] = String(v);
+    for (const [k, v] of Object.entries(t ?? {})) if (v !== undefined && v !== '') all[foldTag(k)] = String(v);
   }
   const out: Tags = {};
   for (const k of TAG_KEYS) {
-    const v = READ[k].map((n) => all[n]).find((x) => x !== undefined && x !== '');
+    const v = READ[k].map((n) => all[foldTag(n)]).find((x) => x !== undefined && x !== '');
     if (v !== undefined) out[k] = v;
   }
   // yt-dlp writes a video's upload day as the date, run together (20260921): the Year is its first four digits
@@ -165,7 +183,11 @@ export async function writeTags(file: string, tags: Tags): Promise<void> {
     // an Ogg file takes only its audio across: its cover is a comment (oggCover), and the Ogg muxer refuses a picture stream
     const args = ['-v', 'error', '-nostdin', '-y', '-i', file, ...cover.input, '-map', ogg ? '0:a' : '0', '-c', 'copy', '-map_metadata', '0'];
     if (ogg) args.push('-map_metadata:s:a', '0:s:a', ...cover.mapping);
-    for (const k of keys) args.push(flag, `${ffName(file, k)}=${tags[k]!.replace(/[\r\n]+/g, ' ').slice(0, 1000)}`);
+    for (const k of keys) {
+      // ffmpeg matches names in any case, so "artists=" also clears an "ARTISTS"; ffmpeg's own album_artist is another name
+      for (const stale of STALE_COPIES[k] ?? []) args.push(flag, `${stale}=`);
+      args.push(flag, `${ffName(file, k)}=${tags[k]!.replace(/[\r\n]+/g, ' ').slice(0, 1000)}`);
+    }
     if (/\.mp3$/i.test(file)) args.push('-id3v2_version', '3');
     args.push('--', tmp);
     const r = await run(FFMPEG, args).catch(() => ({ code: 1, out: '', err: 'ffmpeg is missing' }));

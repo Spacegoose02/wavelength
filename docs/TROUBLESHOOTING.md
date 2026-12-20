@@ -103,6 +103,8 @@ Medium or High, try a lighter scene (Mirror spectrum or Pulse rings rather than 
 | **Merge into…** isn't on an artist or album page | It's for Hub admins (`library.edit`), and only for artists and albums on Navidrome | Sign in to the Hub as an admin |
 | **Merge into…** suggests nothing | Nothing else in the library has a name close enough | Type part of the other name in the box |
 | An artist still shows after merging it | Before this fix, songs where they were only featured on someone else's album weren't retagged | Merge again: it now reads their appears-on albums too |
+| Merge says *Nothing to change* but the artist is still listed | Their files carry a second, older copy of the artist tag (ALBUM ARTIST, ALBUMARTIST, ARTISTS) that the editor didn't read before this fix | Merge again: the editor now reads that copy and clears it |
+| The same artist name shows twice side by side | One spelling uses a look-alike character, like the ordinal sign º for a degree sign ° in "98º" | They're joined now; to fix the tags for good, use **Merge into…** |
 | Merged the wrong way round | The first one ticked is the target (with **Merge into…**, the one you picked is kept) | **Settings → Server → Tag edits → Undo**, then tick the right one first |
 | "The Hub can't find …'s files in its music folder" | The Hub's music folder isn't the one Navidrome reads, or is read-only | See the tag editor's setup in `docs/HUB.md` (`WAVELENGTH_MUSIC_DIR`, `WAVELENGTH_NAVIDROME_MUSIC_DIR`) |
 

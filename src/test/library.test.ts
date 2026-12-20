@@ -13,6 +13,8 @@ describe('matching the same music across servers', () => {
     expect(norm('Beyoncé')).toBe('beyonce');
     expect(norm('Simon & Garfunkel')).toBe(norm('Simon and Garfunkel'));
     expect(norm()).toBe('');
+    // an ordinal sign looks like a degree sign, and is the same artist
+    expect(norm('98º')).toBe(norm('98°'));
   });
 
   test('chart titles lose track numbers and "(feat. …)" / "(Remastered)" tags', () => {
