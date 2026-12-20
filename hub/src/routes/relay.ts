@@ -9,6 +9,7 @@ import { getUser } from '../users.ts';
 import { songNotForKids } from '../kidSafe.ts';
 import { join } from 'node:path';
 import { ALONE, answer, cover, SERVED, songsById, type Starred } from '../subsonicCatalog.ts';
+import { artistPicture } from '../artistPictures.ts';
 import { sendSong } from '../catalogStream.ts';
 import { playedBy } from '../playedBy.ts';
 import { permissionsFor } from '../roles.ts';
@@ -358,10 +359,15 @@ export function relayRoutes(app: FastifyInstance, { db, config, catalog, sonic, 
     // playing and starring still go to Navidrome. Anything not answered here goes on to Navidrome below.
     if (catalog.serving() && config.musicDir) {
       if (method === 'getCoverArt' && q.id) {
-        // artists' pictures and playlist covers stay Navidrome's while it's on; without it, an album's cover stands in
+        // artists' pictures and playlist covers stay Navidrome's while it's on; without it, the Hub finds them
         let id = q.id;
         if (off && id.startsWith('pl-')) id = `mf-${getPlaylist(db, id.slice(3).replace(/_[0-9a-f]+$/, ''))?.songs[0] ?? ''}`;
-        const art = off || !id.startsWith('ar-') ? await cover(db, config.musicDir, coverCache, id, Number(q.size) || 0).catch(() => null) : null;
+        if (off && id.startsWith('ar-')) {
+          // the artist's own picture (their folder, else Deezer's, kept on the Hub), else their newest album's cover
+          const art = await artistPicture(db, config.musicDir, config.dataDir, coverCache, id, Number(q.size) || 0).catch(() => null);
+          if (art) return reply.header('content-type', art.type).header('cache-control', art.final ? 'public, max-age=86400' : 'no-store').header('x-wavelength-answered-by', 'hub').send(art.body);
+        }
+        const art = !id.startsWith('ar-') ? await cover(db, config.musicDir, coverCache, id, Number(q.size) || 0).catch(() => null) : null;
         if (art) return reply.header('content-type', art.type).header('cache-control', 'public, max-age=86400').header('x-wavelength-answered-by', 'hub').send(art.body);
       } else if ((SERVED.has(method) || (off && ALONE.has(method))) && (q.f === 'json' || off) && mineOnHub) {
         const body = answer(db, method, q, starredOf(db, user.id), playsOf(db, user.id), off);

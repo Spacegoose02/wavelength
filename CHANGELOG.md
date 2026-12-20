@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- **Artists show real artist pictures with the Hub as your music server.** Without Navidrome, the Hub had no artist
+  photos, so every artist on the Artists page and artist pages showed their newest album cover. Now the Hub uses a
+  picture in the artist's folder (`artist.jpg`, or `folder.jpg` in a folder named for them, as deemix saves it), else
+  the artist's Deezer picture (the one matched in Edit artist → Match, or the Deezer artist with that exact name and the
+  most fans), downloaded once and kept on the Hub. The album cover is only the last resort. The first visit to Artists
+  may show some album covers while the Hub looks them up; the next visit shows the photos
+  (`hub/src/artistPictures.ts`, [HUB.md](docs/HUB.md#without-navidrome)).
 - **Merging artists works on songs with a second copy of the artist tag.** Some files (older downloads, Picard,
   deemix) carry the album artist twice, as Album artist and as a leftover "ALBUM ARTIST" or "ALBUMARTIST" tag, and the
   Hub's library lists the leftover. The tag editor read only the first, so **Merge** said *Nothing to change* while

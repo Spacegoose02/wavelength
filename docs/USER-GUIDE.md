@@ -3176,6 +3176,10 @@ Deleted albums** has **Put back** for 30 days. After that, or with **Remove now*
 Admins can give any album or artist a better picture, for everyone on your Hub. Open the album or artist and
 press **Change cover** (albums) or **Change picture** (artists).
 
+Where artist pictures come from when the Hub is your music server: a picture in the artist's own folder
+(`artist.jpg`, or `folder.jpg` in a folder named for them), else the artist's picture on Deezer, else their newest
+album's cover. If the wrong Deezer artist's photo shows up, fix it in **Edit artist → Match**, or set your own here.
+
 - Wavelength looks it up on **Deezer**, **Apple Music** and **MusicBrainz's Cover Art Archive** (and
   **fanart.tv**, if your Hub has a fanart.tv key). Each result says where it's from. Click one to use it.
 - Not the right album? Change the artist or album in the search boxes and press **Search**. The picture is

@@ -5,6 +5,8 @@ import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
+import { PICTURE_WAIT, resetArtistPictures } from '../src/artistPictures.ts';
+import { ART_APIS } from '../src/artwork.ts';
 import { type Catalog, catalogWrote, parseProbe } from '../src/catalog.ts';
 import type { FileLyrics } from '../src/fileLyrics.ts';
 import { json, seeded } from './helpers.ts';
@@ -72,7 +74,7 @@ async function setup() {
   const login = async (token: string) => (await json(app, 'GET', '/api/me/services', { token })).body.services.find((x: { kind: string }) => x.kind === 'navidrome');
   const as = (svc: { secrets: { username: string; password: string } }) => async (method: string, params: Record<string, string> = {}) => {
     const r = await app.inject({ method: 'GET', url: `/nd/${s.body.service.id}/rest/${method}?${new URLSearchParams({ u: svc.secrets.username, t: md5(svc.secrets.password + 'salt'), s: 'salt', v: '1.16.1', c: 'test', f: 'json', ...params })}` });
-    return { by: r.headers['x-wavelength-answered-by'], status: r.statusCode, body: r.headers['content-type']?.toString().startsWith('application/json') ? r.json()['subsonic-response'] : r.rawPayload };
+    return { by: r.headers['x-wavelength-answered-by'], status: r.statusCode, cache: r.headers['cache-control'], body: r.headers['content-type']?.toString().startsWith('application/json') ? r.json()['subsonic-response'] : r.rawPayload };
   };
   return { ...hub, musicDir, put, nd, catalog, login, as, serviceId: s.body.service.id as number };
 }
@@ -311,4 +313,121 @@ test('without Navidrome, the play queue and bookmarks are kept per person for ot
   assert.deepEqual((await boss('getBookmarks')).body.bookmarks.bookmark, []);
   await mia('deleteBookmark', { id: 'nd2' });
   assert.deepEqual((await mia('getBookmarks')).body.bookmarks.bookmark, []);
+});
+
+/** A fake Deezer: artist search, one artist by id, and their pictures; `slow` holds every answer back. */
+async function fakeDeezer() {
+  const calls: string[] = [];
+  const state = { slow: 0, down: false };
+  const jpeg = (tag: string) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from(tag)]);
+  const srv = createServer(async (req, res) => {
+    const url = new URL(req.url!, 'http://x');
+    calls.push(`${url.pathname}${url.searchParams.get('q') ? ` ${url.searchParams.get('q')}` : ''}`);
+    if (state.slow) await new Promise((ok) => setTimeout(ok, state.slow));
+    if (url.pathname.startsWith('/img/')) {
+      res.writeHead(200, { 'content-type': 'image/jpeg' });
+      return res.end(jpeg(url.pathname));
+    }
+    if (state.down) {
+      res.writeHead(500);
+      return res.end();
+    }
+    res.writeHead(200, { 'content-type': 'application/json' });
+    const pic = (name: string) => `${base}/img/${name}.jpg`;
+    if (url.pathname === '/artist/42') return res.end(JSON.stringify({ id: 42, name: 'The Beatles (tribute)', picture_xl: pic('tribute') }));
+    const q = url.searchParams.get('q');
+    if (q === 'The Beatles') {
+      return res.end(JSON.stringify({ data: [
+        { id: 1, name: 'The Beatles', nb_fan: 50, picture_xl: pic('small-upload') },
+        { id: 2, name: 'Beatles Revival', nb_fan: 900000, picture_xl: pic('revival') },
+        { id: 3, name: 'The Beatles', nb_fan: 7000000, picture_xl: pic('beatles') },
+      ] }));
+    }
+    // Clever: only Deezer's grey placeholder
+    if (q === 'Clever') return res.end(JSON.stringify({ data: [{ id: 9, name: 'Clever', nb_fan: 10, picture_xl: 'https://e-cdns-images.dzcdn.net/images/artist//1000x1000-000000-80-0-0.jpg' }] }));
+    res.end(JSON.stringify({ data: [] }));
+  });
+  servers.push(srv);
+  await new Promise<void>((ok) => srv.listen(0, '127.0.0.1', ok));
+  const base = `http://127.0.0.1:${(srv.address() as { port: number }).port}`;
+  return { base, calls, state, jpeg };
+}
+
+test('without Navidrome, artists get their own picture: from their folder, else Deezer’s (kept), else their newest album', async () => {
+  const { app, tokens, musicDir, put, catalog, login, as } = await setup();
+  const dz = await fakeDeezer();
+  const was = { ...ART_APIS };
+  ART_APIS.deezer = dz.base;
+  resetArtistPictures();
+  try {
+    await json(app, 'PUT', '/api/admin/catalog/navidrome', { token: tokens.admin, body: { off: true, force: true } });
+    writeFileSync(join(musicDir, 'Drake/folder.jpg'), dz.jpeg('drake-folder'));
+    writeFileSync(join(musicDir, 'Drake/Scorpion/cover.jpg'), dz.jpeg('scorpion'));
+    writeFileSync(join(musicDir, 'The Beatles/Abbey Road/cover.jpg'), dz.jpeg('abbey road'));
+    TAGS['Drake/Scorpion/03.mp3'] = { title: 'Life’s A Mess', artist: 'Clever', album_artist: 'Drake', album: 'Scorpion', track: '3', date: '2018', genre: 'Rap' };
+    put('Drake/Scorpion/03.mp3');
+    await catalog.scan();
+    const clever = (app as any).hubCatalog.db.prepare('SELECT nd_artist_id FROM catalog_songs WHERE path = ?').get('Drake/Scorpion/03.mp3').nd_artist_id;
+    const rest = as(await login(tokens.member));
+    const pic = async (id: string) => {
+      const r = await rest('getCoverArt', { id });
+      return { by: r.by, cache: r.cache, what: (r.body as Buffer).subarray(4).toString() };
+    };
+
+    // Drake has a picture in his own folder (as deemix saves it): no Deezer at all
+    assert.deepEqual(await pic('ar-ar1'), { by: 'hub', cache: 'public, max-age=86400', what: 'drake-folder' });
+    assert.deepEqual(dz.calls, []);
+
+    // The Beatles: Deezer's artist with exactly that name and the most fans, downloaded once and kept
+    assert.deepEqual(await pic('ar-ar2_1a2b'), { by: 'hub', cache: 'public, max-age=86400', what: '/img/beatles.jpg' });
+    assert.deepEqual(dz.calls, ['/search/artist The Beatles', '/img/beatles.jpg']);
+    resetArtistPictures();
+    assert.equal((await pic('ar-ar2')).what, '/img/beatles.jpg');
+    assert.equal(dz.calls.length, 2, 'kept on the Hub, not asked again');
+
+    // Clever only has Deezer's grey placeholder: the newest album he's on stands in, and that's settled
+    assert.deepEqual(await pic(`ar-${clever}`), { by: 'hub', cache: 'public, max-age=86400', what: 'scorpion' });
+
+    // the admin matched The Beatles to another Deezer artist (Edit artist → Match): that one's picture
+    assert.equal((await json(app, 'PUT', '/api/admin/artist-meta', { token: tokens.admin, body: { name: 'The Beatles', deezer: 42 } })).status, 200);
+    assert.equal((await pic('ar-ar2')).what, '/img/tribute.jpg');
+    // or "not on Deezer": their newest album's cover
+    assert.equal((await json(app, 'PUT', '/api/admin/artist-meta', { token: tokens.admin, body: { name: 'The Beatles', deezer: 'none' } })).status, 200);
+    assert.deepEqual(await pic('ar-ar2'), { by: 'hub', cache: 'public, max-age=86400', what: 'abbey road' });
+  } finally {
+    Object.assign(ART_APIS, was);
+  }
+});
+
+test('without Navidrome, an artist picture Deezer is slow or down for shows the album cover for now, not kept by the device', async () => {
+  const { app, tokens, musicDir, login, as } = await setup();
+  const dz = await fakeDeezer();
+  const was = { ...ART_APIS };
+  const wait = PICTURE_WAIT.ms;
+  ART_APIS.deezer = dz.base;
+  resetArtistPictures();
+  try {
+    await json(app, 'PUT', '/api/admin/catalog/navidrome', { token: tokens.admin, body: { off: true, force: true } });
+    writeFileSync(join(musicDir, 'The Beatles/Abbey Road/cover.jpg'), dz.jpeg('abbey road'));
+    const rest = as(await login(tokens.member));
+    const pic = async () => {
+      const r = await rest('getCoverArt', { id: 'ar-ar2' });
+      return { cache: r.cache, what: (r.body as Buffer).subarray(4).toString() };
+    };
+
+    dz.state.down = true;
+    assert.deepEqual(await pic(), { cache: 'no-store', what: 'abbey road' });
+
+    resetArtistPictures();
+    dz.state.down = false;
+    dz.state.slow = 300;
+    PICTURE_WAIT.ms = 50;
+    assert.deepEqual(await pic(), { cache: 'no-store', what: 'abbey road' });
+    // the lookup carried on: the next look has the real picture
+    await new Promise((ok) => setTimeout(ok, 800));
+    assert.deepEqual(await pic(), { cache: 'public, max-age=86400', what: '/img/beatles.jpg' });
+  } finally {
+    Object.assign(ART_APIS, was);
+    PICTURE_WAIT.ms = wait;
+  }
 });

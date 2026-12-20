@@ -1271,7 +1271,7 @@ one household's switch, and `{ off: false }` lets Navidrome answer again.
   (`src/lib/serverName.ts`). With Navidrome back on the mark is gone, so the app says Navidrome again and a Hub-served
   library is never mistaken for Navidrome's.
 - **The relay answers everything itself** and never calls Navidrome: browsing, search, covers (a playlist's is its
-  first song's, an artist's their latest album's), streaming, hearts, plays, ratings, playlists (new ones get a UUID; one with a song the catalog doesn't know answers with the songs it does, and `songIndexToRemove` counts only those),
+  first song's; an artist's, see the next point), streaming, hearts, plays, ratings, playlists (new ones get a UUID; one with a song the catalog doesn't know answers with the songs it does, and `songIndexToRemove` counts only those),
   radio stations, play history (Navidrome's native `/api/song` shape, from the Hub's plays), plus `ping`,
   `getLicense`, `getMusicFolders`, `getOpenSubsonicExtensions`, `getScanStatus`, `startScan` (a catalog scan),
   `getUser`, `getNowPlaying` (from scrobbles without submission), `getIndexes`, `getMusicDirectory`, `getAlbumList`,
@@ -1283,6 +1283,23 @@ one household's switch, and `{ off: false }` lets Navidrome answer again.
   pick up where they or another of the person's devices left off. Songs in a saved queue whose files have gone are left
   out when it's read back, and the playing song is found again by its place. Anything else is error 70. Answers are
   JSON whatever `f` asks for.
+- **Artist pictures** (`hub/src/artistPictures.ts`), which Navidrome used to find, best first:
+  1. A picture in the artist's own folder: `artist.*` in the folder above their albums (`Artist/Album/…`), or
+     `folder.*` / `cover.*` there when the folder has the artist's name (deemix saves one as `folder.jpg`), then
+     `artist.*` in one of their album folders. The top of the music folder is never used, so a flat layout
+     (`Artist - Album/`) doesn't give everyone the same picture.
+  2. Their **Deezer** picture: the Deezer artist set in Edit artist → **Match**, else the one with exactly their name
+     and the most fans (Deezer's grey placeholder doesn't count). It's downloaded once and kept in
+     `<data>/artist-pictures`, so each artist is looked up once. Deezer having nobody is remembered for 30 days (a
+     `.none` file), and a failed lookup (offline, rate limited) for 10 minutes. Matching them to "Not on Deezer" skips
+     this step. Changing the match looks them up again.
+  3. Their newest album's cover (someone only featured: the newest album they're on), as before.
+
+  The Artists page asks for every picture at once, so Deezer is asked 3 at a time and at most 8 times a second. A
+  picture still being looked up after 6 seconds, or one Deezer couldn't be asked for, gets the album cover for now with
+  `cache-control: no-store`, so the device asks again next time and gets the real picture; everything else is cached
+  for a day. A picture an admin set with **Change picture** ([Cover art](#cover-art)) still wins on every device. With
+  Navidrome on, artist pictures are Navidrome's, as before.
 - **The Hub's own jobs** read the catalog instead: the library index (Search, Discover, Jam) lists it, sound-alike
   analysis needs no Navidrome login, Library care and the editors use only the catalog, and rescans after downloads,
   tag edits and deletes are catalog scans (`Library.ownScan`).
