@@ -464,7 +464,7 @@ async function loadCurrent(startAt = 0) {
     if (!ready.streamUrl) throw new Error('No stream for this item');
     releaseLocalBlob();
     fromStream = true;
-    await engine.load(streamAt(ready), startAt || prepared.startAt || 0);
+    await engine.load(streamAt(ready), startAt || prepared.startAt || 0, true, { live: ready.kind === 'radio' });
     if (ready.kind === 'track') sourceOf(ready)?.scrobble?.(ready, false).catch(() => {});
   } catch (e) {
     if (token === loadSeq) failed(String((e as Error).message ?? e));

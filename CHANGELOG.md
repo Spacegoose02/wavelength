@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+- **Radio stations start in seconds again on Windows.** Every live station, SUB/WAVE included, sat on **BUF** for 30 to
+  45 seconds before playing, while songs started at once. The app first tries a station on its EQ-capable player, which
+  needs the station to allow it (CORS); Windows' WebView2 now waits a long time on a station that doesn't before giving
+  up. A live stream now gets 4 seconds there (`LIVE_DECK_WAIT_MS` in `src/player/engine.ts`) and then plays on the plain
+  player, and the station is remembered across restarts, so next time it starts on the plain player straight away.
+
 ## 0.72.0
 - **The Hub is your music server; Navidrome isn't needed.** A new Hub with a music folder now serves it from its first
   start: it adds a library called **Hub** that everyone's devices sign in to, scans the folder, gives every song its own
