@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.73.1
 - **Radio stations start at once on Windows (for real this time).** Every live station, SUB/WAVE included, still sat
   on **BUF** for about 40 seconds in 0.73.0. Measured in the app: the stream arrives in milliseconds, but Chromium 159
   (the WebView2 behind the Windows app, and Edge) won't start a live MP3 given to `<audio src>` until it has about
