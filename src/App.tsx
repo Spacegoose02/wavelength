@@ -16,7 +16,7 @@ import { startDiscord } from './lib/discord';
 import { startHifi } from './lib/hifi';
 import { startArtworkChecks } from './lib/artwork';
 import { startPlaylistCoverChecks } from './lib/playlistCovers';
-import { lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { useCatalog } from './store/catalog';
 import { startHubSync } from './lib/hubSync';
 import { inboxBadge, startInboxChecks, useInbox } from './lib/inbox';
@@ -34,7 +34,7 @@ import { ProfileButton } from './components/WhosListening';
 import { useHub } from './store/hub';
 import { useDjAvailable } from './lib/djStatus';
 import { skinGroup, useSettings } from './store/settings';
-import { useUi, type Route } from './store/ui';
+import { onHistoryPop, pageKey, savedScroll, useUi, type Route } from './store/ui';
 import { PlayerBar } from './components/PlayerBar';
 import { NowPlaying, QueuePanel } from './components/NowPlaying';
 import { IconAlbum, IconArtist, IconBack, IconBook, IconDownload, IconHistory, IconHome, IconPlaylist, IconPlus, IconPodcast, IconRadio, IconSearch, IconSettings, IconWave, IconCompass, IconSparkle, IconBrowse, IconHeart, IconInbox, IconDj } from './components/Icons';
@@ -139,7 +139,7 @@ function View({ route }: { route: Route }) {
     case 'artists': return <Artists />;
     case 'browse': return <Browse key={[route.genre, route.decade, route.style, route.mood, route.collection].join('|')} genre={route.genre} decade={route.decade} style={route.style} mood={route.mood} collection={route.collection} />;
     case 'artist': return <ArtistView key={route.artist.id} artist={route.artist} />;
-    case 'artistReleases': return <ArtistReleases key={`${route.artist.id}:${route.open?.id ?? ''}`} artist={route.artist} open={route.open} />;
+    case 'artistReleases': return <ArtistReleases key={pageKey(route)} route={route} />;
     case 'album': return <AlbumView key={route.album.id} album={route.album} focus={route.track} />;
     case 'search': return <Search initial={route.q} />;
     case 'radio': return <Radio />;
@@ -315,7 +315,8 @@ export default function App() {
       const ui = useUi.getState();
       if (a === 'search') go({ view: 'search' });
       else if (a === 'pageBack') window.history.back();
-      else if (a === 'nowPlaying') ui.setNowPlaying(!ui.nowPlayingOpen);
+      // closing pops the entry opening it pushed, like its close button
+      else if (a === 'nowPlaying') ui.nowPlayingOpen ? window.history.back() : ui.setNowPlaying(true);
       else if (a === 'queue') ui.toggleQueue();
       else if (a === 'help') setKeysOpen((o) => !o);
     };
@@ -323,17 +324,41 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Android back button / browser back → close Now Playing, else go back a page
+  // Android back button / browser and mouse Back and Forward → close or reopen Now Playing, else walk the pages
   useEffect(() => {
-    const onPop = () => {
-      const ui = useUi.getState();
-      if (ui.nowPlayingOpen) ui.setNowPlaying(false);
-      else if (ui.queueOpen) useUi.setState({ queueOpen: false });
-      else ui.back();
-    };
+    const onPop = (e: PopStateEvent) => onHistoryPop(e.state);
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
+
+  // a new page opens at the top; Back and Forward put a page back where it was scrolled to, once it's loaded
+  // enough to get there (lazy pages and their lists arrive a moment later), unless you scroll first
+  const mainRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = mainRef.current;
+    if (!el) return;
+    const want = useUi.getState().nav === 'push' ? 0 : (savedScroll(route) ?? 0);
+    el.scrollTop = want;
+    if (!want || Math.abs(el.scrollTop - want) < 2) return;
+    let frame = 0;
+    const until = performance.now() + 2000;
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      el.removeEventListener('wheel', stop);
+      el.removeEventListener('touchstart', stop);
+      el.removeEventListener('keydown', stop);
+    };
+    const tick = () => {
+      el.scrollTop = want;
+      if (Math.abs(el.scrollTop - want) < 2 || performance.now() > until) return stop();
+      frame = requestAnimationFrame(tick);
+    };
+    el.addEventListener('wheel', stop, { passive: true });
+    el.addEventListener('touchstart', stop, { passive: true });
+    el.addEventListener('keydown', stop);
+    frame = requestAnimationFrame(tick);
+    return stop;
+  }, [route]);
 
   const phone = useIsPhone();
   const hubOn = useHub((s) => !!s.token);
@@ -375,11 +400,11 @@ export default function App() {
           <SidebarPlaylists route={route} />
         </nav>
       )}
-      <main className="main">
+      <main className="main" ref={mainRef}>
         <UpdateBanner />
         <AlarmBanner />
         {history.length > 0 && (!phone || !tabRoot) && <button className="back" onClick={() => window.history.back()} title="Back (Alt+←)"><IconBack /></button>}
-        <ErrorBoundary key={JSON.stringify(route).slice(0, 200)} onReset={() => go({ view: 'home' })}>
+        <ErrorBoundary key={pageKey(route)} onReset={() => go({ view: 'home' })}>
           <Suspense fallback={<Spinner />}>
             <View route={route} />
           </Suspense>

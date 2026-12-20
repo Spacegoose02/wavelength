@@ -47,6 +47,15 @@ mouse back button walk back through pages (`App.tsx` listens for `popstate`). Wh
 `go` reuses the history entry that opening it pushed, so a link out of Now Playing is one Back step from the page
 under it.
 
+Every entry the app pushes carries its position (`{ wl: n }`, plus `overlay` for Now Playing and the queue), so
+`onHistoryPop` in `store/ui.ts` can tell **Back from Forward**: Back closes the overlay its entry opened or goes back a
+page, Forward reopens it or goes to the page Back left (the `forward` stack, cleared by `go`). In-app Back buttons call
+`window.history.back()` rather than changing the route themselves, so the app and the browser never disagree on
+where you are. A new page opens scrolled to the top; Back and Forward put a page back where it was scrolled to
+(`savedScroll`, restored in `App.tsx` once the page is tall enough). Pages that open pages inside themselves keep
+them in the route, so each is a history entry: **Browse releases** keeps the albums opened on top in
+`{ view: 'artistReleases', pages }`, and `pageKey` keeps the one page mounted while they change.
+
 ### The source abstraction
 
 `sources/types.ts` defines `MusicSource`. Each adapter (`navidrome.ts`, `plex.ts`,
