@@ -42,7 +42,7 @@ describe('page history', () => {
     go({ view: 'artist', artist });
     go({ view: 'artistReleases', artist });
     const releases = ui.useUi.getState().route;
-    go({ view: 'artistReleases', artist, pages: [{ type: 'album', id: 'd1', title: 'Demon Days' }] });
+    go({ view: 'artistReleases', artist, pages: [{ type: 'album', id: 1, title: 'Demon Days' }] });
     expect(ui.useUi.getState().history).toHaveLength(3);
 
     // Back from an album goes to the releases, not past them
@@ -52,7 +52,7 @@ describe('page history', () => {
 
     // Forward goes forward, not back
     fakeHistory.forward();
-    expect(ui.useUi.getState().route).toMatchObject({ view: 'artistReleases', pages: [{ id: 'd1' }] });
+    expect(ui.useUi.getState().route).toMatchObject({ view: 'artistReleases', pages: [{ id: 1 }] });
     expect(ui.useUi.getState().nav).toBe('forward');
 
     // Now Playing: Back closes it and keeps the page; Forward opens it again
@@ -90,7 +90,7 @@ describe('page history', () => {
 
   it('keeps one page mounted while Browse releases pages open on top', () => {
     const a = ui.pageKey({ view: 'artistReleases', artist });
-    expect(ui.pageKey({ view: 'artistReleases', artist, pages: [{ type: 'album', id: 'x', title: 'X' }] })).toBe(a);
-    expect(ui.pageKey({ view: 'artistReleases', artist, base: { type: 'artist', id: 'y', title: 'Y' } })).not.toBe(a);
+    expect(ui.pageKey({ view: 'artistReleases', artist, pages: [{ type: 'album', id: 2, title: 'X' }] })).toBe(a);
+    expect(ui.pageKey({ view: 'artistReleases', artist, base: { type: 'artist', id: 3, title: 'Y' } })).not.toBe(a);
   });
 });
