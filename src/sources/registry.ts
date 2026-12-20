@@ -28,10 +28,15 @@ function create(config: SourceConfig): MusicSource {
   }
 }
 
-/** Matching key so the same album/artist on Navidrome and Plex collapses into one entry. */
+/**
+ * Matching key so the same album/artist on Navidrome and Plex collapses into one entry. The ordinal signs º and ª
+ * go before NFKD would make them the letters o and a: they look just like a degree sign, so "98º" and "98°" were two
+ * artists side by side with the same name on screen.
+ */
 export function norm(s = '') {
   return s
     .toLowerCase()
+    .replace(/[ºª]/g, '')
     .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '')
     .replace(/^the\s+/, '')

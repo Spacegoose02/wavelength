@@ -8,7 +8,7 @@ import { useHidden } from '../lib/kids';
 import { searchDeezer, type DeezerResult } from '../sources/deemix';
 import type { Artist } from '../sources/types';
 import { useCan } from '../store/hub';
-import { useUi } from '../store/ui';
+import { useUi, type Route } from '../store/ui';
 import { DeezerAlbum, DeezerArtist, DeezerPlaylist, DzRow, statusKey, useDeezerBrowse, type Browse } from './DeezerBrowse';
 
 /**
@@ -17,33 +17,45 @@ import { DeezerAlbum, DeezerArtist, DeezerPlaylist, DzRow, statusKey, useDeezerB
  * **In library**. Albums and other artists open on top, and Back walks back through them, then to the
  * library artist. See docs/USER-GUIDE.md#browse-an-artists-releases.
  */
-export function ArtistReleases({ artist, open: first }: { artist: Artist; open?: Browse }) {
+export function ArtistReleases({ route }: { route: Extract<Route, { view: 'artistReleases' }> }) {
+  const { artist, pages = [], base } = route;
   const lookup = useDeezerArtist(artist.name);
   const notOnDeezer = useArtistMatch(artist.name).match?.deezer === 'none';
   const canMatch = useCan('library.edit');
   const { canGet, ask } = useCanGet();
   const hidden = useHidden();
-  const { stack, setStack, browse } = useDeezerBrowse({ request: ask });
+  // each page opened on top is a page of its own in the app's history (the route's `pages`), so Back, the mouse's
+  // back button and Forward walk through them, and each opens at its top
+  const go = (r: Partial<typeof route>) => useUi.getState().go({ ...route, ...r });
+  const { browse } = useDeezerBrowse({ request: ask, open: (b) => go({ pages: [...pages, b] }) });
 
-  // the artist's page at the bottom of the stack once they're found, with a release from the banner on top
+  // the artist's page at the bottom of the stack once they're found (or the one picked instead), the pages
+  // opened from it on top
   const dz = lookup.state === 'found' ? lookup.artist : undefined;
-  useEffect(() => {
-    if (dz) setStack([{ type: 'artist', id: dz.id, title: dz.name }, ...(first ? [first] : [])]);
-  }, [dz?.id]);
+  const bottom: Browse | undefined = base ?? (dz ? { type: 'artist', id: dz.id, title: dz.name } : undefined);
+  const stack = bottom ? [bottom, ...pages] : [];
 
   if (hidden.artist(artist)) return <div className="page"><Empty title="Not available">Ask a grown-up about this one.</Empty></div>;
 
   const current = stack[stack.length - 1];
-  const back = () => (stack.length > 1 ? setStack((s) => s.slice(0, -1)) : useUi.getState().back());
+  const back = () => window.history.back();
+  // the library artist: back through the pages there if that's where you came from, else open their page
+  const toArtist = () => {
+    const { history } = useUi.getState();
+    const n = pages.length + 1;
+    const behind = history[history.length - n];
+    if (history.length >= n && behind.view === 'artist' && behind.artist.id === artist.id && behind.artist.name === artist.name) window.history.go(-n);
+    else useUi.getState().go({ view: 'artist', artist });
+  };
   // Back from a page opened on top keeps the Deezer artist page; picking another artist starts from them
-  const openFromSearch = (b: Browse) => setStack([b]);
+  const openFromSearch = (b: Browse) => go({ base: b, pages: [] });
 
   return (
     <div className="page">
       <div className="dz-crumbs artist-releases-crumbs">
         <button className="btn small ghost" onClick={back}><IconBack /> Back</button>
-        <button className="dz-link" onClick={() => useUi.getState().back()}>{artist.name}</button>
-        <span> / {stack.length > 1 ? <button className="dz-link" onClick={() => setStack((s) => s.slice(0, 1))}>Releases</button> : <b>Releases</b>}</span>
+        <button className="dz-link" onClick={toArtist}>{artist.name}</button>
+        <span> / {stack.length > 1 ? <button className="dz-link" onClick={() => go({ pages: [] })}>Releases</button> : <b>Releases</b>}</span>
         {stack.slice(1).map((b, i) => (
           <span key={`${b.type}:${b.id}:${i}`}> / {i === stack.length - 2 ? <b>{b.title}</b> : <span className="muted">{b.title}</span>}</span>
         ))}

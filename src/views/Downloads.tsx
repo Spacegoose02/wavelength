@@ -10,7 +10,7 @@ import { sourceFor } from '../sources/registry';
 import { useSettings } from '../store/settings';
 import { useCatalog } from '../store/catalog';
 import { refreshHub, useDownloads, watchHub, ytSearch } from '../store/downloads';
-import { useUi } from '../store/ui';
+import { scrollMainTop, useUi } from '../store/ui';
 import { useCan } from '../store/hub';
 import { Spinner, fmtTime } from '../components/common';
 import { DeemixQueuePanel } from '../components/DeemixQueue';
@@ -118,7 +118,7 @@ function DeezerTab({ q, onFallback, request }: { q: string; onFallback?: () => v
     <div className="dl-layout">
       {current ? (
         <div>
-          <BrowseBar stack={stack} back={() => setStack((st) => st.slice(0, -1))} home={() => setStack([])} />
+          <BrowseBar stack={stack} back={() => { setStack((st) => st.slice(0, -1)); scrollMainTop(); }} home={() => { setStack([]); scrollMainTop(); }} />
           {current.type === 'artist'
             ? <DeezerArtist key={current.id} id={current.id} {...browse} />
             : current.type === 'album'

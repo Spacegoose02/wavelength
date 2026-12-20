@@ -342,3 +342,31 @@ test('tags save on Ogg and Opus files with cover art (as yt-dlp downloads them),
   // nothing left behind next to the music
   assert.deepEqual(readdirSync(dir).filter((f) => f.startsWith('.wavelength-')), []);
 });
+
+test('a leftover ALBUM ARTIST, ALBUMARTIST or ARTISTS copy is read as the library reads it and cleared when the tag is written', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wl-stale-'));
+  const probe = (f: string) => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format_tags:stream_tags', '-of', 'json', f]).toString());
+  const keys = (f: string) => Object.keys({ ...probe(f).format?.tags, ...probe(f).streams?.[0]?.tags }).map((k) => k.toLowerCase());
+  const cases: [string, string[]][] = [['a.mp3', ['-c:a', 'libmp3lame', '-b:a', '64k', '-id3v2_version', '3']], ['a.flac', ['-c:a', 'flac']]];
+  for (const [name, codec] of cases) {
+    const f = join(dir, name);
+    // Album artist says 3LAU, but a second copy still says the old credit, which is what the Hub's catalog lists
+    audio(f, { artist: '3LAU Feat. CXLOE', album_artist: '3LAU', 'ALBUM ARTIST': '3LAU Feat. CXLOE', ARTISTS: '3LAU Feat. CXLOE', ALBUMARTISTS: '3LAU Feat. CXLOE' }, codec);
+    const before = await readTags(f);
+    assert.equal(before.albumArtist, '3LAU Feat. CXLOE', `${name}: the editor sees what the library shows, so Merge has something to change`);
+    assert.equal(before.artist, '3LAU Feat. CXLOE');
+
+    await writeTags(f, { artist: '3LAU', albumArtist: '3LAU' });
+    const after = await readTags(f);
+    assert.equal(after.artist, '3LAU');
+    assert.equal(after.albumArtist, '3LAU');
+    const left = keys(f);
+    for (const k of ['album artist', 'artists', 'albumartists']) assert.ok(!left.includes(k), `${name}: ${k} is gone (${left.join(', ')})`);
+  }
+
+  // writing only the title leaves the copies alone
+  const g = join(dir, 'b.mp3');
+  audio(g, { title: 'Old', artist: 'A', ARTISTS: 'A;B' }, ['-c:a', 'libmp3lame', '-b:a', '64k']);
+  await writeTags(g, { title: 'New' });
+  assert.ok(keys(g).includes('artists'));
+});

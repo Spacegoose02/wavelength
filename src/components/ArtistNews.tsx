@@ -126,7 +126,7 @@ export function ArtistNews({ artist }: { artist: Artist }) {
   if (!dz || !latest) return null;
   const mine = owned(latest);
 
-  const openRelease = (r: DeezerResult) => useUi.getState().go({ view: 'artistReleases', artist, open: { type: 'album', id: r.id, title: r.title } });
+  const openRelease = (r: DeezerResult) => useUi.getState().go({ view: 'artistReleases', artist, pages: [{ type: 'album', id: r.id, title: r.title }] });
   const preview = async () => {
     setPreviewMsg(undefined);
     const p = await albumPreview(latest.id);
