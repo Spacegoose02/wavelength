@@ -309,6 +309,11 @@ mod castv2 {
 
     impl Client {
         pub fn connect(host: &str, port: u16) -> Result<Client, String> {
+            // rustls 0.23.48 deprecated ring's provider because it has no post-quantum
+            // key exchange. A Chromecast on the LAN has a self-signed cert we accept
+            // anyway (see AnyCert), so post-quantum adds nothing here, and switching to
+            // aws-lc-rs would need cmake and nasm for every desktop build.
+            #[allow(deprecated)]
             let provider = Arc::new(rustls::crypto::ring::default_provider());
             let config = ClientConfig::builder_with_provider(provider.clone())
                 .with_safe_default_protocol_versions()
