@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
-import { dirname, extname, join } from 'node:path';
+import { basename, dirname, extname, join } from 'node:path';
 import { catalogChangesSince, catalogVersion } from './catalog.ts';
 import { creditNames } from './credits.ts';
 import type { Db } from './db.ts';
@@ -599,7 +599,8 @@ function searchArtists(v: View, query: string, match: (text: string) => boolean)
 /**
  * The files a cover id points at, best first: "al-<album id>" or "mf-<song id>" (with or without Navidrome's
  * "_<time>"), or a bare album or song id. A song comes first and then the rest of its album, so a song whose file has
- * no picture still gets its album's cover, as with Navidrome. An artist ("ar-…") gets their latest album's cover (someone only featured: the latest album they're on);
+ * no picture still gets its album's cover, as with Navidrome. An artist ("ar-…") gets their latest album's cover (someone only featured: the latest album they're on), which
+ * without Navidrome is the last resort after their own picture (artistPictures.ts);
  * an id the catalog doesn't know, nothing.
  */
 export function coverSources(db: Db, id: string): { dir: string; file: string }[] {
@@ -610,6 +611,38 @@ export function coverSources(db: Db, id: string): { dir: string; file: string }[
   const album = kind === 'al' ? v.albums.get(key) : kind === 'ar' ? v.artists.get(key)?.albums.at(-1) ?? featuredAlbum(v, key) : song ? v.albums.get(song.nd_album_id) : v.albums.get(key);
   const rows = [...(song ? [song] : []), ...(album?.songs ?? []).filter((r) => r !== song)];
   return rows.map((r) => ({ dir: dirname(r.path), file: r.path }));
+}
+
+/** A disc folder inside an album's folder ("Album/CD1", "Album/Disc 2"). */
+const DISC_DIR = /^(cd|disc|disk)\s*\d+$/i;
+
+/** The folder an album's songs are in: the one they share, above any disc folders. */
+function albumDir(a: Album): string {
+  const dirs = [...new Set(a.songs.map((r) => dirname(r.path)))];
+  let dir = dirs[0] ?? '.';
+  for (const d of dirs.slice(1)) while (dir !== '.' && d !== dir && !d.startsWith(`${dir}/`)) dir = dirname(dir);
+  while (dir !== '.' && DISC_DIR.test(basename(dir))) dir = dirname(dir);
+  return dir;
+}
+
+/**
+ * Where an artist's own picture could be (artistPictures.ts, "ar-…" covers without Navidrome): their name, the
+ * folders their albums are in, and the folders above those (Artist/Album/…), leaving out the top of the music folder.
+ * null for an id the catalog doesn't know.
+ */
+export function artistPlaces(db: Db, id: string): { name: string; artistDirs: string[]; albumDirs: string[] } | null {
+  const v = view(db);
+  const key = /^ar-(.+?)(_[0-9a-f]+)?$/.exec(id)?.[1];
+  if (!key) return null;
+  const ar = v.artists.get(key);
+  const name = ar?.name ?? v.featured.get(key)?.name;
+  if (!name) return null;
+  const albumDirs = [...new Set((ar?.albums ?? []).map(albumDir).filter((d) => d !== '.'))];
+  // the folder most of their albums are in first
+  const count = new Map<string, number>();
+  for (const d of albumDirs.map(dirname).filter((d) => d !== '.')) count.set(d, (count.get(d) ?? 0) + 1);
+  const artistDirs = [...count.keys()].sort((a, b) => count.get(b)! - count.get(a)!);
+  return { name, artistDirs, albumDirs };
 }
 
 /** The newest album a featured-only artist has a song on, for their picture. */
@@ -691,7 +724,7 @@ async function findCover(db: Db, musicDir: string, cacheDir: string, id: string,
   return null;
 }
 
-async function coverFrom(input: string, picture: string | null, cacheDir: string, px: number): Promise<{ body: Buffer; type: string } | null> {
+export async function coverFrom(input: string, picture: string | null, cacheDir: string, px: number): Promise<{ body: Buffer; type: string } | null> {
   let st;
   try {
     st = await stat(input);

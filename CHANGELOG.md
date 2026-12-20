@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- **Artists show real artist pictures with the Hub as your music server.** Without Navidrome, the Hub had no artist
+  photos, so every artist on the Artists page and artist pages showed their newest album cover. Now the Hub uses a
+  picture in the artist's folder (`artist.jpg`, or `folder.jpg` in a folder named for them, as deemix saves it), else
+  the artist's Deezer picture (the one matched in Edit artist → Match, or the Deezer artist with that exact name and the
+  most fans), downloaded once and kept on the Hub. The album cover is only the last resort. The first visit to Artists
+  may show some album covers while the Hub looks them up; the next visit shows the photos
+  (`hub/src/artistPictures.ts`, [HUB.md](docs/HUB.md#without-navidrome)).
 - **Radio stations start in seconds again on Windows.** Every live station, SUB/WAVE included, sat on **BUF** for 30 to
   45 seconds before playing, while songs started at once. The app first tries a station on its EQ-capable player, which
   needs the station to allow it (CORS); Windows' WebView2 now waits a long time on a station that doesn't before giving
