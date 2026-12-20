@@ -72,6 +72,13 @@ let hpPreamp: GainNode | null = null;
 let hpFilters: BiquadFilterNode[] = [];
 let hpState: HeadphoneEq | null = null;
 let loadToken = 0;
+/** what the loaded stream holds on to (a MediaSource feed), let go when the next one loads */
+let releaseFn: (() => void) | undefined;
+function releaseLoaded() {
+  const f = releaseFn;
+  releaseFn = undefined;
+  f?.();
+}
 let fallbackPending = false;
 /** ReplayGain (player/replayGain.ts) for the song playing */
 let levelValue = 1;
@@ -399,9 +406,15 @@ export const engine = {
   on(type: string, fn: Listener) {
     listeners.set(type, [...(listeners.get(type) ?? []), fn]);
   },
-  /** `live`: a radio stream, which gets LIVE_DECK_WAIT_MS on a deck before the plain element is tried. */
-  async load(url: string, startAt = 0, autoplay = true, opts: { live?: boolean } = {}): Promise<void> {
+  /**
+   * `live`: a radio stream, which gets LIVE_DECK_WAIT_MS on a deck before the plain element is tried.
+   * `noFallback`: a MediaSource feed (player/liveStream.ts), which can't move to the plain element: throws instead,
+   * so the caller can play the station's own URL. `release` is called when the next load (or stop) replaces this one.
+   */
+  async load(url: string, startAt = 0, autoplay = true, opts: { live?: boolean; noFallback?: boolean; release?: () => void } = {}): Promise<void> {
     const token = ++loadToken;
+    releaseLoaded();
+    releaseFn = opts.release;
     current.pause();
     if (remote) {
       Object.assign(remoteEl, { currentTime: startAt, duration: remoteMeta.duration ?? NaN, paused: true, error: null });
@@ -443,6 +456,7 @@ export const engine = {
       const ok = await waitReady(el, opts.live ? LIVE_DECK_WAIT_MS : undefined);
       fallbackPending = false;
       if (token !== loadToken) return;
+      if (!ok && opts.noFallback) throw new Error("The stream didn't start");
       if (!ok) return loadPlain(url, startAt, autoplay, token);
     }
     if (startAt > 0 && Math.abs(el.currentTime - startAt) > 1) el.currentTime = startAt;
@@ -621,5 +635,6 @@ export const engine = {
   },
   stop() {
     for (const el of all) reset(el);
+    releaseLoaded();
   },
 };
