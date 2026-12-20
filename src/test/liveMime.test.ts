@@ -13,7 +13,7 @@ describe('live radio through MediaSource', () => {
     expect(liveMime('application/octet-stream', 'https://radio.example/live.mp3')).toBe('audio/mpeg');
   });
 
-  test('anything MediaSource can't take plays as a plain stream', () => {
+  test("anything MediaSource can't take plays as a plain stream", () => {
     expect(liveMime('application/ogg')).toBeUndefined();
     expect(liveMime('audio/x-mpegurl')).toBeUndefined();
     expect(liveMime(null, 'https://radio.example/stream')).toBeUndefined();

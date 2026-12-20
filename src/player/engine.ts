@@ -456,7 +456,7 @@ export const engine = {
       const ok = await waitReady(el, opts.live ? LIVE_DECK_WAIT_MS : undefined);
       fallbackPending = false;
       if (token !== loadToken) return;
-      if (!ok && opts.noFallback) throw new Error('The stream didn't start');
+      if (!ok && opts.noFallback) throw new Error("The stream didn't start");
       if (!ok) return loadPlain(url, startAt, autoplay, token);
     }
     if (startAt > 0 && Math.abs(el.currentTime - startAt) > 1) el.currentTime = startAt;
