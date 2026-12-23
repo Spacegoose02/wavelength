@@ -24,7 +24,12 @@
   tools and the refusal fallback now go by the model's family and version rather than a fixed list
   (`claudeModel` in `hub/src/dj/provider.ts`). See [AI-DJ.md](docs/AI-DJ.md#setting-it-up-admins).
 - **For developers:** a `CLAUDE.md` in the root and in `hub/` gives AI coding tools the commands and house rules, and
-  `npm run check` runs every check for the app and the Hub in one go.
+  `npm run check` runs every check for the app and the Hub in one go. The five biggest files are split up:
+  `HubSettings.tsx` (into `HubSignIn`, `HubAccount`, `HubUsers`, `HubKids`), `Settings.tsx` (`SettingsSources`,
+  `SettingsDownloads`, `SettingsLook`), the Hub client's types (`src/sources/hubTypes.ts`), and the critters' faces and
+  bodies (`faces*.tsx`, `bodies*.tsx`); the old files re-export everything, so imports didn't change. Lint has no
+  warnings left: the 210 hook dependency lists Biome flagged each say why they're written that way, and the rule is
+  an error from now on, so a new one can't slip in.
 
 ## 0.73.1
 - **Radio stations start at once on Windows (for real this time).** Every live station, SUB/WAVE included, still sat
