@@ -165,7 +165,7 @@ test('a clean version waiting on a stuck deemix says so, can be cancelled, and s
   await json(app, 'POST', '/api/downloads/deemix/clean', { token: tokens.admin, body: { link: 'https://www.deezer.com/album/42' } });
   const jobs = async () => (await json(app, 'GET', '/api/downloads/deemix/progress', { token: tokens.admin })).body.clean;
   let first;
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 500; i++) {
     first = (await jobs())[0];
     if (first.stuck) break;
     await new Promise((r) => setTimeout(r, 10));

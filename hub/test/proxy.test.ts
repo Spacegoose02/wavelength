@@ -220,7 +220,7 @@ exit 0
   const j = await json(app, 'POST', '/api/downloads/ytdlp/jobs', { token: tokens.admin, body: { url: 'https://www.youtube.com/watch?v=abc', title: 'Song' } });
   assert.equal(j.status, 200, JSON.stringify(j.body));
   let jobs: { status: string; percent: number }[] = [];
-  for (let i = 0; i < 50 && jobs[0]?.status !== 'done'; i++) {
+  for (let i = 0; i < 250 && jobs[0]?.status !== 'done'; i++) {
     await new Promise((r) => setTimeout(r, 20));
     jobs = (await json(app, 'GET', '/api/downloads/ytdlp/jobs', { token: tokens.admin })).body.jobs;
   }

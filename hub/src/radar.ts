@@ -153,6 +153,8 @@ export class ReleaseRadar {
   private gapMs: number;
   private timer?: NodeJS.Timeout;
   private running?: Promise<void>;
+  /** Lookups started by a new follow, so `idle` can wait for them. */
+  private inFlight = new Set<Promise<unknown>>();
   private related = new Map<number, { at: number; list: DzArtist[] }>();
   private names = new Map<string, { at: number; artist: DzArtist | null }>();
   private suggested = new Map<number, { at: number; list: Suggestion[] }>();
@@ -197,7 +199,11 @@ export class ReleaseRadar {
       .run(userId, a.id, a.name, a.picture ?? null, now);
     this.db.prepare('DELETE FROM radar_hidden WHERE user_id = ? AND artist_id = ?').run(userId, a.id);
     this.suggested.delete(userId);
-    if (!this.checkedAt(a.id)) void this.checkArtist(a.id).catch(() => undefined);
+    if (!this.checkedAt(a.id)) {
+      const look = this.checkArtist(a.id).catch(() => undefined);
+      this.inFlight.add(look);
+      void look.finally(() => this.inFlight.delete(look));
+    }
     const row = this.db.prepare('SELECT followed_at, auto_get_at FROM follows WHERE user_id = ? AND artist_id = ?').get(userId, a.id) as { followed_at: number; auto_get_at: number | null };
     return { id: a.id, name: a.name, picture: a.picture ?? null, followedAt: row.followed_at, autoGetAt: row.auto_get_at };
   }
@@ -335,6 +341,11 @@ export class ReleaseRadar {
       this.db.prepare('INSERT OR IGNORE INTO radar_autoget (user_id, release_id, at) VALUES (?, ?, ?)').run(row.user_id, row.id, now);
       await Promise.resolve(this.autoGet(row.user_id, outRelease(row))).catch(() => undefined);
     }
+  }
+
+  /** Resolves once no lookup is under way. Tests wait on this rather than guess how long Deezer takes. */
+  async idle(): Promise<void> {
+    while (this.inFlight.size || this.running) await Promise.allSettled([...this.inFlight, this.running]);
   }
 
   /** Look up every followed artist that is due (or, with `userId`, that person's artists not looked at in the last few minutes). */

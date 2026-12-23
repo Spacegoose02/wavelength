@@ -99,6 +99,7 @@ declare module 'fastify' {
     hubLibrary: Library;
     hubClean: CleanDownloads;
     hubScrobbler: Scrobbler;
+    hubRadar: ReleaseRadar;
   }
 }
 
@@ -252,6 +253,7 @@ export function buildApp(db: Db, config: Config, opts: { logger?: boolean; watch
   app.decorate('hubLibrary', ctx.library);
   app.decorate('hubClean', ctx.clean);
   app.decorate('hubScrobbler', ctx.scrobbler);
+  app.decorate('hubRadar', ctx.radar);
   app.decorate('hubSonic', ctx.sonic);
   app.decorate('hubCatalog', ctx.catalog);
   app.decorate('hubFileLyrics', ctx.fileLyrics);
