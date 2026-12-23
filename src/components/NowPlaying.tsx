@@ -115,9 +115,9 @@ export function NowPlaying() {
             </div>
           )}
           <Visualizer className="np-viz" bars={48} mode="smooth" />
-          {!live && <Seek className="seek big" remaining />}
+          {(!live || p.live) && <Seek className="seek big" live={live} remaining />}
           <div className="transport big">
-            {isSpoken(t) ? <SkipButton back /> : <ShuffleButton />}
+            {isSpoken(t) || (live && p.live) ? <SkipButton back /> : <ShuffleButton />}
             <button className="tbtn" onClick={p.prev} aria-label="Previous"><IconPrev /></button>
             <button className="tbtn play" onClick={p.toggle} aria-label={p.playing ? 'Pause' : 'Play'}>{p.playing ? <IconPause /> : <IconPlay />}</button>
             <button className="tbtn" onClick={p.next} aria-label="Next"><IconNext /></button>

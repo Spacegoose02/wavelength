@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+- **Pausing radio works again.** Since 0.73.1 a paused station kept downloading, so play carried on from where you
+  paused (minutes behind), and after a long pause it played a few minutes of old audio and then stopped. Now a pause
+  of up to a minute carries on where you were, and a longer one starts the station again, live, and stops the download
+  while it's paused (`LIVE_PAUSE_KEEP_MS` in `src/store/player.ts`). Stations on the plain player get the same.
+- **Rewind radio, then Go live.** MP3 and AAC stations keep the last minute: **−15** goes back 15 seconds (headphone
+  and lock screen "back" too), the seek bar drags within that minute, and **LIVE** turns into how far behind you are,
+  which takes you back to live when pressed (`range()` in `src/player/liveStream.ts`, `LiveBadge` in
+  `src/components/PlayerClock.tsx`). See [Pausing and rewinding radio](docs/USER-GUIDE.md#pausing-and-rewinding-radio).
+- **A dropped radio connection is picked up again.** A Wi-Fi blip or a station restarting used to end the station
+  quietly (since 0.73.1, the player moved on to the next thing in the queue). The app now calls the station again up
+  to three times while playing on from its buffer, and if it still can't reach it, says **The station stopped
+  sending** (`RECONNECTS` in `src/player/liveStream.ts`, `songEnded` in `src/store/player.ts`).
+- **For developers:** a `CLAUDE.md` in the root and in `hub/` gives AI coding tools the commands and house rules, and
+  `npm run check` runs every check for the app and the Hub in one go.
+
 ## 0.73.1
 - **Radio stations start at once on Windows (for real this time).** Every live station, SUB/WAVE included, still sat
   on **BUF** for about 40 seconds in 0.73.0. Measured in the app: the stream arrives in milliseconds, but Chromium 159

@@ -6,7 +6,7 @@ import { isSpoken } from '../lib/spoken';
 import { trackArt, useArtworkList } from '../lib/artwork';
 import { useUi } from '../store/ui';
 import { Cover } from './common';
-import { Elapsed, Seek, usePlayerControls } from './PlayerClock';
+import { Elapsed, LiveBadge, Seek, usePlayerControls } from './PlayerClock';
 import { DevicesButton } from './Devices';
 import { CastButton } from './CastButton';
 import { DjModeButton, DjStationPanel } from './DjStation';
@@ -48,7 +48,7 @@ export function PlayerBar() {
       <div className="deck-center">
         <div className="lcd">
           <div className="lcd-time">
-            {p.buffering && t ? <span className="blink">BUF</span> : live ? <span>LIVE</span> : <Elapsed />}
+            {p.buffering && t ? <span className="blink">BUF</span> : live ? <LiveBadge lcd /> : <Elapsed />}
           </div>
           <div className="lcd-mid">
             <div className="lcd-marquee"><span>{marquee}&nbsp;&nbsp;&nbsp;***&nbsp;&nbsp;&nbsp;{marquee}&nbsp;&nbsp;&nbsp;***&nbsp;&nbsp;&nbsp;</span></div>
@@ -64,7 +64,7 @@ export function PlayerBar() {
         </div>
         <div className="transport">
           {/* audiobooks and podcasts: 15 s back and 30 s on in place of shuffle and repeat */}
-          {isSpoken(t) ? <SkipButton back /> : <ShuffleButton />}
+          {isSpoken(t) || (live && p.live) ? <SkipButton back /> : <ShuffleButton />}
           <button className="tbtn" onClick={p.prev} title="Previous"><IconPrev /></button>
           <button className="tbtn play" onClick={p.toggle} title="Play/Pause">{p.playing ? <IconPause /> : <IconPlay />}</button>
           <button className="tbtn" onClick={p.next} title="Next"><IconNext /></button>

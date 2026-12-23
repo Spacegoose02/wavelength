@@ -33,17 +33,54 @@ export function Seek({ className = 'seek', live = false, disabled = false, remai
   const position = usePlayer((s) => s.position);
   const duration = usePlayer((s) => s.duration);
   const seek = usePlayer((s) => s.seek);
-  const max = live ? 1 : duration || 1;
-  const value = live ? 1 : position;
+  if (live) return <LiveSeek className={className} disabled={disabled} />;
   return (
     <div className={className}>
       <span>{fmtTime(position)}</span>
-      <input type="range" min={0} max={max} step={0.5} value={value} disabled={live || disabled}
-        aria-label="Seek" aria-valuetext={live ? 'Live' : `${fmtTime(position)} of ${fmtTime(duration)}`}
+      <input type="range" min={0} max={duration || 1} step={0.5} value={position} disabled={disabled}
+        aria-label="Seek" aria-valuetext={`${fmtTime(position)} of ${fmtTime(duration)}`}
         onChange={(e) => seek(Number(e.target.value))}
-        style={{ ['--pct' as string]: `${live ? 100 : (position / (duration || 1)) * 100}%` }} />
-      <span>{live ? 'LIVE' : remaining ? `-${fmtTime(Math.max(0, duration - position))}` : fmtTime(duration)}</span>
+        style={{ ['--pct' as string]: `${(position / (duration || 1)) * 100}%` }} />
+      <span>{remaining ? `-${fmtTime(Math.max(0, duration - position))}` : fmtTime(duration)}</span>
     </div>
+  );
+}
+
+/**
+ * Live radio's bar: the station's rewind buffer (store/player.ts `live`), from the oldest audio kept on the left to
+ * what the station is playing now on the right. A station playing as a plain stream has none: the bar sits full.
+ */
+function LiveSeek({ className, disabled }: { className: string; disabled: boolean }) {
+  const live = usePlayer((s) => s.live);
+  const position = usePlayer((s) => s.position);
+  const skipBy = usePlayer((s) => s.skipBy);
+  const span = live ? live.back + live.behind : 0;
+  const at = live ? live.back : 1;
+  return (
+    <div className={className}>
+      <span>{fmtTime(position)}</span>
+      <input type="range" min={0} max={span || 1} step={1} value={span ? at : 1} disabled={!span || disabled}
+        aria-label="Seek" aria-valuetext={live?.behind ? `${fmtTime(live.behind)} behind live` : 'Live'}
+        onChange={(e) => skipBy(Number(e.target.value) - at)}
+        style={{ ['--pct' as string]: `${span ? (at / span) * 100 : 100}%` }} />
+      <LiveBadge />
+    </div>
+  );
+}
+
+/** Less than this behind a station still counts as live (the buffer runs a second or two behind anyway). */
+const BEHIND_S = 3;
+
+/** LIVE, or once you've rewound or paused a station, how far behind it you are, as a button back to live. */
+export function LiveBadge({ lcd = false }: { lcd?: boolean }) {
+  const behind = usePlayer((s) => s.live?.behind ?? 0);
+  const goLive = usePlayer((s) => s.goLive);
+  if (behind < BEHIND_S) return <span>LIVE</span>;
+  return (
+    <button type="button" className="go-live" onClick={(e) => { e.stopPropagation(); goLive(); }}
+      title={`${fmtTime(behind)} behind the station. Back to live`} aria-label={`${fmtTime(behind)} behind. Go live`}>
+      {lcd ? `-${fmtTime(behind)}` : 'GO LIVE'}
+    </button>
   );
 }
 

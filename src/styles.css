@@ -569,6 +569,9 @@ button.station-card:active { transform: none; }
 .seek { display: flex; align-items: center; gap: 10px; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .seek span { width: 44px; text-align: center; }
 .seek input { flex: 1; }
+/* live radio you've rewound or paused: how far behind, as a way back to live (PlayerClock.tsx LiveBadge) */
+.go-live { font: inherit; color: var(--accent); cursor: pointer; letter-spacing: inherit; }
+.seek .go-live { width: 44px; font-size: 10px; font-weight: 700; }
 input[type='range'] {
   -webkit-appearance: none; appearance: none; height: 4px; padding: 0; border: 0; border-radius: 4px; box-shadow: none;
   background: linear-gradient(to right, var(--accent) var(--pct, 0%), var(--panel-2) var(--pct, 0%));
