@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.74.0
 - **Pausing radio works again.** Since 0.73.1 a paused station kept downloading, so play carried on from where you
   paused (minutes behind), and after a long pause it played a few minutes of old audio and then stopped. Now a pause
   of up to a minute carries on where you were, and a longer one starts the station again, live, and stops the download
