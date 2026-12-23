@@ -57,6 +57,7 @@ function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []) {
   const reload = () => load().then(setData).catch((e) => setError(String((e as Error).message ?? e)));
   useEffect(() => {
     reload();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: The list is passed in by the caller
   }, deps);
   return { data, error, reload, setData };
 }
@@ -64,6 +65,7 @@ function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []) {
 /** Reload every 10 seconds while a request is still downloading, so its progress moves. */
 function useWhileDownloading(data: HubRequest[] | undefined, reload: () => void) {
   const downloading = !!data?.some((r) => r.status === 'approved' && !r.downloadedAt);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `reload` changes
   useEffect(() => {
     if (!downloading) return;
     return everyVisible(reload, 10_000);

@@ -43,6 +43,7 @@ export function DJ() {
   const [spent, setSpent] = useState<{ spent: number; limit: number | null } | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `hub`, `hub.djChats`, `hub.djStatus` change
   useEffect(() => {
     if (!hub) return;
     hub.djStatus().then((s) => {
@@ -54,6 +55,7 @@ export function DJ() {
 
   // Braces matter: scrollIntoView returns a Promise in current WebView2/Chromium, and React calls whatever an
   // effect returns as its cleanup, which crashed the page ("l is not a function") on the next update.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `entries`, `busy` listed so it runs again when they change
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: 'end' });
   }, [entries, busy]);

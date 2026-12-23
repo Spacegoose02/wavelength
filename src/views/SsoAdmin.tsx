@@ -66,9 +66,10 @@ export function SsoAdmin() {
     setPublicUrl(r.publicUrl);
     setDraft(toDraft(r.sso));
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `c?.ssoSettings`, `take` change
   useEffect(() => {
     c?.ssoSettings().then(take, (e) => setErr(errText(e))); // an older Hub has no settings here
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
   if (!c || !s || !draft) return err ? <section><h2>Single sign-on</h2><div className="errors">{err}</div></section> : null;
 
   const locked = (k: string) => s.locked.includes(k);

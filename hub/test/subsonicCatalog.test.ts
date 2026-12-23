@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { type Catalog, parseProbe } from '../src/catalog.ts';
-import { json, seeded } from './helpers.ts';
+import { eventually, json, seeded } from './helpers.ts';
 
 const servers: Server[] = [];
 after(() => servers.forEach((s) => s.close()));
@@ -306,8 +306,7 @@ test('with the hearts switch on, the Hub copies a person’s hearts and plays on
   await rest('scrobble', { id: 'nd3', submission: 'true', time: String(Date.parse('2026-06-01T00:00:00Z')) });
   await rest('scrobble', { id: 'nd3', submission: 'false' });
   await rest('setRating', { id: 'nd1', rating: '4' });
-  await new Promise((r) => setTimeout(r, 100));
-  assert.deepEqual(nd.calls.sort(), ['scrobble', 'scrobble', 'setRating', 'star', 'unstar']);
+  await eventually(() => assert.deepEqual(nd.calls.sort(), ['scrobble', 'scrobble', 'setRating', 'star', 'unstar']));
   nd.calls.length = 0;
 
   const starred = await rest('getStarred2');
@@ -355,8 +354,7 @@ test('with the hearts switch on, the Hub keeps a person’s own playlists, leave
   assert.equal(made.body.playlist.id, 'pl-new', 'same id as Navidrome');
   assert.deepEqual(made.body.playlist.entry.map((s: { id: string }) => s.id), ['nd2']);
   await rest('deletePlaylist', { id: 'pl1' });
-  await new Promise((r) => setTimeout(r, 100));
-  assert.deepEqual(nd.calls.sort(), ['createPlaylist', 'deletePlaylist', 'updatePlaylist']);
+  await eventually(() => assert.deepEqual(nd.calls.sort(), ['createPlaylist', 'deletePlaylist', 'updatePlaylist']));
   const after = await rest('getPlaylists');
   assert.deepEqual(after.body.playlists.playlist.map((p: { id: string }) => p.id).sort(), ['pl-new', 'pl2', 'pl3'], 'the deleted one stays gone even while Navidrome still lists it');
 });

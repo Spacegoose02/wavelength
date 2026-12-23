@@ -23,10 +23,11 @@ function DeviceList({ onDone }: { onDone(): void }) {
   const allowed = useSettings((s) => s.remoteControl);
 
   const load = () => c.remoteDevices().then((r) => { setDevices(r.devices); setErr(''); }, (e) => setErr(String((e as Error).message ?? e)));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes
   useEffect(() => {
     void sendState(true).then(load);
     return everyVisible(load, 3000);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   const send = (d: HubRemoteDevice, cmd: Omit<HubRemoteCommand, 'id' | 'from' | 'at'>) =>
     c.remoteCommand(d.id, cmd).then(() => setTimeout(load, 1500), (e) => setErr(String((e as Error).message ?? e)));

@@ -197,6 +197,7 @@ function useLoad<T>(load: () => Promise<T>, deps: unknown[]) {
     return () => {
       alive = false;
     };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: The list is passed in by the caller
   }, deps);
   return { data, error };
 }

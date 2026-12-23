@@ -10,9 +10,11 @@ export function CreditsButton({ track }: { track: Track }) {
   const [credits, setCredits] = useState<Credit[] | null>();
   const ref = useRef<HTMLDivElement>(null);
   const id = `${track.sourceId}:${track.id}`;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `id` listed so it runs again when they change
   useEffect(() => {
     setCredits(undefined);
   }, [id]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `credits`, `track` change; `id` listed so it runs again when they change
   useEffect(() => {
     if (!open) return;
     if (credits === undefined) songCredits(track).then(setCredits, () => setCredits(null));
@@ -24,7 +26,7 @@ export function CreditsButton({ track }: { track: Track }) {
       document.removeEventListener('mousedown', click);
       document.removeEventListener('keydown', key);
     };
-  }, [open, id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, id]);
   if (!on || track.kind !== 'track') return null;
   return (
     <div className="eq-anchor" ref={ref}>

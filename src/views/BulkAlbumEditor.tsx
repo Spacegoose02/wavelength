@@ -70,9 +70,10 @@ export function BulkAlbumEditor({ albums, onClose, onSaved }: { albums: Album[];
       setMsg(errText(e));
     }
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes
   useEffect(() => {
     void load();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   const plan = useMemo(() => {
     const edit: BulkAlbumEdit = {

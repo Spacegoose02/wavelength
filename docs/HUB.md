@@ -1405,6 +1405,55 @@ shows under the switch. Results are in the `sonic_songs` table; a song whose fil
 The Hub runs the AI DJ chat and keeps its API key, model choice, prices, per-account switch and spending limits.
 Setup guide, costs, how it works and its API: [AI-DJ.md](AI-DJ.md).
 
+## MCP server
+
+The Hub is an [MCP](https://modelcontextprotocol.io) server, so an AI assistant such as Claude can use your music as
+you: search the library, see your open players, play songs, albums and playlists on them, pause, skip and turn them
+down, and read what you listen to. Ask it "play some Fleetwood Mac on the kitchen speaker", "what have I played most
+this month?" or "put my Road trip playlist on my phone, shuffled".
+
+**Set it up**
+
+1. In Wavelength, **Settings → Account → AI assistants**: give it a name ("Claude") and press **Make an assistant
+   token**. Copy the token (it's shown once) and the server address, `https://<your hub>/mcp`.
+2. Add the Hub to your assistant as a remote MCP server that sends the token as `Authorization: Bearer <token>`:
+   - **Claude Code:** `claude mcp add --transport http wavelength https://<your hub>/mcp --header "Authorization: Bearer <token>"`
+   - **Claude Desktop** and other apps that take a JSON config: use `mcp-remote` with the same header:
+     ```json
+     { "mcpServers": { "wavelength": { "command": "npx", "args": ["mcp-remote", "https://<your hub>/mcp", "--header", "Authorization: Bearer <token>"] } } }
+     ```
+   The Hub must be reachable from where the assistant runs (your reverse proxy's address, not `localhost`, unless
+   they're on the same machine).
+3. To stop it, remove the device with the assistant's name under **Settings → Account → Your devices**.
+
+Kid profiles can't make an assistant token. Everything the assistant does is as the person who made it: only their
+players, playlists and listening, with their permissions.
+
+**Tools**
+
+| Tool | What it does |
+|---|---|
+| `search_library` | Songs, albums and artists in the library (typo-tolerant, ranked by what you play), and songs whose lyrics match |
+| `album_songs` | An album's songs in order |
+| `list_players` | Your open devices, what each plays, position, volume and how many songs are queued |
+| `play` | Songs (`song_ids`) or an album (`album_id`) on a player: `mode` `now`, `next` or `end`, optional `shuffle` |
+| `control_player` | `toggle`, `play`, `pause`, `next`, `prev`, `seek` (seconds) or `volume` (0–1, or 0–100) |
+| `list_playlists`, `playlist_songs`, `play_playlist` | Your Wavelength playlists, their songs, and playing one on a player |
+| `listening_stats` | Your top artists and songs for a week, month, year or all time, and what you played last |
+| `similar_artists`, `artist_top_songs` | From Deezer, like the AI DJ's (outside the library) |
+
+A player is a device with Wavelength open and **Let my other devices see and control this one** on (Settings → Account → Devices). It
+plays the songs from its own copy of the Hub's library, so the device needs that server added (as every device with
+the Hub as its music server has).
+
+> **Developer notes.** `hub/src/routes/mcp.ts`: MCP's Streamable HTTP transport without sessions or an event stream;
+> each `POST /mcp` is one JSON-RPC request (`initialize`, `ping`, `tools/list`, `tools/call`) answered with JSON, and
+> notifications get `202`. Protocol versions `2025-11-25`, `2025-06-18` and `2025-03-26`. A tool's error is a result
+> with `isError: true`, so the assistant reads it and can try again. Playing goes through remote control
+> (`RemoteControl` from `routes/remote.ts`); the `songs` command is turned into tracks by `playSongs` in
+> `src/lib/remote.ts`. Assistant devices have the platform `assistant` and, like Home Assistant, are never players.
+> Tests: `hub/test/mcp.test.ts`.
+
 ## API
 
 The AI DJ's routes (`/api/dj…`, `/api/admin/dj…`) are listed in [AI-DJ.md](AI-DJ.md#api).
@@ -1484,7 +1533,7 @@ with a 4xx status.
 | `GET /api/me/remote/wait?timeout=` | signed in | wait (up to 25 s) for commands from your other devices: `{ commands: [{ id, action, value?, queue?, index?, position?, play?, from, at }] }` |
 | `PUT /api/me/remote/state` | signed in | what this device is playing: `{ queue (up to 300), index, position, duration, playing, volume }` |
 | `GET /api/me/remote/devices` | signed in | your devices that are open, each with `current`, `listening` and its `state` (position worked out to now) |
-| `POST /api/me/remote/command` | signed in | `{ deviceId, action: toggle/play/pause/next/prev/seek/volume/jump/load, value?, index?, queue?, position?, play? }` to one of your own devices |
+| `POST /api/me/remote/command` | signed in | `{ deviceId, action: toggle/play/pause/next/prev/seek/volume/jump/load, value?, index?, queue?, position?, play? }` to one of your own devices. Devices also get `songs` commands from the MCP server: `{ songs, server, mode: now/next/end }`, library songs they turn into their own tracks |
 | `DELETE /api/me/remote` | signed in | this device stops showing up |
 | `GET /api/together`, `POST …` | signed in | parties going on now / start one with this device as host (`{ name?, guestsAdd?, guestsControl? }`) |
 | `POST /api/together/:id/join`, `…/leave` | signed in | join / leave (the host leaving ends it) |
@@ -1493,6 +1542,8 @@ with a 4xx status.
 | `POST /api/together/:id/request` | member | `{ action: add/playNext/next/prev/toggle/seek/jump, tracks?, value?, index? }`, applied by the host's device |
 | `GET /api/together/:id/wait?version=` | member | waits (up to 25 s) for a newer version; the host also gets requests. `{ party: null }` once it's over |
 | `POST /api/me/homeassistant`, `GET /api/ha/players`, `POST /api/ha/players/:id` | signed in | Home Assistant: its own token, your players by name, commands to them ([HOME-ASSISTANT.md](HOME-ASSISTANT.md)) |
+| `POST /api/me/assistant` | signed in, not kids | `{ name? }` → `{ token, url, deviceId }`: a token of its own for an AI assistant, for the MCP server below |
+| `POST /mcp` | signed in | The [MCP server](#mcp-server): one JSON-RPC request per POST (`GET` and `DELETE` answer 405) |
 | `PUT /api/me/activity`, `DELETE …` | signed in | house activity: `{ title, artist, album?, playing }` for the song playing now (dropped unless the person shares, `settings.shareListening`: grown-ups by default, kids only when they turn it on) / stopped |
 | `GET /api/activity` | signed in | `{ listeners: [{ userId, displayName, title, artist, album?, playing, device, at }] }` from the last 5 minutes: not yourself, kids only to their guardians, nothing not-for-kids to kids |
 | `POST /api/together/:id/jam` | host, not kids | `{ on }`: turns the Guest Jam link on (a new code each time) or off; the host's party view carries `jam` (the link, or `null`) |

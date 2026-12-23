@@ -48,9 +48,10 @@ export function ArtistTagEditor({ artist }: { artist: Artist }) {
       setSongs([]);
     }
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes; `artist.name` listed so it runs again when they change
   useEffect(() => {
     load();
-  }, [artist.name]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [artist.name]);
 
   const changes = useMemo(() => {
     if (!songs || !from.trim()) return [];

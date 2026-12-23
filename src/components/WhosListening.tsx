@@ -33,6 +33,7 @@ function useFamily() {
   const userId = useHub((s) => s.user?.id);
   const token = useHub((s) => s.token);
   const [people, setPeople] = useState<HubFamilyPerson[]>([]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `userId`, `token` listed so it runs again when they change
   useEffect(() => {
     setPeople([]);
     hubClient()?.myFamily().then((r) => setPeople(r.people ?? []), () => undefined);

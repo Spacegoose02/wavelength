@@ -74,3 +74,16 @@ export async function seeded(sso: Partial<SsoConfig> = {}, extra: Partial<Config
   }
   return { ...hub, tokens, ids };
 }
+
+/** Retry an assertion until it passes or `ms` runs out: for work the Hub finishes in the background. */
+export async function eventually(check: () => void | Promise<void>, ms = 5000): Promise<void> {
+  const end = Date.now() + ms;
+  for (;;) {
+    try {
+      return await check();
+    } catch (e) {
+      if (Date.now() > end) throw e;
+      await new Promise((r) => setTimeout(r, 20));
+    }
+  }
+}

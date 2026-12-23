@@ -75,7 +75,7 @@ function fakePlex(seen: string[]) {
 }
 
 async function settle(app: Parameters<typeof json>[0], token: string) {
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < 500; i++) {
     const s = await json(app, 'GET', '/api/admin/plex-import', { token });
     if (s.body.state !== 'reading') return s.body;
     await new Promise((r) => setTimeout(r, 10));

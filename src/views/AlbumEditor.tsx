@@ -93,9 +93,10 @@ export function AlbumEditor({ album, cover, onClose }: { album: Album; cover?: s
       setMsg(errText(e));
     }
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes; `ref.id` listed so it runs again when they change
   useEffect(() => {
     load();
-  }, [ref.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ref.id]);
 
   const mixed = useMemo(() => new Set(KEYS.filter((k) => songs && common(songs, k).mixed)), [songs]);
   const set = (k: Key, v: string) => {
@@ -264,12 +265,13 @@ export function AlbumHubTags({ album, onClose }: { album: Album; onClose: () => 
   const [hub, setHub] = useState<HubLists>();
   const [msg, setMsg] = useState<string>();
   const [busy, setBusy] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `album.artist`, `album.title`, `c?.itemTagsOf` change
   useEffect(() => {
     c?.itemTagsOf('album', album.artist, album.title).then((r) => {
       setStart(toLists(r.facets, ''));
       setHub(toLists(r.facets, ''));
     }, (e) => setMsg(errText(e)));
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
   const dirty = hubChanged(hub, start);
   const save = async () => {
     if (!c || !hub) return;

@@ -62,6 +62,7 @@ function NavidromeFavs({ sourceId }: { sourceId: string }) {
   const cfg = useSettings((s) => s.sources.find((x) => x.id === sourceId))!;
   const [favs, setFavs] = useState<Favs>();
   const [error, setError] = useState<string>();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `cfg`, `cfg.name` change; `sourceId` listed so it runs again when they change
   useEffect(() => {
     const src = sourceFor(cfg);
     if (!src.getFavorites) return setError(`${cfg.name} has no favorites.`);

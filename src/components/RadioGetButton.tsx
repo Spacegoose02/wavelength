@@ -29,6 +29,7 @@ export function RadioGetButton({ text, song: given, className = 'chip' }: { text
   const read = useDeemixQueue((s) => s.read);
   useFollowDeemix(sent?.via === 'deemix' && !mine);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `song` changes; keyed on `song?.title` so a new object with the same value doesn't run it again
   useEffect(() => {
     setMine(undefined);
     setQueued(false);
@@ -41,9 +42,10 @@ export function RadioGetButton({ text, song: given, className = 'chip' }: { text
     return () => {
       alive = false;
     };
-  }, [song?.artist, song?.title]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [song?.artist, song?.title]);
 
   // sent: look in the library again now and then, so the button turns into "Queue from library" once it's there
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `song` changes
   useEffect(() => {
     if (!song || !sent || mine) return;
     let alive = true;
@@ -56,7 +58,7 @@ export function RadioGetButton({ text, song: given, className = 'chip' }: { text
       alive = false;
       window.clearInterval(timer);
     };
-  }, [sent, mine]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sent, mine]);
 
   if (!song) return null;
   if (mine) {

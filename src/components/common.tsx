@@ -154,6 +154,7 @@ export const GROW_CARDS = 120;
 export function useGrowing(total: number, reset: unknown) {
   const [count, setCount] = useState(GROW_CARDS);
   const end = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `reset` listed so it runs again when they change
   useEffect(() => {
     setCount(GROW_CARDS);
   }, [reset]);
@@ -200,6 +201,7 @@ export function TrackList({ tracks, showAlbum, showCover, meta, sub, onRemove, o
   const [rows, setRows] = useState(GROW_ROWS);
   const shown = grow ? Math.max(rows, focusIdx + 1) : tracks.length;
   const endRef = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `shown`, `tracks.length` listed so it runs again when they change
   useEffect(() => {
     const end = endRef.current;
     if (!end || typeof IntersectionObserver === 'undefined') return;
@@ -210,6 +212,7 @@ export function TrackList({ tracks, showAlbum, showCover, meta, sub, onRemove, o
     return () => seen.disconnect();
   }, [shown, tracks.length]);
   const focusRef = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `focusIdx` listed so it runs again when they change
   useEffect(() => {
     // braces, not an expression body: newer Chromium (WebView2, so the Windows app) has scrollIntoView return a
     // Promise, and React calls whatever an effect returns as its cleanup, which threw and blanked the app on Back

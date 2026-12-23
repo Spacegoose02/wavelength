@@ -72,6 +72,7 @@ export function LyricsPanel({ track }: { track: Track }) {
   };
   const [extra, setExtra] = useState<{ key: string; mode?: LyricsMode; lines?: string[]; busy?: boolean; error?: string }>({ key: '' });
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `track`, `track.sourceId` change; `attempt` listed so it runs again when they change
   useEffect(() => {
     let live = true;
     setState({ key, loading: true });

@@ -129,8 +129,9 @@ Run these before pushing; the App workflow (`.github/workflows/app.yml`) runs th
 
 | Command | What it checks |
 |---|---|
+| `npm run check` | All of the below except `e2e`, for the app and the Hub, in one go. Run it before saying a change is done |
 | `npm run typecheck` | TypeScript, strict mode |
-| `npm run lint` | [Biome](https://biomejs.dev) lint rules (`biome.json`) for the app **and** the Hub. Errors fail CI; warnings (for now only missing hook dependencies) are shown but don't |
+| `npm run lint` | [Biome](https://biomejs.dev) lint rules (`biome.json`) for the app **and** the Hub. Errors fail CI, and there are no warnings: a missing or extra hook dependency is an error too (leave one out on purpose with a `biome-ignore` comment that says why) |
 | `npm test` | Vitest unit tests in `src/test/` |
 | `npm run e2e` | Builds the browser version and runs the Playwright smoke tests in `e2e/` (every sidebar page opens without a crash, phone layout). Uses the Chromium Playwright installs (`npx playwright install chromium` the first time) |
 | `cd hub && npm test` | The Hub's `node:test` suite in `hub/test/` |

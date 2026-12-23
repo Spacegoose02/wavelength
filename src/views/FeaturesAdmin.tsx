@@ -43,9 +43,10 @@ function TourSetup() {
   const [st, setSt] = useState<HubTourSettings>();
   const [key, setKey] = useState('');
   const [msg, setMsg] = useState('');
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `c.adminTours` changes
   useEffect(() => {
     c.adminTours().then(setSt).catch((e) => setMsg(errText(e)));
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
   if (!st) return msg ? <div className="errors small">{msg}</div> : null;
   const save = (b: { provider?: string; key?: string }) =>
     c.saveAdminTours(b).then((r) => { setSt(r); setKey(''); setMsg(b.key !== undefined ? (b.key ? 'Key saved' : 'Key removed') : ''); }, (e) => setMsg(errText(e)));
@@ -79,9 +80,10 @@ function SongIdSetup() {
   const [secret, setSecret] = useState('');
   const [limit, setLimit] = useState('');
   const [msg, setMsg] = useState('');
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `c.adminSongId` changes
   useEffect(() => {
     c.adminSongId().then((r) => { setSt(r); setLimit(r.monthlyLimit === null ? '' : String(r.monthlyLimit)); }).catch((e) => setMsg(errText(e)));
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
   if (!st) return msg ? <div className="errors small">{msg}</div> : null;
   const save = (b: SongIdAdminPut, done = '') =>
     c.saveAdminSongId(b).then((r) => { setSt(r); setKey(''); setSecret(''); setMsg(done); }, (e) => setMsg(errText(e)));
@@ -130,11 +132,12 @@ export function FeaturesAdminTab() {
   const [features, setFeatures] = useState<Switches | null>(null);
   const [err, setErr] = useState('');
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `c?.adminFeatures` changes
   useEffect(() => {
     c?.adminFeatures()
       .then((r) => setFeatures(r.features))
       .catch((e) => setErr(errText(e)));
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   const save = async (key: FeatureKey, patch: { on?: boolean; kids?: boolean }) => {
     if (!c || !features) return;

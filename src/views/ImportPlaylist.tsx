@@ -71,9 +71,10 @@ export function ImportPlaylist({ link: given }: { link?: string } = {}) {
   };
 
   // opened from Move from Spotify with a playlist's link: read it straight away
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `given`, `start` change
   useEffect(() => {
     if (given) void start(() => fromLink(given));
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   const visible = (rows ?? []).map((r, i) => ({ r, i })).filter(({ r }) => !hidden.track({ kind: 'track', id: '', sourceId: '', title: r.title, artist: r.artist, explicit: r.lib?.explicit }));
   const owned = visible.filter(({ r }) => r.lib).map(({ r }) => r.lib!);

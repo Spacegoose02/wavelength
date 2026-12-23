@@ -70,7 +70,7 @@ the asset work and a risk on low-end phones and the iOS WebView.
   heads. Both are in `docs/critters/` (`country-raccoon.html`, `face-sheet.html`; open them in a browser). The
   first try kept the old raccoon's proportions and read as odd; the signed-off face is a big round chibi head
   with the eyes low and wide, cheek fluff flaring out at the mask and a small central nose and mouth.
-- **Faces (done):** all six redrawn in `faces.tsx` in that style: a dark outline, radial "vinyl" shading lit
+- **Faces (done):** all six redrawn in `faces.tsx` (now `faces*.tsx`) in that style: a dark outline, radial "vinyl" shading lit
   from the upper left, a rim of stage light on the right edge (the skin's `--viz-high`), and big eyes with a
   coloured iris and two highlights. The heads turn only slightly (the eyes, brows and mouth sit a little to the
   right and the far eye is narrower), so the face still reads clearly at Now Playing size. The named parts are
@@ -84,7 +84,7 @@ the asset work and a risk on low-end phones and the iOS WebView.
   glow under the feet. On review: rim light stays on heads only (on bodies it read as a red outline); the
   green alien wears a space-age tunic, not a space suit and not bare. Heads are smaller against the body than
   in the app today.
-- **Bodies in the app (done):** `bodies.tsx` gives each species a figure: a smaller head, its top, shoulders on
+- **Bodies in the app (done):** `bodies.tsx` (now `bodies*.tsx`) gives each species a figure: a smaller head, its top, shoulders on
   the top's outer edges, sleeve width, paw size, a reach that keeps hands from stretching to the old wide body's
   instruments, and its legs, feet, neck and tail. The acts kept their poses and pivots; `Pivot` moves each arm,
   the tail and the country boot onto the figure's own joints.

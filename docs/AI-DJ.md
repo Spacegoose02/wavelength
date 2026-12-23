@@ -27,8 +27,11 @@ Everything about the DJ is kept on the Hub and changed in the app under **Settin
    **Save key**. The key goes to the Hub, which keeps it sealed (AES-256-GCM, like the other server logins) and
    never sends it to a device. The page only shows its last four characters. Press **Test** to check the key and
    the model work; it doesn't use any tokens.
-3. **Pick a model.** The default is **Claude Opus 5.5** (best picks, costs most). **Claude Sonnet 5.5** is about
-   half the price and nearly as good; **Claude Haiku 5.5** is very cheap and fine for simple asks. **How hard it
+3. **Pick a model.** The default is **Claude Opus 5.6** (best picks). **Claude Sonnet 5.6** is about
+   half the price and nearly as good; **Claude Haiku 5.5** is very cheap and fine for simple asks. **Claude Fable
+   5.2** is Anthropic's most capable model, at twice Opus's price, which a DJ rarely needs. Opus 5.6 and Fable 5.2
+   need your Anthropic organization to keep data for 30 days (the default); with zero data retention, pick
+   **Claude Opus 5.5** instead. **How hard it
    thinks** (effort) trades quality for cost and speed; *medium* is a good start. **Other model id…** takes any
    model id; enter its prices so costs are counted.
 4. **Set limits.** A **household limit** per month, and the **limit for each person** that people get when you turn
@@ -47,8 +50,8 @@ in NPM → the Hub's proxy host → **Advanced**: `proxy_read_timeout 300s;`
 
 ### Advanced
 
-- **When the model declines an answer, let Anthropic try another model.** On Claude Opus 5.5 and Sonnet 5.5 the Hub
-  asks Anthropic to retry a declined answer on another model (`fallbacks: "default"`). On by default.
+- **When the model declines an answer, let Anthropic try another model.** On Claude Opus, Sonnet and Fable 5 and later (not
+  Haiku) the Hub asks Anthropic to retry a declined answer on another model (`fallbacks: "default"`). On by default.
 - **API address.** For a gateway or proxy that speaks the Anthropic API. Empty = Anthropic's own. Server-side
   fallback is off when an address is set.
 
@@ -88,9 +91,10 @@ listener's own, or from a search).
 - **Price per 1,000 searches** (also under **Settings → AI DJ → Web**): $10 at Anthropic. Searches are counted from each call's usage
   (`server_tool_use.web_search_requests`) and added to the cost, so they count toward every limit. Pages read cost
   only their tokens.
-- Models: Opus 5.5 / 5 / 4.8 / 4.7 / 4.6 and Sonnet 5.5 / 5 / 4.6 get the newer tools (`web_search_20260209`,
-  `web_fetch_20260209`); other models (Haiku 5.5, custom ids) get the basic ones (`web_search_20250305`,
-  `web_fetch_20250910`).
+- Models: every Claude model from 4.6 on (Opus, Sonnet, Haiku, Fable, Mythos, custom ids included) gets the newer
+  tools (`web_search_20260318`, `web_fetch_20260318`); older ones and other names get the basic ones
+  (`web_search_20250305`, `web_fetch_20250910`). It goes by the model's family and version (`claudeModel` in
+  `hub/src/dj/provider.ts`), so a model that comes out later gets them without a Hub update.
 - Your Anthropic organisation must allow web search and web fetch (Console → Settings → Privacy / Feature
   settings); if it doesn't, turn the switch off here.
 
@@ -98,19 +102,22 @@ listener's own, or from a search).
 
 The Hub counts the tokens of every call and works out the cost from the prices in the settings (US$ per million
 tokens: input, output, cache read, cache write). These are estimates; your provider's bill is the real number.
-List prices built in (October 2026):
+List prices built in (December 2026):
 
 | Model | Input | Output | Cache read | Cache write |
 |---|---|---|---|---|
-| Claude Opus 5.5 | $4 | $20 | $0.20 | $5 |
-| Claude Sonnet 5.5 | $2 | $10 | $0.20 | $2.50 |
+| Claude Opus 5.6 | $4 | $20 | $0.20 | $5 |
+| Claude Sonnet 5.6 | $2 | $10 | $0.10 | $2.50 |
 | Claude Haiku 5.5 | $0.10 | $0.50 | $0.01 | $0.125 |
+| Claude Fable 5.2 | $8 | $40 | $0.20 | $10 |
+| Claude Opus 5.5 | $4 | $20 | $0.20 | $5 |
+| Claude Sonnet 5.5 | $2 | $10 | $0.10 | $2.50 |
 
 Change a price in **Settings → AI DJ → Model** when your provider's prices change.
 
 A message usually takes 2 to 6 model calls (the DJ searches, checks songs, then answers). The system prompt,
-tools and earlier turns are cached, so later steps of a chat read most of it at the cache price. Sonnet 5.5 costs
-about half of Opus 5.5 for the same chat, and a lower effort uses fewer tokens. After a few chats, **Settings →
+tools and earlier turns are cached, so later steps of a chat read most of it at the cache price. Sonnet 5.6 costs
+about half of Opus 5.6 for the same chat, and a lower effort uses fewer tokens. After a few chats, **Settings →
 AI DJ → Spending** shows what your household's use really costs, by model.
 
 Limits are checked before every call, per calendar month (the Hub's time zone):

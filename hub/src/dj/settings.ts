@@ -80,15 +80,18 @@ export interface ModelInfo {
 }
 
 /**
- * The models offered in the settings, with Anthropic's list prices (October 2026). Admins can change the prices
+ * The models offered in the settings, with Anthropic's list prices (December 2026). Admins can change the prices
  * (and add any other model id) in the settings, so costs stay right when prices change.
  */
 export const MODELS: ModelInfo[] = [
-  { id: 'claude-opus-5-5', label: 'Claude Opus 5.5', blurb: 'Smartest picks and best at long tasks. Costs the most.', price: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 } },
-  { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', blurb: 'Nearly as good, about half the price.', price: { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 } },
+  { id: 'claude-opus-5-6', label: 'Claude Opus 5.6', blurb: 'Smartest picks and best at long tasks. Needs an API key whose organization keeps data 30 days (the default).', price: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 } },
+  { id: 'claude-sonnet-5-6', label: 'Claude Sonnet 5.6', blurb: 'Nearly as good, about half the price.', price: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 } },
   { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', blurb: 'Fast and very cheap; fine for simple asks.', price: { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 } },
+  { id: 'claude-fable-5-2', label: 'Claude Fable 5.2', blurb: "Anthropic's most capable model, at twice Opus's price. More than a DJ needs.", price: { input: 8, output: 40, cacheRead: 0.2, cacheWrite: 10 } },
+  { id: 'claude-opus-5-5', label: 'Claude Opus 5.5', blurb: 'The previous Opus. Works where Opus 5.6 is refused (zero data retention).', price: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 } },
+  { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', blurb: 'The previous Sonnet.', price: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 } },
 ];
-export const DEFAULT_MODEL = 'claude-opus-5-5';
+export const DEFAULT_MODEL = 'claude-opus-5-6';
 
 export interface DjSettings {
   /** The household-wide switch. Off: nobody can use the DJ, whatever their own switch says. */

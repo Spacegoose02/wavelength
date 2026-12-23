@@ -143,6 +143,7 @@ function ConnectPanel({ onData }: { onData(b: SpotifyBundle): void }) {
     if (!c) return setStatus(null);
     c.spotifyStatus().then(setStatus, (e) => setStatus(e instanceof HubError && e.status === 404 ? null : (setError(errText(e)), null)));
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `signedIn` listed so it runs again when they change
   useEffect(refresh, [signedIn]);
 
   // the sign-in link, ready before the tap so the tap itself opens Spotify (a link's state lasts 15 minutes)
@@ -151,7 +152,7 @@ function ConnectPanel({ onData }: { onData(b: SpotifyBundle): void }) {
     if (!c || !status?.configured || !status.redirectOk) return;
     c.spotifyConnect().then((r) => setLink({ url: r.url, at: Date.now() }), (e) => setError(errText(e)));
   };
-  useEffect(fresh, [status]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(fresh, [status]);
 
   /** Ask the Hub how reading is going: nothing asked for, still working, or finished (either way). */
   const check = async (): Promise<'none' | 'working' | 'done'> => {
@@ -186,12 +187,13 @@ function ConnectPanel({ onData }: { onData(b: SpotifyBundle): void }) {
   };
 
   // something read earlier (this page was left while Spotify was open)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `check`, `poll` change
   useEffect(() => {
     if (status?.configured) void check().then((st) => { if (st === 'working') void poll(); }, () => undefined);
     return () => {
       polling.current = false;
     };
-  }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [status]);
 
   // coming back from the Spotify tab or the browser: look straight away
   useEffect(() => {

@@ -47,12 +47,13 @@ export function SoulseekTab({ initial = '', requestId }: { initial?: string; req
       if (me === run.current) setSearching(false);
     }
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `initial`, `search` change
   useEffect(() => {
     if (initial) search();
     return () => {
       run.current++;
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   const key = (f: SlskdFolder) => `${f.username}\u0000${f.folder}`;
   const get = async (f: SlskdFolder) => {

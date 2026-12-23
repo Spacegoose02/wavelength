@@ -33,10 +33,11 @@ export function PlexImport() {
     // follow a read while it runs
     if (r.state === 'reading' || r.state === 'importing') timer.current = window.setTimeout(() => void c?.plexImport().then(show, () => undefined), 1500);
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `show`, `c?.plexImport` change
   useEffect(() => {
     c?.plexImport().then(show, () => undefined);
     return () => window.clearTimeout(timer.current);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
   if (!c || !s) return null;
 
   const run = async (what: () => Promise<HubPlexImport>, done?: (r: HubPlexImport) => string) => {

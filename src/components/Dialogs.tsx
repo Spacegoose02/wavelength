@@ -52,6 +52,7 @@ function Dialog({ req }: { req: DialogRequest }) {
     else req.resolve();
   };
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `cancel`, `danger`, `req.kind` change
   useEffect(() => {
     before.current = document.activeElement;
     // a risky question starts on Cancel, so a stray Enter or OK press on the remote doesn't do it
@@ -71,7 +72,7 @@ function Dialog({ req }: { req: DialogRequest }) {
       window.removeEventListener('keydown', onKey, true);
       (before.current as HTMLElement | null)?.focus?.();
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   const label = req.kind === 'tell' ? 'Message' : req.message.split('\n')[0].slice(0, 80);
   return (

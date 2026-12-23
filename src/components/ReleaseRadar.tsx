@@ -80,6 +80,7 @@ export function RadarStrip({ onSeeAll }: { onSeeAll: () => void }) {
   const signedIn = useHub((s) => !!s.token);
   const supported = useFollows((s) => s.supported);
   const radar = useFollows((s) => s.radar);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `radar` changes
   useEffect(() => {
     if (signedIn && !radar) void loadRadar();
   }, [signedIn]);
@@ -211,6 +212,7 @@ function Suggestions() {
   const aiOff = useAiHiddenInDiscover();
 
   // worked out again when you follow or unfollow someone (the Hub keeps them a few hours otherwise)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `follows` listed so it runs again when they change
   useEffect(() => {
     let alive = true;
     hubClient()?.radarSuggestions()

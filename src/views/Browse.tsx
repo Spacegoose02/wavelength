@@ -159,14 +159,18 @@ function Slice({ albums, artists, tree, q }: { albums: Album[]; artists: ReturnT
   const found = genre ? findGenre(tree, genre) : undefined;
   const top = found?.parent ?? found?.node;
   const pick = found?.node.genre ?? genre;
-  const shown = useMemo(() => queryAlbums(albums, { ...tags, genre: pick, decade }, sort), [albums, pick, decade, sort, q.style, q.mood, q.collection]); // eslint-disable-line react-hooks/exhaustive-deps
-  const inGenre = useMemo(() => queryAlbums(albums, { ...tags, genre: pick }), [albums, pick, q.style, q.mood, q.collection]); // eslint-disable-line react-hooks/exhaustive-deps
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `tags` changes; `q.style`, `q.mood`, `q.collection` listed so it runs again when they change
+  const shown = useMemo(() => queryAlbums(albums, { ...tags, genre: pick, decade }, sort), [albums, pick, decade, sort, q.style, q.mood, q.collection]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `tags` changes; `q.style`, `q.mood`, `q.collection` listed so it runs again when they change
+  const inGenre = useMemo(() => queryAlbums(albums, { ...tags, genre: pick }), [albums, pick, q.style, q.mood, q.collection]);
   const decades = useMemo(() => decadeCounts(inGenre), [inGenre]);
   // with no genre picked: the genres of what's shown
   const decadeGenres = useMemo(() => (genre ? [] : genreTree(shown).slice(0, 16)), [genre, shown]);
-  const people = useMemo(() => queryArtists(artists, albums, { ...tags, genre: pick, decade }, 'albums').slice(0, 12), [artists, albums, pick, decade, q.style, q.mood, q.collection]); // eslint-disable-line react-hooks/exhaustive-deps
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `tags` changes; `q.style`, `q.mood`, `q.collection` listed so it runs again when they change
+  const people = useMemo(() => queryArtists(artists, albums, { ...tags, genre: pick, decade }, 'albums').slice(0, 12), [artists, albums, pick, decade, q.style, q.mood, q.collection]);
   // styles and moods within this slice, to narrow it (not the one already picked)
-  const narrow = useMemo(() => (['style', 'mood'] as const).map((f) => [f, q[f] ? [] : tagCounts(shown, f).slice(0, 16)] as const), [shown, q.style, q.mood]); // eslint-disable-line react-hooks/exhaustive-deps
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `q` changes; keyed on `q.mood` so a new object with the same value doesn't run it again
+  const narrow = useMemo(() => (['style', 'mood'] as const).map((f) => [f, q[f] ? [] : tagCounts(shown, f).slice(0, 16)] as const), [shown, q.style, q.mood]);
   const title = [q.collection, found?.node.label ?? genre, q.style, q.mood, decade !== undefined ? decadeLabel(decade) : ''].filter(Boolean).join(' · ');
   const picked = (['collection', 'style', 'mood'] as const).filter((f) => q[f]);
 

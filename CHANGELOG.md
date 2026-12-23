@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.74.0
+- **Pausing radio works again.** Since 0.73.1 a paused station kept downloading, so play carried on from where you
+  paused (minutes behind), and after a long pause it played a few minutes of old audio and then stopped. Now a pause
+  of up to a minute carries on where you were, and a longer one starts the station again, live, and stops the download
+  while it's paused (`LIVE_PAUSE_KEEP_MS` in `src/store/player.ts`). Stations on the plain player get the same.
+- **Rewind radio, then Go live.** MP3 and AAC stations keep the last minute: **−15** goes back 15 seconds (headphone
+  and lock screen "back" too), the seek bar drags within that minute, and **LIVE** turns into how far behind you are,
+  which takes you back to live when pressed (`range()` in `src/player/liveStream.ts`, `LiveBadge` in
+  `src/components/PlayerClock.tsx`). See [Pausing and rewinding radio](docs/USER-GUIDE.md#pausing-and-rewinding-radio).
+- **A dropped radio connection is picked up again.** A Wi-Fi blip or a station restarting used to end the station
+  quietly (since 0.73.1, the player moved on to the next thing in the queue). The app now calls the station again up
+  to three times while playing on from its buffer, and if it still can't reach it, says **The station stopped
+  sending** (`RECONNECTS` in `src/player/liveStream.ts`, `songEnded` in `src/store/player.ts`).
+- **Let Claude play your music: the Hub is an MCP server.** Give an AI assistant a token of its own (**Settings →
+  Account → AI assistants**) and add `https://<your hub>/mcp` to it, and it can search your library, see your open
+  devices, play songs, albums and playlists on them, pause, skip and turn them down, and tell you what you've been
+  listening to, as you. Kid profiles can't make one, and an assistant only ever sees its person's own players and
+  playlists (`hub/src/routes/mcp.ts`, `playSongs` in `src/lib/remote.ts`). See [MCP server](docs/HUB.md#mcp-server).
+- **AI DJ: Claude Opus 5.6, Sonnet 5.6 and Fable 5.2.** They're in the model list (Opus 5.6 is the new default for a
+  new setup; a Hub that already picked a model keeps it), with their prices. Sonnet's cache-read price is now $0.10,
+  as Anthropic charges. A model id typed in by hand no longer quietly loses features: the newer web search and fetch
+  tools and the refusal fallback now go by the model's family and version rather than a fixed list
+  (`claudeModel` in `hub/src/dj/provider.ts`). See [AI-DJ.md](docs/AI-DJ.md#setting-it-up-admins).
+- **For developers:** a `CLAUDE.md` in the root and in `hub/` gives AI coding tools the commands and house rules, and
+  `npm run check` runs every check for the app and the Hub in one go. The five biggest files are split up:
+  `HubSettings.tsx` (into `HubSignIn`, `HubAccount`, `HubUsers`, `HubKids`), `Settings.tsx` (`SettingsSources`,
+  `SettingsDownloads`, `SettingsLook`), the Hub client's types (`src/sources/hubTypes.ts`), and the critters' faces and
+  bodies (`faces*.tsx`, `bodies*.tsx`); the old files re-export everything, so imports didn't change. Lint has no
+  warnings left: the 210 hook dependency lists Biome flagged each say why they're written that way, and the rule is
+  an error from now on, so a new one can't slip in.
+
 ## 0.73.1
 - **Radio stations start at once on Windows (for real this time).** Every live station, SUB/WAVE included, still sat
   on **BUF** for about 40 seconds in 0.73.0. Measured in the app: the stream arrives in milliseconds, but Chromium 159

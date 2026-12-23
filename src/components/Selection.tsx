@@ -11,7 +11,8 @@ import { useMemo, useRef, useState, type ReactNode } from 'react';
 export function useSelection<T>(items: T[], keyOf: (x: T) => string) {
   const [order, setOrder] = useState<string[] | null>(null);
   const last = useRef<string | undefined>(undefined);
-  const byKey = useMemo(() => new Map(items.map((x) => [keyOf(x), x])), [items]); // eslint-disable-line react-hooks/exhaustive-deps
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `keyOf` changes
+  const byKey = useMemo(() => new Map(items.map((x) => [keyOf(x), x])), [items]);
   const picked = useMemo(() => new Set(order ?? []), [order]);
   // ticked and still on screen (a filter can hide some), in the order they were ticked
   const chosen = useMemo(() => (order ?? []).flatMap((k) => (byKey.has(k) ? [byKey.get(k)!] : [])), [order, byKey]);

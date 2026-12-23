@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { FastifyInstance } from 'fastify';
 import { openDb } from '../src/db.ts';
 import { ReleaseRadar } from '../src/radar.ts';
 import { json, seeded } from './helpers.ts';
@@ -53,7 +54,8 @@ test('following by name picks the same-name artist with the most fans, not the f
 const ymd = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const album = (id: number, title: string, released: string, extra: Record<string, unknown> = {}) =>
   ({ id, title, release_date: released, record_type: 'album', cover_medium: `https://img.test/a${id}.jpg`, link: `https://www.deezer.com/album/${id}`, ...extra });
-const settle = () => new Promise((r) => setTimeout(r, 20));
+/** Wait for the radar's lookups (a follow starts one in the background) instead of guessing how long they take. */
+const settle = (radar: ReleaseRadar | FastifyInstance) => ('idle' in radar ? radar : radar.hubRadar).idle();
 
 test('people follow artists and see their new releases', async (t) => {
   const dz = fakeDeezer(t);
@@ -71,7 +73,7 @@ test('people follow artists and see their new releases', async (t) => {
   assert.equal(f.status, 201);
   assert.deepEqual({ id: f.body.follow.id, name: f.body.follow.name, picture: f.body.follow.picture }, { id: 27, name: 'Daft Punk', picture: 'https://img.test/27.jpg' });
   assert.equal((await json(app, 'POST', '/api/radar/follows', { token: tokens.member, body: { name: 'Nobody Here' } })).status, 404);
-  await settle();
+  await settle(app);
 
   const r = await json(app, 'GET', '/api/radar', { token: tokens.member });
   assert.deepEqual(r.body.follows.map((x: { name: string }) => x.name), ['Daft Punk']);
@@ -83,12 +85,12 @@ test('people follow artists and see their new releases', async (t) => {
   // a kid can follow too; everyone's list is their own
   assert.equal((await json(app, 'POST', '/api/radar/follows', { token: tokens.kid, body: { id: 99, name: 'Daft Punk Tribute Band' } })).status, 201);
   assert.deepEqual((await json(app, 'GET', '/api/radar', { token: tokens.admin })).body.follows, []);
-  await settle();
+  await settle(app);
 
   // a second app following the same artist doesn't ask Deezer about them again
   const before = dz.calls.filter((c) => c.startsWith('/artist/27/albums')).length;
   assert.equal((await json(app, 'POST', '/api/radar/follows', { token: tokens.admin, body: { id: 27, name: 'Daft Punk' } })).status, 201);
-  await settle();
+  await settle(app);
   assert.equal(dz.calls.filter((c) => c.startsWith('/artist/27/albums')).length, before);
 
   assert.equal((await json(app, 'DELETE', '/api/radar/follows/27', { token: tokens.member })).status, 200);
@@ -105,7 +107,7 @@ test('a release that turns up later is news for the people who followed before i
 
   dz.albums[7] = [album(10, 'Last Month', ymd(now - 20 * DAY))];
   radar.follow(1, { id: 7, name: 'Band' });
-  await settle();
+  await settle(radar);
   const notices = () => db.prepare('SELECT user_id, title, body FROM notifications ORDER BY id').all().map((r) => ({ ...r }));
   assert.deepEqual(notices(), [], 'the first look only fills the list');
 
@@ -202,7 +204,7 @@ test('announced releases show as coming soon, and get a notice when first found'
   const radar = new ReleaseRadar(db, { now: () => now, gapMs: 0 });
   dz.albums[7] = [];
   radar.follow(1, { id: 7, name: 'Band' });
-  await settle();
+  await settle(radar);
   now += 13 * 60 * 60_000;
   dz.albums[7] = [album(20, 'Next Month', ymd(now + 30 * DAY)), album(21, 'Too Far', ymd(now + 200 * DAY))];
   await radar.checkDue();
@@ -221,7 +223,7 @@ test('auto-get turns new releases into requests, once, and only ones found after
   dz.artists = [{ id: 27, name: 'Daft Punk' }];
   const { app, db, tokens } = await seeded();
   assert.equal((await json(app, 'POST', '/api/radar/follows', { token: tokens.member, body: { id: 27, name: 'Daft Punk' } })).status, 201);
-  await settle();
+  await settle(app);
   assert.equal((await json(app, 'PATCH', '/api/radar/follows/27', { token: tokens.member, body: { autoGet: 'yes' } })).status, 400);
   assert.equal((await json(app, 'PATCH', '/api/radar/follows/99', { token: tokens.member, body: { autoGet: true } })).status, 404);
   const on = await json(app, 'PATCH', '/api/radar/follows/27', { token: tokens.member, body: { autoGet: true } });
@@ -249,7 +251,7 @@ test('the weekly mix mixes new releases with suggested artists\' hits, and keeps
   dz.albums[7] = [album(30, 'Fresh LP', ymd(now - 2 * DAY))];
   dz.related[7] = [{ id: 8, name: 'Similar' }];
   radar.follow(1, { id: 7, name: 'Band' });
-  await settle();
+  await settle(radar);
   const mix = await radar.weeklyMix(1);
   assert.equal(mix.week, '2026-10-30');
   assert.deepEqual(mix.tracks.map((x) => x.title), ['Track of 30', 'Hit by 8', 'Second of 30']);

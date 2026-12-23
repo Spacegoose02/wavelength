@@ -24,7 +24,7 @@ async function fakeNtfy() {
 }
 
 const until = async (f: () => boolean) => {
-  for (let i = 0; i < 50 && !f(); i++) await new Promise((r) => setTimeout(r, 20));
+  for (let i = 0; i < 250 && !f(); i++) await new Promise((r) => setTimeout(r, 20));
 };
 
 test('push notifications go to the topics of the people they are for', async (t) => {

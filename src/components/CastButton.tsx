@@ -9,6 +9,7 @@ export function CastButton({ className = 'tbtn small' }: { className?: string })
   const { targets, searching, active, error } = useCast();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `targets.length` changes
   useEffect(() => {
     if (!open) return;
     if (!targets.length) void discover();
@@ -20,7 +21,7 @@ export function CastButton({ className = 'tbtn small' }: { className?: string })
       document.removeEventListener('mousedown', click);
       document.removeEventListener('keydown', key);
     };
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open]);
   if (!canCast || (!on && !active)) return null;
   const label = active ? `Casting to ${active.name}` : 'Cast to a speaker';
   return (

@@ -57,6 +57,7 @@ function useLoad<T>(fn: () => Promise<T>, deps: unknown[]) {
   const [data, setData] = useState<T>();
   const [error, setError] = useState<string>();
   const [nonce, setNonce] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `fn` changes; `nonce` listed so it runs again when they change
   useEffect(() => {
     let alive = true;
     fn()

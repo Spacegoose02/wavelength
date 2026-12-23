@@ -67,13 +67,14 @@ export function SongIdSheet({ from, onClose }: { from: ListenFrom; onClose(): vo
   };
 
   // start listening straight away; stop when the sheet closes
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `from`, `playingHere`, `start` change
   useEffect(() => {
     void start(from === 'playing' && !playingHere ? 'mic' : from);
     return () => {
       run.current++;
       clip.current?.cancel();
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -148,6 +149,7 @@ export function SongIdSheet({ from, onClose }: { from: ListenFrom; onClose(): vo
 function Found({ song, onClose }: { song: Named; onClose(): void }) {
   const [mine, setMine] = useState<Track | null>();
   const [queued, setQueued] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `song` changes; keyed on `song.at` so a new object with the same value doesn't run it again
   useEffect(() => {
     setMine(undefined);
     setQueued(false);
@@ -156,7 +158,7 @@ function Found({ song, onClose }: { song: Named; onClose(): void }) {
     return () => {
       alive = false;
     };
-  }, [song.at]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [song.at]);
   const year = song.released?.slice(0, 4);
   const p = usePlayer.getState();
   return (

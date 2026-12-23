@@ -58,6 +58,7 @@ function CoverPicker({ coverKey, name, tracks, auto, onClose }: { coverKey: stri
     return out;
   }, [tracks]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `onClose` changes
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', esc);

@@ -70,6 +70,7 @@ export interface RigOptions {
 export function useCritterRig(root: RefObject<SVGSVGElement | null>, frame: (f: RigFrame) => void, opts: RigOptions = {}) {
   const { nod: nodScale = 10, talk = true, still = false } = opts;
   const q = useVizProfile();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `root.current`, `frame`, `nodScale`, `talk` change
   useEffect(() => {
     const svg = root.current!;
     const cache = new Map<string, SVGElement | null>();

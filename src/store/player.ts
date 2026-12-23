@@ -12,7 +12,7 @@ import { useLibrary } from './library';
 import { offlinePlaybackUrl, trackKey, useOffline } from './offline';
 import { isAndroid } from '../lib/platform';
 import { replayGainFactor } from '../player/replayGain';
-import { openLiveFeed } from '../player/liveStream';
+import { openLiveFeed, type LiveFeed } from '../player/liveStream';
 import { planTransition, toNextBeat, type SoundInfo, type Transition } from '../player/automix';
 import { featuresFor } from '../lib/sonic';
 import { featureOn } from '../lib/features';
@@ -48,6 +48,11 @@ export interface PlayerState {
   queueBy: QueueBy;
   /** The queue ran out: the last song finished (or couldn't play) and nothing came after it. */
   ranOut: boolean;
+  /**
+   * Live radio held in a rewind buffer (player/liveStream.ts): how far behind the live edge you're listening, and how
+   * far back you can go. Undefined for a station playing as a plain stream, and for everything else.
+   */
+  live?: { behind: number; back: number };
   /** No signal: the music server can't be reached, so saved songs are standing in (lib/deadZone.ts). */
   noSignal: boolean;
   current(): Track | undefined;
@@ -60,8 +65,10 @@ export interface PlayerState {
   next(): void;
   prev(): void;
   seek(t: number): void;
-  /** Jump `seconds` back (negative) or on, across an audiobook's files when it has several. */
+  /** Jump `seconds` back (negative) or on, across an audiobook's files when it has several; on radio, within its rewind buffer. */
   skipBy(seconds: number): void;
+  /** Radio you've rewound or paused: back to what the station is playing now. */
+  goLive(): void;
   setVolume(v: number): void;
   toggleShuffle(): void;
   cycleRepeat(): void;
@@ -259,6 +266,7 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
       pendingResume = undefined;
       return resume();
     }
+    if (engine.el.paused && liveIsStale()) return void loadCurrent();
     if (engine.el.paused) engine.play();
     else engine.pause();
   },
@@ -297,11 +305,19 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
   },
   skipBy(seconds) {
     const t = get().current();
-    if (!t || t.kind === 'radio' || pendingResume) return;
+    if (t?.kind === 'radio') return liveSkip(seconds);
+    if (!t || pendingResume) return;
     const pos = engine.el.currentTime;
     if (t.kind === 'book') return seekBook((t.bookOffset ?? 0) + pos + seconds);
     const dur = engine.el.duration || t.duration || 0;
     get().seek(Math.max(0, dur ? Math.min(dur - 1, pos + seconds) : pos + seconds));
+  },
+  goLive() {
+    if (get().current()?.kind !== 'radio') return;
+    if (liveIsStale()) return void loadCurrent();
+    const r = liveFeed?.range();
+    if (r) engine.seek(Math.max(r.start, r.end - LIVE_EDGE_S));
+    if (engine.el.paused) engine.play();
   },
   setVolume(v) {
     engine.setVolume(v);
@@ -354,7 +370,9 @@ function begin(t: Track, startAt: number) {
   scrobbled = false;
   listened = 0;
   waitingForSignal = false;
-  usePlayer.setState({ position: startAt, duration: t.duration ?? 0, error: undefined, liveTitle: undefined, liveCover: undefined, buffering: true, ranOut: false });
+  usePlayer.setState({ position: startAt, duration: t.duration ?? 0, error: undefined, liveTitle: undefined, liveCover: undefined, live: undefined, buffering: true, ranOut: false });
+  liveStale = false;
+  window.clearTimeout(livePauseTimer);
   armStallWatch(false);
   updateMediaSession(t);
   watchNowPlaying(t);
@@ -470,11 +488,16 @@ async function loadCurrent(startAt = 0) {
       const feed = await openLiveFeed(ready.streamUrl, () => engine.el.currentTime);
       if (token !== loadSeq) return feed?.stop();
       if (feed) {
+        liveFeed = feed;
+        const release = () => {
+          feed.stop();
+          if (liveFeed === feed) liveFeed = undefined;
+        };
         try {
-          await engine.load(feed.url, 0, true, { live: true, noFallback: true, release: feed.stop });
+          await engine.load(feed.url, 0, true, { live: true, noFallback: true, release });
           return;
         } catch {
-          feed.stop(); // didn't start: the station's own address below
+          release(); // didn't start: the station's own address below
           if (token !== loadSeq) return;
         }
       }
@@ -545,6 +568,67 @@ function skipOrStop(message: string) {
     // the person picked something else meanwhile
     if (seq === loadSeq) usePlayer.getState().next();
   }, 2000);
+}
+
+// ---- live radio: pause, rewind, go live ---------------------------------------
+
+/** The station fed through MediaSource (player/liveStream.ts) that's loaded now, for rewinding. */
+let liveFeed: LiveFeed | undefined;
+/** Radio paused so long that what's buffered is old news: play reloads the station instead of resuming. */
+let liveStale = false;
+let livePauseTimer: number | undefined;
+/**
+ * Radio paused longer than this goes stale. A feed keeps downloading while paused (that's what lets a short pause
+ * resume where it stopped), so it's let go then too, rather than filling memory and using data for nothing.
+ */
+export const LIVE_PAUSE_KEEP_MS = 60_000;
+/** "Go live" lands this far before the newest audio, so it doesn't run dry and stall at once. */
+const LIVE_EDGE_S = 1.5;
+
+/** The radio station loaded now was paused so long it should be reloaded rather than resumed. */
+function liveIsStale() {
+  return liveStale && usePlayer.getState().current()?.kind === 'radio' && !engine.isRemote();
+}
+
+/** Radio paused: after LIVE_PAUSE_KEEP_MS still paused, stop downloading and mark it stale. */
+function livePaused() {
+  window.clearTimeout(livePauseTimer);
+  if (usePlayer.getState().current()?.kind !== 'radio' || engine.isRemote()) return;
+  const seq = loadSeq;
+  livePauseTimer = window.setTimeout(() => {
+    if (seq !== loadSeq || !engine.el.paused) return;
+    liveStale = true;
+    liveFeed?.stop();
+    liveFeed = undefined;
+    usePlayer.setState({ live: undefined });
+  }, LIVE_PAUSE_KEEP_MS);
+}
+
+/** Radio started playing again: resume from the buffer, or reload the station when it's gone stale. */
+function livePlaying() {
+  window.clearTimeout(livePauseTimer);
+  if (liveIsStale()) void loadCurrent();
+}
+
+/** Move within a station's rewind buffer: back (negative) or on, never past the live edge. */
+function liveSkip(seconds: number) {
+  if (liveIsStale()) return void loadCurrent();
+  const r = liveFeed?.range();
+  if (!r) return;
+  const at = Math.min(r.end - LIVE_EDGE_S, Math.max(r.start, engine.el.currentTime + seconds));
+  engine.seek(at);
+  liveClock();
+}
+
+/** How far behind live, and how far back there is to go, for the LCD and the Go live button. */
+function liveClock() {
+  const r = liveFeed?.range();
+  const prev = usePlayer.getState().live;
+  if (!r) return prev && usePlayer.setState({ live: undefined });
+  const now = engine.el.currentTime;
+  // whole seconds, so the store changes once a second rather than with every chunk
+  const live = { behind: Math.max(0, Math.round(r.end - now)), back: Math.max(0, Math.floor(now - r.start)) };
+  if (prev?.behind !== live.behind || prev?.back !== live.back) usePlayer.setState({ live });
 }
 
 // ---- dead zones: a stream that stops coming ----------------------------------
@@ -700,6 +784,7 @@ engine.on('timeupdate', (_, el) => {
   lastTick = now;
   usePlayer.setState({ position: now });
   if (!t) return;
+  if (t.kind === 'radio') liveClock();
   // a clip playing on well past its length has really ended
   if (isClip(t) && now > (t.duration || 30) + 2 && clipOver(t, 0)) return;
   const dur = el.duration || t.duration || 0;
@@ -729,7 +814,10 @@ engine.on('timeupdate', (_, el) => {
 engine.on('durationchange', (_, el) => {
   if (Number.isFinite(el.duration)) usePlayer.setState({ duration: el.duration });
 });
-engine.on('play', () => usePlayer.setState({ playing: true }));
+engine.on('play', () => {
+  usePlayer.setState({ playing: true });
+  livePlaying();
+});
 engine.on('playing', () => {
   failStreak = 0;
   armStallWatch(false);
@@ -742,7 +830,10 @@ engine.on('waiting', () => {
   usePlayer.setState({ buffering: true });
   armStallWatch(true);
 });
-engine.on('pause', () => usePlayer.setState({ playing: false }));
+engine.on('pause', () => {
+  usePlayer.setState({ playing: false });
+  livePaused();
+});
 engine.on('error', (_, el) => failed(`Playback failed (code ${el.error?.code ?? '?'})`));
 engine.on('ended', (_, el) => songEnded(el));
 
@@ -758,6 +849,9 @@ function songEnded(el: HTMLAudioElement) {
     lastSync = Date.now();
     markEnded(ended);
   }
+  // a station doesn't end: it dropped and couldn't be reopened (player/liveStream.ts). Say so, rather than move
+  // on to the next thing in the queue (or stop) without a word
+  if (ended?.kind === 'radio') return failed('The station stopped sending');
   if (stopAfterTrack) {
     const done = stopAfterTrack;
     stopAfterTrack = undefined;
@@ -838,7 +932,7 @@ function updateMediaSession(t: Track, live?: string, cover?: string) {
 
 if ('mediaSession' in navigator) {
   const ms = navigator.mediaSession;
-  ms.setActionHandler('play', () => (pendingResume ? usePlayer.getState().toggle() : engine.play()));
+  ms.setActionHandler('play', () => (pendingResume || liveIsStale() ? usePlayer.getState().toggle() : engine.play()));
   ms.setActionHandler('pause', () => engine.pause());
   ms.setActionHandler('nexttrack', () => usePlayer.getState().next());
   ms.setActionHandler('previoustrack', () => usePlayer.getState().prev());

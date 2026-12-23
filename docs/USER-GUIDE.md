@@ -64,6 +64,7 @@ notes at the end of each section and [SOURCES.md](SOURCES.md).
 - [Editing your radio stations](#editing-your-radio-stations)
 - [Running a SUB/WAVE station](#running-a-subwave-station)
 - [Song titles on radio](#song-titles-on-radio)
+- [Pausing and rewinding radio](#pausing-and-rewinding-radio)
 - [Profiles with a Wavelength Hub](#profiles-with-a-wavelength-hub)
 - [Listening with the screen off (Android)](#listening-with-the-screen-off-android)
 - [Updates](#updates)
@@ -2327,7 +2328,8 @@ Settings is split into tabs: **Account** (Wavelength Hub sign-in), **Users**, **
 yt-dlp), **Themes**, **Discover** (charts) and **Updates**. Links elsewhere open the right tab: **Edit charts** on
 Discover opens Discover, and the Settings link in Downloads opens Downloads.
 
-> **Developer notes.** `src/views/Settings.tsx`, one component per tab. The route can name a tab:
+> **Developer notes.** `src/views/Settings.tsx`, one component per tab (Sources, Downloads and Look in
+> `Settings<Tab>.tsx`). The route can name a tab:
 > `go({ view: 'settings', tab: 'themes' })` (`SettingsTab` in `store/ui.ts`).
 
 ## Editing your radio stations
@@ -2533,6 +2535,35 @@ catch up before pressing **Get this song**.
 
 Above the directory, **Radio → Stations for you** lists popular stations in the three genres you have the most
 music in (from your Navidrome library's genre counts, so tidy genres help). It shows when you're not searching.
+
+## Pausing and rewinding radio
+
+Most stations (MP3 and AAC ones, which is nearly all of them) keep the last minute or so of what you've heard, so
+you can go back:
+
+- **−15** (where shuffle usually is, on the player bar and in Now Playing) goes back 15 seconds. The headphone and
+  lock screen "back" buttons do the same.
+- The **seek bar** shows how much there is to go back to. Drag it to anywhere in that minute.
+- Once you're behind, **LIVE** turns into how far behind you are (`-0:15` on the player bar, **GO LIVE** by the seek
+  bar). Press it to jump back to what the station is playing now.
+
+**Pause** works the same way: press play within a minute and it carries on where you stopped, a little behind live.
+Leave it paused for longer and play starts the station again, live, rather than playing you old news. A long pause
+also stops the download, so a paused station doesn't use data.
+
+**If the connection drops** (a Wi-Fi blip, the station restarting), the app calls the station again up to three times,
+playing on from what it has meanwhile, so you usually don't notice. If the station still doesn't answer, the player
+says **The station stopped sending** instead of going quiet.
+
+Ogg and HLS stations, and the few that only play as a plain stream, can't rewind: their bar sits full and the
+−15 button isn't there.
+
+> **Developer notes.** The rewind buffer is the MediaSource feed in `player/liveStream.ts` (`KEEP_BEHIND_S`, its
+> `range()`, and `RECONNECTS` with 1, 2 and 4 seconds between tries). `store/player.ts` keeps it as `liveFeed`,
+> publishes `live: { behind, back }` from `timeupdate`, and handles `skipBy` and `goLive` for radio. A pause longer
+> than `LIVE_PAUSE_KEEP_MS` lets the feed go and marks the station stale, so the next play reloads it; that also
+> covers stations on the plain player. A station's `ended` is reported as a failure (`songEnded`), never a reason
+> to move on to the next item. `LiveBadge` and `LiveSeek` are in `components/PlayerClock.tsx`.
 
 ## Profiles with a Wavelength Hub
 
@@ -3233,8 +3264,8 @@ most-played artist). Tap it to open **Rewind**.
 > side is `src/lib/inbox.ts` (badge counts, `requestMusic`, share snapshots; cover links carrying a login are
 > left out), `src/components/ShareButton.tsx` and `src/views/Inbox.tsx`.
 
-> **Developer notes.** `src/views/HubSettings.tsx` (Account and Users tabs), `src/sources/hub.ts` (typed API
-> client), `src/store/hub.ts` (signed-in profile, persisted as `tonearm.hub`; `useCan(perm)` is true for
+> **Developer notes.** `src/views/HubSettings.tsx` and the files split from it (`HubSignIn`, `HubAccount`, `HubUsers`, `HubKids`),
+> `src/sources/hub.ts` (typed API client, its types in `hubTypes.ts`), `src/store/hub.ts` (signed-in profile, persisted as `tonearm.hub`; `useCan(perm)` is true for
 > everything when no Hub is signed in), `src/lib/hubSync.ts` (settings sync: per-key last-writer-wins with
 > change times in `tonearm.hubStamps`, pushed 2 s after a change). Add a setting to sync by adding its
 > `useSettings` key to `SYNCED`. The Hub side is documented in [HUB.md](HUB.md).

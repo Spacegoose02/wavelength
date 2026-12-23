@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { HubClient, HubError, type HubPickProfile, type HubPickResponse } from '../sources/hub';
+import { type HubClient, HubError, type HubPickProfile, type HubPickResponse } from '../sources/hub';
 import { thisDevice, useHub } from '../store/hub';
 import { stopWebSso } from '../lib/webHub';
 
@@ -23,6 +23,7 @@ export function FamilyPicker({ client, pick, onCancel }: { client: HubClient; pi
   }, [pick]);
 
   // the picker again, from the saved family sign-in
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `family`, `onCancel` change; keyed on `family?.token` so a new object with the same value doesn't run it again
   useEffect(() => {
     if (pick || !family) return;
     client.family(family.token).then(
@@ -39,7 +40,7 @@ export function FamilyPicker({ client, pick, onCancel }: { client: HubClient; pi
         } else setErr(String((e as Error)?.message ?? e));
       },
     );
-  }, [client, pick, family?.token]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [client, pick, family?.token]);
 
   const go = async (p: HubPickProfile, e?: FormEvent) => {
     e?.preventDefault();

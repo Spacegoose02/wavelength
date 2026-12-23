@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { DjRequest, DjResponse, ProviderFactory } from '../src/dj/provider.ts';
+import { claudeModel, hasNewWebTools, takesFallbacks, type DjRequest, type DjResponse, type ProviderFactory } from '../src/dj/provider.ts';
 import { json, seeded } from './helpers.ts';
 
 /** A provider that answers from a script and remembers what it was sent. */
@@ -94,7 +94,7 @@ test('AI DJ: app tools go to the app, Hub tools run on the Hub, costs are counte
   const chatId = r.body.chat.id;
   assert.equal(r.body.chat.title, 'Play some Fleetwood Mac');
   assert.equal(script.seen[0].apiKey, 'sk-ant-xyz9');
-  assert.equal(script.seen[0].model, 'claude-opus-5-5', 'Opus 5.5 by default');
+  assert.equal(script.seen[0].model, 'claude-opus-5-6', 'Opus 5.6 by default');
 
   assert.equal((await json(app, 'POST', '/api/dj/chat', { token: tokens.member, body: { chatId, message: 'hurry' } })).status, 409, 'waiting for the app');
   assert.equal((await json(app, 'GET', `/api/dj/chats/${chatId}`, { token: tokens.admin })).status, 403, 'not switched on for the admin');
@@ -132,7 +132,7 @@ test('AI DJ: app tools go to the app, Hub tools run on the Hub, costs are counte
   const mia = admin.body.users.find((u: { id: number }) => u.id === ids.member);
   assert.equal(mia.calls, 4);
   assert.ok(mia.spent > 0);
-  assert.equal(admin.body.month.byModel[0].model, 'claude-opus-5-5');
+  assert.equal(admin.body.month.byModel[0].model, 'claude-opus-5-6');
 
   // the monthly limit stops the next message
   await json(app, 'PUT', `/api/admin/dj/users/${ids.member}`, { token: tokens.admin, body: { monthlyLimit: 0.01 } });
@@ -414,4 +414,15 @@ test('voice requests: the Hub turns a recording into words with Whisper or OpenA
   assert.equal(calls.at(-1)?.url, 'https://api.openai.com/v1/audio/transcriptions');
   assert.equal(calls.at(-1)?.auth, 'Bearer sk-openai-secret-9876');
   assert.equal(calls.at(-1)?.model, 'gpt-4o-mini-transcribe');
+});
+
+test('AI DJ: newer web tools and the refusal fallback go by model family and version, so new models get them', () => {
+  assert.deepEqual(claudeModel('claude-opus-5-6'), { family: 'opus', version: 5.6 });
+  assert.deepEqual(claudeModel('claude-opus-4-5-20251101'), { family: 'opus', version: 4.5 });
+  assert.deepEqual(claudeModel('claude-sonnet-5'), { family: 'sonnet', version: 5 });
+  assert.equal(claudeModel('gpt-5'), undefined);
+  for (const id of ['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-fable-5-2', 'claude-haiku-5-5', 'claude-opus-4-6', 'claude-opus-7-1']) assert.ok(hasNewWebTools(id), id);
+  for (const id of ['claude-haiku-4-5', 'claude-opus-4-5-20251101', 'llama3']) assert.ok(!hasNewWebTools(id), id);
+  for (const id of ['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-fable-5-2', 'claude-opus-5', 'claude-mythos-5-2']) assert.ok(takesFallbacks(id), id);
+  for (const id of ['claude-haiku-5-5', 'claude-opus-4-8', 'claude-sonnet-4-6', 'custom-model']) assert.ok(!takesFallbacks(id), id);
 });
