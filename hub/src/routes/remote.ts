@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { Ctx } from '../app.ts';
+import type { IndexedSong } from '../api/library.ts';
 import { audit } from '../audit.ts';
 import { createDevice } from '../devices.ts';
 import { clientIp, HttpError, signedIn } from '../http.ts';
@@ -21,16 +22,51 @@ import { clientIp, HttpError, signedIn } from '../http.ts';
 const webUrl = (v: unknown) => (typeof v === 'string' && /^https?:\/\//i.test(v) && v.length <= 2000 ? v : undefined);
 
 export const HA_PLATFORM = 'homeassistant';
+/** An AI assistant using the Hub's MCP server (routes/mcp.ts): like Home Assistant, a controller, never a player. */
+export const ASSISTANT_PLATFORM = 'assistant';
+/** Devices that control players but aren't players themselves. */
+const controller = (platform: string) => platform === HA_PLATFORM || platform === ASSISTANT_PLATFORM;
 const HA_ACTIONS = ['toggle', 'play', 'pause', 'next', 'prev', 'seek', 'volume'] as const;
 
 const ONLINE_MS = 45_000; // a device that hasn't waited or reported for this long is gone
 const MAX_WAIT_MS = 25_000;
 const MAX_QUEUE = 300;
 const ACTIONS = ['toggle', 'play', 'pause', 'next', 'prev', 'seek', 'volume', 'jump', 'load'] as const;
-type Action = (typeof ACTIONS)[number];
+/**
+ * `songs`: play songs from the Hub's library index (Subsonic ids of the Navidrome at `server`), which the device turns
+ * into its own tracks. Sent by an assistant (routes/mcp.ts), which can't build a device's tracks itself.
+ */
+type Action = (typeof ACTIONS)[number] | 'songs';
+export type SongsMode = 'now' | 'next' | 'end';
 
 interface State { queue: unknown[]; index: number; position: number; duration: number; playing: boolean; volume: number; at: number; live?: string; liveCover?: string }
-interface Command { id: number; action: Action; value?: number; queue?: unknown[]; index?: number; position?: number; play?: boolean; from: string; at: number }
+interface Command {
+  id: number;
+  action: Action;
+  value?: number;
+  queue?: unknown[];
+  index?: number;
+  position?: number;
+  play?: boolean;
+  songs?: IndexedSong[];
+  server?: string;
+  mode?: SongsMode;
+  from: string;
+  at: number;
+}
+
+/** A player as Home Assistant and assistants see it (`players`). */
+export type Player = ReturnType<RemoteControl['players']>[number];
+
+/** Remote control for code on the Hub (routes/mcp.ts): a person's players, and commands to them. */
+export interface RemoteControl {
+  players(userId: number): {
+    id: number; name: string; platform: string; state: 'playing' | 'paused' | 'idle'; title?: string; artist?: string; album?: string;
+    kind?: string; cover?: string; live?: string; position: number; duration: number; volume: number; queued: number;
+  }[];
+  /** Send one of this person's players (by id or name, any case) a command. Throws 404 when it isn't online. */
+  send(userId: number, player: number | string, from: string, cmd: Omit<Command, 'id' | 'from' | 'at'>): { name: string };
+}
 interface Live {
   userId: number;
   deviceId: number;
@@ -53,7 +89,7 @@ function readQueue(v: unknown): unknown[] {
   return v.filter((t) => t && typeof t === 'object' && JSON.stringify(t).length <= 16 * 1024);
 }
 
-export function remoteRoutes(app: FastifyInstance, { db, config }: Ctx) {
+export function remoteRoutes(app: FastifyInstance, { db, config }: Ctx): RemoteControl {
   const live = new Map<number, Live>(); // by device
   let nextId = 1;
   // let waiting devices go when the Hub shuts down, instead of holding it open
@@ -63,7 +99,7 @@ export function remoteRoutes(app: FastifyInstance, { db, config }: Ctx) {
 
   const touch = (req: Parameters<typeof signedIn>[0]) => {
     const { user, device } = signedIn(req);
-    if (device.platform === HA_PLATFORM) throw new HttpError(403, 'Home Assistant uses /api/ha');
+    if (controller(device.platform)) throw new HttpError(403, 'Home Assistant and assistants use /api/ha');
     let d = live.get(device.id);
     if (!d) live.set(device.id, (d = { userId: user.id, deviceId: device.id, name: device.name, platform: device.platform, seen: 0, commands: [] }));
     d.seen = Date.now();
@@ -167,7 +203,7 @@ export function remoteRoutes(app: FastifyInstance, { db, config }: Ctx) {
   const haPlayers = (userId: number) => {
     sweep();
     return [...live.values()]
-      .filter((d) => d.userId === userId && online(d) && d.platform !== HA_PLATFORM)
+      .filter((d) => d.userId === userId && online(d) && !controller(d.platform))
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((d) => {
         const s = d.state;
@@ -177,7 +213,7 @@ export function remoteRoutes(app: FastifyInstance, { db, config }: Ctx) {
           id: d.deviceId,
           name: d.name,
           platform: d.platform,
-          state: !t ? 'idle' : s?.playing ? 'playing' : 'paused',
+          state: (!t ? 'idle' : s?.playing ? 'playing' : 'paused') as 'idle' | 'playing' | 'paused',
           ...named(t),
           // radio: what the station is playing now (its title stays the station's name)
           ...(s?.live ? { live: s.live } : {}),
@@ -206,7 +242,7 @@ export function remoteRoutes(app: FastifyInstance, { db, config }: Ctx) {
   app.post<{ Params: { id: string } }>('/api/ha/players/:id', async (req) => {
     const { user, device } = signedIn(req);
     const target = live.get(Number(req.params.id));
-    if (!target || target.userId !== user.id || !online(target) || target.platform === HA_PLATFORM) throw new HttpError(404, "That player isn't online");
+    if (!target || target.userId !== user.id || !online(target) || controller(target.platform)) throw new HttpError(404, "That player isn't online");
     const b = (req.body ?? {}) as Record<string, unknown>;
     const action = b.action as (typeof HA_ACTIONS)[number];
     if (!(HA_ACTIONS as readonly string[]).includes(action)) throw new HttpError(400, `action must be one of ${HA_ACTIONS.join(', ')}`);
@@ -226,8 +262,8 @@ export function remoteRoutes(app: FastifyInstance, { db, config }: Ctx) {
    */
   app.post<{ Params: { id: string } }>('/api/ha/players/:id/handoff', async (req) => {
     const { user, device } = signedIn(req);
-    if (device.platform !== HA_PLATFORM) throw new HttpError(403, 'Devices hand off with /api/me/remote/command');
-    const mine = (d: Live | undefined) => !!d && d.userId === user.id && online(d) && d.platform !== HA_PLATFORM;
+    if (!controller(device.platform)) throw new HttpError(403, 'Devices hand off with /api/me/remote/command');
+    const mine = (d: Live | undefined) => !!d && d.userId === user.id && online(d) && !controller(d.platform);
     const from = live.get(Number(req.params.id));
     if (!mine(from)) throw new HttpError(404, "That player isn't online");
     const want = (req.body ?? {}) as Record<string, unknown>;
@@ -269,4 +305,17 @@ export function remoteRoutes(app: FastifyInstance, { db, config }: Ctx) {
     target.wake?.();
     return { ok: true, id: cmd.id };
   });
+
+  return {
+    players: haPlayers,
+    send(userId, player, from, c) {
+      const mine = (d: Live | undefined) => !!d && d.userId === userId && online(d) && !controller(d.platform);
+      const name = String(player).trim().toLowerCase();
+      const target = live.get(Number(player)) ?? [...live.values()].find((d) => mine(d) && d.name.toLowerCase() === name);
+      if (!mine(target)) throw new HttpError(404, "That player isn't online");
+      target!.commands = [...target!.commands, { ...c, id: nextId++, from, at: Date.now() }].slice(-50);
+      target!.wake?.();
+      return { name: target!.name };
+    },
+  };
 }

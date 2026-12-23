@@ -452,6 +452,48 @@ function HomeAssistantSetting() {
   );
 }
 
+/** AI assistants (hub/src/routes/mcp.ts): a token of their own for the Hub's MCP server, shown once, removed from the devices list. */
+function AssistantSetting() {
+  const [made, setMade] = useState<{ token: string; url: string }>();
+  const [name, setName] = useState('Claude');
+  const [err, setErr] = useState('');
+  const connect = async () => {
+    setErr('');
+    try {
+      setMade(await hubClient()!.connectAssistant(name.trim() || 'AI assistant'));
+    } catch (e) {
+      setErr(errText(e));
+    }
+  };
+  return (
+    <div className="editor">
+      <h3>AI assistants</h3>
+      <p className="muted small">
+        Let Claude (or another assistant that speaks MCP) search your library, play songs, albums and playlists on your devices, and look at
+        what you listen to, as you. Make a token and add the Hub to the assistant as a connector (the setup is in docs/HUB.md, "MCP server").
+        Remove it any time under your devices, where it shows by the name you give it.
+      </p>
+      {made ? (
+        <>
+          <p className="small">Server address: <code>{made.url}</code></p>
+          <p className="small">Token (shown only now; send it as <code>Authorization: Bearer …</code>):</p>
+          <code className="ha-token">{made.token}</code>
+          <div className="row gap">
+            <button type="button" className="btn small" onClick={() => void copyText(made.token, 'Token copied')}>Copy token</button>
+            <button type="button" className="btn small" onClick={() => void copyText(made.url, 'Address copied')}>Copy address</button>
+          </div>
+        </>
+      ) : (
+        <div className="row gap">
+          <input value={name} onChange={(e) => setName(e.target.value)} aria-label="Assistant name" maxLength={60} />
+          <button type="button" className="btn small" onClick={() => void connect()}>Make an assistant token</button>
+        </div>
+      )}
+      {err && <div className="errors">{err}</div>}
+    </div>
+  );
+}
+
 /** System notifications for Inbox news (lib/notify.ts). */
 function NotifySetting() {
   const on = useSettings((s) => s.notifications);
@@ -809,6 +851,7 @@ function SignedIn() {
 
       <RemoteSetting />
       {user.role !== 'kid' && <HomeAssistantSetting />}
+      {user.role !== 'kid' && <AssistantSetting />}
       <NotifySetting />
       <ScrobbleSetting />
 

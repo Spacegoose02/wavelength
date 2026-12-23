@@ -35,6 +35,7 @@ import { meRoutes } from './routes/me.ts';
 import { navidromeRoutes } from './routes/navidrome.ts';
 import { relayRoutes } from './routes/relay.ts';
 import { remoteRoutes } from './routes/remote.ts';
+import { mcpRoutes } from './routes/mcp.ts';
 import { togetherRoutes } from './routes/together.ts';
 import { activityRoutes } from './routes/activity.ts';
 import { dockerRoutes } from './routes/docker.ts';
@@ -336,7 +337,8 @@ export function buildApp(db: Db, config: Config, opts: { logger?: boolean; watch
   radioStationRoutes(app, ctx);
   playlistCoverRoutes(app, ctx);
   listeningRoutes(app, ctx);
-  remoteRoutes(app, ctx);
+  const remote = remoteRoutes(app, ctx);
+  mcpRoutes(app, ctx, remote);
   togetherRoutes(app, ctx);
   activityRoutes(app, ctx);
   dockerRoutes(app, ctx);

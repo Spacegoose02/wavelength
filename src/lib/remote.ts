@@ -4,6 +4,9 @@ import { hubClient, useHub } from '../store/hub';
 import { usePlayer } from '../store/player';
 import { useSettings } from '../store/settings';
 import { forHub, fromHub } from './librarySync';
+import { sameNavidrome } from './discoverMatch';
+import { sourceFor } from '../sources/registry';
+import type { NavidromeSource } from '../sources/navidrome';
 
 /**
  * Remote control and handoff (hub/src/routes/remote.ts): while signed in to a Hub, this device tells the Hub
@@ -34,7 +37,21 @@ export function applyRemote(c: HubRemoteCommand) {
       if (!c.queue?.length) return;
       p.playTracks(c.queue.map(fromHub), c.index ?? 0, c.position ?? 0);
       if (c.play === false) setTimeout(() => engine.pause(), 500);
+      return;
+    case 'songs': return playSongs(c);
   }
+}
+
+/** Songs an AI assistant picked from the Hub's library (hub/src/routes/mcp.ts), played from this device's server. */
+function playSongs(c: HubRemoteCommand) {
+  const src = c.server && c.songs?.length ? sameNavidrome(c.server, useSettings.getState().sources) : undefined;
+  if (!src) return;
+  const nd = sourceFor(src) as NavidromeSource;
+  const tracks = c.songs!.map((s) => nd.fromSubsonic({ ...s }));
+  const p = usePlayer.getState();
+  if (c.mode === 'next' && p.current()) p.playNext(tracks);
+  else if (c.mode === 'end' && p.current()) p.enqueue(tracks);
+  else p.playTracks(tracks, 0);
 }
 
 /** Tell the Hub what's playing here. Skipped when nothing changed in the last 15 seconds. */

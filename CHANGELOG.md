@@ -13,6 +13,11 @@
   quietly (since 0.73.1, the player moved on to the next thing in the queue). The app now calls the station again up
   to three times while playing on from its buffer, and if it still can't reach it, says **The station stopped
   sending** (`RECONNECTS` in `src/player/liveStream.ts`, `songEnded` in `src/store/player.ts`).
+- **Let Claude play your music: the Hub is an MCP server.** Give an AI assistant a token of its own (**Settings →
+  Account → AI assistants**) and add `https://<your hub>/mcp` to it, and it can search your library, see your open
+  devices, play songs, albums and playlists on them, pause, skip and turn them down, and tell you what you've been
+  listening to, as you. Kid profiles can't make one, and an assistant only ever sees its person's own players and
+  playlists (`hub/src/routes/mcp.ts`, `playSongs` in `src/lib/remote.ts`). See [MCP server](docs/HUB.md#mcp-server).
 - **AI DJ: Claude Opus 5.6, Sonnet 5.6 and Fable 5.2.** They're in the model list (Opus 5.6 is the new default for a
   new setup; a Hub that already picked a model keeps it), with their prices. Sonnet's cache-read price is now $0.10,
   as Anthropic charges. A model id typed in by hand no longer quietly loses features: the newer web search and fetch

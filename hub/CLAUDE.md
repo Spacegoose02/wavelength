@@ -37,5 +37,5 @@ Lint runs from the repo root (`npm run lint` covers `hub/src` and `hub/test`). `
 - `src/catalog.ts` and `src/subsonicCatalog.ts`: the music catalog, served to the app as a Subsonic API.
 - `src/dj/`: the AI DJ (`agent.ts` the loop, `provider.ts` the Anthropic call, `tools.ts` its tools,
   `settings.ts` models and prices). Docs: `docs/AI-DJ.md`.
-- `src/mcp.ts`: the MCP server, so Claude and other assistants can use the Hub. Docs: `docs/HUB.md#mcp-server`.
+- `src/routes/mcp.ts`: the MCP server, so Claude and other assistants can use the Hub. Docs: `docs/HUB.md#mcp-server`.
 - Admin and API docs: `docs/HUB.md` (the API section lists every route; add new ones there).

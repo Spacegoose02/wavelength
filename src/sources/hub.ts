@@ -830,9 +830,13 @@ export interface HubRemoteState { queue: Track[]; index: number; position: numbe
 export interface HubRemoteDevice { id: number; name: string; platform: string; current: boolean; listening: boolean; state: HubRemoteState | null }
 export interface HubRemoteCommand {
   id: number;
-  action: 'toggle' | 'play' | 'pause' | 'next' | 'prev' | 'seek' | 'volume' | 'jump' | 'load';
+  action: 'toggle' | 'play' | 'pause' | 'next' | 'prev' | 'seek' | 'volume' | 'jump' | 'load' | 'songs';
   value?: number;
   queue?: Track[];
+  /** `songs`: library songs from the Hub's index (an AI assistant's pick, hub/src/routes/mcp.ts), of the Navidrome at `server` */
+  songs?: IndexedSong[];
+  server?: string;
+  mode?: 'now' | 'next' | 'end';
   index?: number;
   position?: number;
   play?: boolean;
@@ -1431,6 +1435,7 @@ export class HubClient {
   leaveParty = (id: string) => this.call('POST', `/api/together/${encodeURIComponent(id)}/leave`, {});
   setParty = (id: string, b: { guestsAdd?: boolean; guestsControl?: boolean }) => this.call<HubParty>('PATCH', `/api/together/${encodeURIComponent(id)}`, b);
   connectHomeAssistant = () => this.call<{ token: string; url: string; deviceId: number }>('POST', '/api/me/homeassistant', {});
+  connectAssistant = (name: string) => this.call<{ token: string; url: string; deviceId: number }>('POST', '/api/me/assistant', { name });
   partyJam = (id: string, on: boolean) => this.call<HubParty>('POST', `/api/together/${encodeURIComponent(id)}/jam`, { on });
   partyState = (id: string, s: Omit<HubParty['state'], 'at'>) => this.call('PUT', `/api/together/${encodeURIComponent(id)}/state`, s);
   partyRequest = (id: string, r: { action: HubPartyRequest['action']; tracks?: Track[]; value?: number; index?: number }) => this.call('POST', `/api/together/${encodeURIComponent(id)}/request`, r);
