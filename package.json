@@ -12,7 +12,8 @@
     "tauri": "tauri",
     "test": "vitest run",
     "lint": "biome lint",
-    "e2e": "vite build && playwright test"
+    "e2e": "vite build && playwright test",
+    "check": "npm run typecheck && npm run lint && npm test && npm --prefix hub run typecheck && npm --prefix hub test"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
