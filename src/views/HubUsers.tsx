@@ -4,7 +4,10 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { loadHubServices } from '../lib/hubServices';
 import { FamiliesAdmin } from './Families';
 import { SsoAdmin } from './SsoAdmin';
-import { HubClient, type HubAdminService, type HubAdminUser, type HubNewPeople, type HubPersonService, type HubAuditEntry, type HubDevice, type HubInvite, type HubRole } from '../sources/hub';
+import {
+  HubClient, type HubAdminService, type HubAdminUser, type HubNewPeople, type HubPersonService, type HubAuditEntry,
+  type HubDevice, type HubInvite, type HubRole,
+} from '../sources/hub';
 import { hubClient, useHub } from '../store/hub';
 import { KidRulesSection, KidSafeList } from './HubKids';
 import { ROLE_LABELS, errText, when } from './hubShared';

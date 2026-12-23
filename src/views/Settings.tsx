@@ -21,7 +21,9 @@ import { DjVoiceSettings } from '../components/DjVoiceSettings';
 import { DiscordSettings } from '../components/DiscordSettings';
 import { HifiSettings } from '../components/HifiSettings';
 import { UpdatesTab } from '../components/Updates';
-import { CHART_LABELS, GENRES, chartProvider, chartsFor, defaultSourcesFor, sourcesFor, type ChartSource, type Genre } from '../sources/charts';
+import {
+  CHART_LABELS, GENRES, chartProvider, chartsFor, defaultSourcesFor, sourcesFor, type ChartSource, type Genre,
+} from '../sources/charts';
 import { useTabStrip } from '../components/TabStrip';
 import { hubServesLibrary } from '../lib/serverName';
 import { DownloadsTab } from './SettingsDownloads';

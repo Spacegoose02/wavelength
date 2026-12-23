@@ -1,7 +1,9 @@
 import { Qr } from '../components/Qr';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { isTauri } from '../lib/http';
-import { HubClient, HubError, isPick, type HubPickResponse, type HubSession, type HubHealth, type HubPairing } from '../sources/hub';
+import {
+  HubClient, HubError, isPick, type HubPickResponse, type HubSession, type HubHealth, type HubPairing,
+} from '../sources/hub';
 import { sameFamily, thisDevice, useHub } from '../store/hub';
 import { useWebHub, wantsWebSso } from '../lib/webHub';
 import { FamilyPicker } from '../components/FamilyPicker';

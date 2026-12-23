@@ -7,7 +7,9 @@ import { notifyAllowed, notifySupported } from '../lib/notify';
 import { isAndroid } from '../lib/platform';
 import { ProfileSwitcher } from '../components/ProfileSwitcher';
 import { SwitchPinSetting } from '../components/WhosListening';
-import { HubError, type HubPush, type HubPublicLink, type HubAppLogin, type HubDevice, type HubScrobbleAccount } from '../sources/hub';
+import {
+  HubError, type HubPush, type HubPublicLink, type HubAppLogin, type HubDevice, type HubScrobbleAccount,
+} from '../sources/hub';
 import { hubClient, useHub } from '../store/hub';
 import { useFeature } from '../lib/features';
 import { useSettings } from '../store/settings';
