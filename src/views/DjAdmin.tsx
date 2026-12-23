@@ -43,9 +43,10 @@ export function DjAdminTab() {
       setErr(errText(e));
     }
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes
   useEffect(() => {
     load();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   const save = async (b: Omit<Partial<HubDjSettings>, 'voice'> & { voice?: Partial<HubDjVoiceSettings>; apiKey?: string; openaiKey?: string; ollamaKey?: string }, done = '') => {
     if (!c) return;
@@ -263,10 +264,11 @@ function VoiceSection({ c, data, voice: v, save, setErr, setNote }: {
   const [info, setInfo] = useState<HubDjVoiceInfo | null>(null);
   const [key, setKey] = useState('');
   const [playing, setPlaying] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `c.djAdminVoice` changes; `v.kokoroUrl`, `v.openaiModel` listed so it runs again when they change
   useEffect(() => {
     setInfo(null);
     if (v.engine !== 'device') void c.djAdminVoice().then(setInfo, (e) => setInfo({ engine: v.engine, voices: [], default: '', error: errText(e) }));
-  }, [v.engine, v.kokoroUrl, v.openaiModel]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [v.engine, v.kokoroUrl, v.openaiModel]);
   const ok = data.openaiKey?.set;
   const current = v.engine === 'kokoro' ? v.kokoroVoice : v.openaiVoice;
   const list = info?.voices.length ? (info.voices.includes(current) ? info.voices : [current, ...info.voices]) : [current];
@@ -439,11 +441,12 @@ function OllamaSection({ c, data, save, setErr, setNote }: {
   const [problem, setProblem] = useState('');
   const [key, setKey] = useState('');
   const [open, setOpen] = useState(s.provider === 'ollama' || s.quickProvider === 'ollama' || !!s.ollamaUrl);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `c.djOllamaModels` changes
   useEffect(() => {
     setModels(null);
     setProblem('');
     if (s.ollamaUrl) void c.djOllamaModels().then((r) => { setModels(r.models); setProblem(r.error ?? ''); }, (e) => setProblem(errText(e)));
-  }, [s.ollamaUrl]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [s.ollamaUrl]);
   const on = s.provider === 'ollama';
   const model = s.ollamaModel ?? 'qwen3.5:9b';
   const list = models?.length ? (models.some((m) => m.name === model) ? models : [{ name: model, tools: true, size: 0 }, ...models]) : [{ name: model, tools: true, size: 0 }];

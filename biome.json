@@ -47,7 +47,7 @@
 				"noDangerouslySetInnerHtml": "off"
 			},
 			"correctness": {
-				"useExhaustiveDependencies": "warn",
+				"useExhaustiveDependencies": "error",
 				"noComponentHookFactories": "off",
 				"useJsxKeyInIterable": "off"
 			}

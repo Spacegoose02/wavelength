@@ -91,6 +91,7 @@ export function Discover({ initialGenre }: { initialGenre?: Genre } = {}) {
   const signedIn = useHub((s) => !!s.token);
   const available = sourcesFor(genre, custom);
   // switching genre can remove the current tab (e.g. Billboard has no current rap chart)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `available.includes`, `view` change; `genre`, `available.join()` listed so it runs again when they change
   useEffect(() => {
     if (view !== 'mix' && view !== 'foryou' && !available.includes(view)) setView('mix');
     if (view === 'foryou' && !signedIn) setView('mix');
@@ -104,6 +105,7 @@ export function Discover({ initialGenre }: { initialGenre?: Genre } = {}) {
   const fresh = useRef(false);
 
   // load the chart, then check the songs against the library in the background
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `available` changes; `nonce`, `available.join()` listed so it runs again when they change
   useEffect(() => {
     const id = ++run.current;
     const alive = () => id === run.current;

@@ -122,9 +122,10 @@ export function HouseholdPlaylistView({ id }: { id: number }) {
       setErr(errText(e));
     }
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes; `id` listed so it runs again when they change
   useEffect(() => {
     void load();
-  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [id]);
 
   if (err && !data) return <div className="page"><div className="errors">{err}</div></div>;
   if (!data) return <div className="page"><Spinner /></div>;

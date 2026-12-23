@@ -65,6 +65,7 @@ export function useArtistMatch(name: string): { ready: boolean; match?: HubArtis
   const ready = useArtistMatches((s) => s.ready);
   const match = useArtistMatches((s) => s.byName[matchKey(name)]);
   const token = useHub((s) => s.token);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `token` listed so it runs again when they change
   useEffect(() => {
     void matchesReady();
   }, [token]);

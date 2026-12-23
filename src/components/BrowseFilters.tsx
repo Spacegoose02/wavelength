@@ -19,7 +19,8 @@ export function BrowseFilters<S extends string>({ albums, q, set, sorts }: {
   const decades = useMemo(() => decadeCounts(albums), [albums]);
   const range = useMemo(() => yearRange(albums), [albums]);
   const tagsAt = useItemTags().albums;
-  const tags = useMemo(() => TAG_FACETS.map((f) => [f, tagCounts(albums, f)] as const), [albums, tagsAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `tagsAt` listed so it runs again when they change
+  const tags = useMemo(() => TAG_FACETS.map((f) => [f, tagCounts(albums, f)] as const), [albums, tagsAt]);
   const years = !!(q.from || q.to);
   const when = years ? 'years' : q.decade !== undefined ? String(q.decade) : '';
   if (!tree.length && !decades.length) return null;

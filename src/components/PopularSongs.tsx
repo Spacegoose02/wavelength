@@ -22,6 +22,7 @@ export function PopularSongs({ artist }: { artist: string }) {
   const hidden = useHidden();
   const playTracks = usePlayer((s) => s.playTracks);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `sources`, `dontPlay` listed so it runs again when they change
   useEffect(() => {
     let alive = true;
     setSongs([]);

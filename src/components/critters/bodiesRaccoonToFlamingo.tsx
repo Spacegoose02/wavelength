@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Glow } from './glow';
-import { Figure, Foot, P, Pivot, Shaded, tube } from './bodyParts';
+import { type Figure, Foot, type P, Pivot, Shaded, tube } from './bodyParts';
 
 /**
  * Critter bodies, part 1: raccoon, bear, shark, alien, moose, turtle, the big cats, elephant, panda, owl, T. rex,

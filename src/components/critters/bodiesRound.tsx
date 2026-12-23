@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { scale } from './scale';
 import { DinoFoot, Hoof, WebbedFoot } from './bodiesRaccoonToFlamingo';
-import { Figure, Foot, P, Pivot, Shaded, tube } from './bodyParts';
+import { type Figure, Foot, type P, Pivot, Shaded, tube } from './bodyParts';
 
 /**
  * Critter bodies, part 2: the round-bodied critters built with roundFigure (penguin, fox, axolotl and the rest), and

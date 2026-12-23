@@ -52,9 +52,10 @@ export function TagEditor({ album }: { album: Album }) {
       setRows([]);
     }
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes; `ref.id` listed so it runs again when they change
   useEffect(() => {
     load();
-  }, [ref.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ref.id]);
 
   if (!c) return <div className="page"><p className="muted">Sign in to your Hub to edit tags.</p></div>;
 

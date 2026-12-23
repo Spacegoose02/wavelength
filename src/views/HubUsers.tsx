@@ -4,9 +4,9 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { loadHubServices } from '../lib/hubServices';
 import { FamiliesAdmin } from './Families';
 import { SsoAdmin } from './SsoAdmin';
-import {
-  HubClient, type HubAdminService, type HubAdminUser, type HubNewPeople, type HubPersonService, type HubAuditEntry,
-  type HubDevice, type HubInvite, type HubRole,
+import type {
+  HubClient, HubAdminService, HubAdminUser, HubNewPeople, HubPersonService, HubAuditEntry,
+  HubDevice, HubInvite, HubRole,
 } from '../sources/hub';
 import { hubClient, useHub } from '../store/hub';
 import { KidRulesSection, KidSafeList } from './HubKids';
@@ -54,9 +54,10 @@ function PersonServices({ user }: { user: HubAdminUser }) {
   const [list, setList] = useState<HubPersonService[]>();
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState<number>();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `c?.personServices` changes
   useEffect(() => {
     c?.personServices(user.id).then((r) => setList(r.services), (e) => setErr(errText(e)));
-  }, [user.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [user.id]);
   const run = async (id: number, f: () => Promise<unknown>) => {
     setBusy(id);
     setErr('');
@@ -106,6 +107,7 @@ function NewPeopleSettings() {
   const [hubServesMusic, setHubServesMusic] = useState(false);
   const [servers, setServers] = useState<HubAdminService[]>([]);
   const [err, setErr] = useState('');
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `c.newPeople`, `c`, `c.adminServices` change
   useEffect(() => {
     if (!c) return;
     Promise.all([c.newPeople(), c.adminServices()])
@@ -115,7 +117,7 @@ function NewPeopleSettings() {
         setServers(s.services.filter((x) => x.kind in SERVICE_WHAT));
       })
       .catch((e) => setErr(errText(e)));
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
   const save = async (b: Parameters<HubClient['setNewPeople']>[0]) => {
     try {
       setNp((await c!.setNewPeople(b)).newPeople);
@@ -187,9 +189,10 @@ export function UsersTab() {
       setErr(errText(e));
     }
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes
   useEffect(() => {
     load();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   const run = async (f: () => Promise<unknown>) => {
     try {
@@ -341,9 +344,10 @@ function Invites({ onUsed }: { onUsed(): void }) {
   const [form, setForm] = useState({ role: 'member' as HubRole, displayName: '', autodownload: false, days: 7 });
   const [err, setErr] = useState('');
   const load = () => c?.invites().then((r) => setList(r.invites)).catch((e) => setErr(errText(e)));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes
   useEffect(() => {
     load();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
   if (!c) return null;
 
   const make = async (e: FormEvent) => {

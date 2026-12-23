@@ -78,6 +78,7 @@ function DeezerTab({ q, onFallback, request }: { q: string; onFallback?: () => v
   // artist/album pages opened from the results; a new search starts back at the results
   const { stack, setStack, browse } = useDeezerBrowse({ request });
   const { clean, setClean } = browse;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `setStack` changes; `q` listed so it runs again when they change
   useEffect(() => {
     setStack([]);
   }, [q]);

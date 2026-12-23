@@ -146,9 +146,10 @@ function NavidromeAccounts() {
       setMsg(errText(e));
     }
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes
   useEffect(() => {
     load();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
   if (svc === undefined) return null;
 
   const save = async (e: React.FormEvent) => {
@@ -242,14 +243,16 @@ function LibraryScan() {
     setSt(r);
     if (r.navidrome) setForm((f) => ({ ...f, url: f.url || r.navidrome!.url, username: f.username || r.navidrome!.username }));
   }).catch((e) => setMsg(String((e as Error).message ?? e)));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes
   useEffect(() => {
     load();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes
   useEffect(() => {
     if (!st?.scanning) return;
     const t = setTimeout(load, 4000);
     return () => clearTimeout(t);
-  }, [st]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [st]);
 
   const act = async (f: () => Promise<HubLibraryStatus>, done: string) => {
     setMsg('…');
@@ -313,14 +316,16 @@ function MusicCatalog() {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const load = () => c?.catalog().then(setSt).catch(() => undefined);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes
   useEffect(() => {
     load();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes
   useEffect(() => {
     if (!st?.scanning) return;
     const t = setTimeout(load, 3000);
     return () => clearTimeout(t);
-  }, [st]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [st]);
   if (!st) return null;
   const n = (x: number) => x.toLocaleString();
   const scan = async () => {
@@ -494,9 +499,10 @@ function Containers() {
   const [busy, setBusy] = useState('');
   const [logs, setLogs] = useState<{ name: string; text: string }>();
   const load = () => c?.containers().then((r) => { setSt(r); setMsg(''); }).catch((e) => { setSt((x) => x ?? { enabled: true, containers: [] }); setMsg(errText(e)); });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes
   useEffect(() => {
     load();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
   if (!st) return null;
 
   const act = async (name: string, action: 'start' | 'stop' | 'restart') => {
@@ -571,9 +577,10 @@ function TagEdits() {
   const [edits, setEdits] = useState<HubTagEdit[]>();
   const [msg, setMsg] = useState('');
   const load = () => c?.tagHistory().then((r) => setEdits(r.edits)).catch(() => setEdits([]));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes
   useEffect(() => {
     load();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
   if (!edits?.length) return null;
   return (
     <section>
@@ -610,9 +617,10 @@ function DeletedAlbums() {
   const [list, setList] = useState<HubTrashAlbum[]>();
   const [msg, setMsg] = useState('');
   const load = () => c?.trash().then((r) => setList(r.albums)).catch(() => setList([]));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes
   useEffect(() => {
     load();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
   if (!list?.length) return null;
   const act = async (f: () => Promise<unknown>, done: string) => {
     setMsg('…');
@@ -726,6 +734,7 @@ export function ServerTab() {
   const [backup, setBackup] = useState('');
   const load = () =>
     hubClient()?.server().then((r) => { setS(r); setErr(''); }).catch((e) => setErr(String((e as Error).message ?? e)));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes
   useEffect(() => {
     load();
   }, []);

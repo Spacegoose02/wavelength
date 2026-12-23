@@ -21,6 +21,7 @@ export function RecentlyAdded() {
   const [only, setOnly] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `nonce` listed so it runs again when they change
   useEffect(() => {
     setAlbums(undefined);
     Promise.all(enabledSources().map((cfg) => sourceFor(cfg).getRecentAlbums?.(150).catch(() => []) ?? Promise.resolve([] as Album[])))

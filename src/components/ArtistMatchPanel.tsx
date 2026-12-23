@@ -95,9 +95,10 @@ export function ArtistMatchPanel({ name, mb, dz, onChange }: { name: string; mb:
     ]);
     setSearching(false);
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `search` changes
   useEffect(() => {
     void search();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   const status = <T,>(w: Who<T>, chosen: boolean, none: boolean, show: (it: T) => React.ReactNode) =>
     w.state === 'loading' ? <Spinner />

@@ -102,6 +102,7 @@ export function QueueSearch({ sw }: { sw: SubWaveSource }) {
   const [results, setResults] = useState<SwTrack[]>([]);
   const [searching, setSearching] = useState(false);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `sw.searchLibrary` changes
   useEffect(() => {
     if (q.trim().length < 2) return setResults([]);
     setSearching(true);
@@ -164,6 +165,7 @@ export function SwSchedule({ sw }: { sw: SubWaveSource }) {
         setBrush((b) => b ?? s.shows[0]?.id ?? null);
       })
       .catch((e) => setError(String(e.message ?? e)));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes; `sw` listed so it runs again when they change
   useEffect(() => {
     load();
     const up = () => setPainting(false);
@@ -298,6 +300,7 @@ export function SwShows({ sw }: { sw: SubWaveSource }) {
       setError(String((e as Error).message ?? e));
     }
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes; `sw` listed so it runs again when they change
   useEffect(() => {
     load();
   }, [sw]);

@@ -30,9 +30,10 @@ export function GenreReview() {
   const [rule, setRule] = useState<HubGenreRule>({ from: '', to: '' });
   const [ruleSub, setRuleSub] = useState(true);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `c?.genreSettings` changes
   useEffect(() => {
     c?.genreSettings().then(setS).catch(() => undefined);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   const load = async () => {
     setLoading(true);

@@ -169,9 +169,10 @@ export function BlendView() {
   const [err, setErr] = useState('');
   const c = hubClient();
   const load = () => c?.blendPeople().then(setData).catch((e) => setErr(errText(e)));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes
   useEffect(() => {
     load();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
   if (!on || !c) return <Empty title="Blend is off">Sign in to a Wavelength Hub, and ask an admin to turn Blend on.</Empty>;
   if (mix) return (
     <>

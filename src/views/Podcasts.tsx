@@ -152,6 +152,7 @@ function LatestEpisodes() {
   };
 
   // every server's latest-episodes list, and what you're part way through
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `sources`, `reload` listed so it runs again when they change
   useEffect(() => {
     let alive = true;
     const srcs = enabledSources().map(sourceFor).filter((s) => s.getLatestEpisodes);
@@ -172,6 +173,7 @@ function LatestEpisodes() {
 
   // a show you picked is read in full, so one you're catching up on isn't cut off by the server's latest list
   const picked = podcasts.filter((p) => filter.shows.includes(p.id));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `perShow`, `sources.find`, `picked` change; `filter.shows.join('`, `')`, `podcasts`, `reload` listed so it runs again when they change
   useEffect(() => {
     let alive = true;
     for (const p of picked) {
@@ -277,6 +279,7 @@ function EpisodeHistory() {
   const [filter, setFilter] = useState('');
   const [reload, setReload] = useState(0);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `sources`, `reload` listed so it runs again when they change
   useEffect(() => {
     let alive = true;
     setList(null);
@@ -338,6 +341,7 @@ export function PodcastView({ podcast }: { podcast: Podcast }) {
   const [busy, setBusy] = useState(false);
   const [sort, setSort] = useState<EpisodeSort>(() => savedChoice(EPISODE_SORT_KEY, EPISODE_SORTS, 'newest'));
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `cfg` changes
   useEffect(() => {
     if (!cfg) return;
     let alive = true;

@@ -48,6 +48,7 @@ export function useDeezerArtist(name: string): DeezerArtistLookup {
   const { ready, match } = useArtistMatch(name);
   const byHand = match?.deezer ?? null;
   const [found, setFound] = useState<DeezerArtistLookup>({ state: 'loading' });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `mine`, `library.length`, `library`, `mine.picture` and more change; `libraryKey` listed so it runs again when they change; keyed on `mine?.id` so a new object with the same value doesn't run it again
   useEffect(() => {
     if (notOneArtist(name) || !ready) return;
     let alive = true;
@@ -108,6 +109,7 @@ export function ArtistNews({ artist }: { artist: Artist }) {
 
   // only when the match checked out: a same-name stranger's newest release is worse than no banner
   const dz = lookup.state === 'found' && lookup.sure ? lookup.artist : undefined;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `dz` changes; keyed on `dz?.id` so a new object with the same value doesn't run it again
   useEffect(() => {
     if (!dz) return;
     let alive = true;

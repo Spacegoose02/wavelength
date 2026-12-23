@@ -22,9 +22,10 @@ export function KidRulesSection({ family }: { family?: string } = {}) {
   const [msg, setMsg] = useState('');
   const c = hubClient();
   const load = () => c?.adminKids(today()).then(setData).catch((e) => setErr(errText(e)));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes
   useEffect(() => {
     if (can) load();
-  }, [can]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [can]);
   if (!can || !c) return null;
 
   const save = async (userId: number, rules: Partial<KidRules>) => {

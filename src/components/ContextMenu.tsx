@@ -69,6 +69,7 @@ function Panel({ x, y, title, items, onClose }: NonNullable<MenuState['open']> &
     const was = document.activeElement as HTMLElement | null;
     return () => was?.focus?.();
   }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `stack.length` listed so it runs again when they change
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -80,6 +81,7 @@ function Panel({ x, y, title, items, onClose }: NonNullable<MenuState['open']> &
   }, [stack.length]);
 
   // keep it on screen: open up or left when there's no room below or to the right
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `stack.length` listed so it runs again when they change
   useLayoutEffect(() => {
     if (phone) return;
     const r = ref.current?.getBoundingClientRect();

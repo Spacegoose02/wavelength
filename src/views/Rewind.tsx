@@ -44,9 +44,11 @@ export function Rewind() {
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `c?.rewindPeriods` changes
   useEffect(() => {
     c?.rewindPeriods().then((p) => setPeriods(p.periods), (e) => setErr(String((e as Error).message ?? e)));
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `c`, `c.rewind` change
   useEffect(() => {
     if (!c) return;
     let alive = true;
@@ -55,7 +57,7 @@ export function Rewind() {
     return () => {
       alive = false;
     };
-  }, [pick.year, pick.month]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pick.year, pick.month]);
 
   if (!c) {
     return (

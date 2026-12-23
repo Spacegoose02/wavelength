@@ -229,6 +229,7 @@ export function Playlists() {
     }
   };
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `server.load` changes
   useEffect(() => {
     server.load();
   }, []);
@@ -246,10 +247,11 @@ export function Playlists() {
   const g = useMemo(() => groupPlaylists(local.map((x) => x.p), folders, pinned, sort), [local, folders, pinned, sort]);
 
   // Select: every card on screen, in the order they're shown (so Shift-click ticks the run between two)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `remote`, `serverSections.flatMap` change; `server.bySource`, `sources`, `q` listed so it runs again when they change
   const picks = useMemo<PlaylistPick[]>(() => [
     ...[...g.pinned, ...g.loose, ...g.folders.flatMap((f) => f.playlists)].map((p) => ({ key: `wavelength:${p.id}`, local: p })),
     ...serverSections.flatMap((cfg) => remote(cfg.id).map((p) => ({ key: `${p.sourceId}:${p.id}`, server: p }))),
-  ], [g, server.bySource, sources, q]); // eslint-disable-line react-hooks/exhaustive-deps
+  ], [g, server.bySource, sources, q]);
   const pickOf = useMemo(() => new Map(picks.map((x) => [x.key, x])), [picks]);
   const sel = useSelection(picks, (x) => x.key);
   const [busy, setBusy] = useState<string>();
@@ -487,6 +489,7 @@ export function ServerPlaylistView({ playlist }: { playlist: ServerPlaylist }) {
 
   const reload = () =>
     src?.getPlaylistTracks!(playlist.id).then(setTracks).catch((e) => setError(String(e.message ?? e)));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `reload` changes; `playlist.id` listed so it runs again when they change
   useEffect(() => {
     reload();
   }, [playlist.id]);

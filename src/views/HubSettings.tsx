@@ -36,6 +36,7 @@ export function HubAccess({ serviceId, kind }: { serviceId: number; kind: string
       setErr(errText(e));
     }
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `c`, `c.adminServices`, `c.users` change
   useEffect(() => {
     if (!c) return;
     Promise.all([c.adminServices(), c.users()])
@@ -44,7 +45,7 @@ export function HubAccess({ serviceId, kind }: { serviceId: number; kind: string
         setUsers(u.users);
       })
       .catch((e) => setErr(errText(e)));
-  }, [serviceId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [serviceId]);
   if (!c || !svc) return err ? <div className="errors">{err}</div> : null;
 
   return (

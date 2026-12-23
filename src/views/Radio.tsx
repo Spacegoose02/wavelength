@@ -44,6 +44,7 @@ export function Radio() {
   const isAdmin = useCan('library.edit');
 
   // SubWave + Navidrome internet radio
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `reload` listed so it runs again when they change
   useEffect(() => {
     Promise.all(
       sources.filter((s) => s.enabled && (s.kind === 'subwave' || s.kind === 'navidrome')).map((cfg) => sourceFor(cfg).getStations?.().catch(() => []) ?? []),

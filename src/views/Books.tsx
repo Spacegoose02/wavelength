@@ -132,6 +132,7 @@ export function BookView({ book: loaded }: { book: Book }) {
   const [busy, setBusy] = useState(false);
   const [more, setMore] = useState(false);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `cfg` changes
   useEffect(() => {
     if (!cfg) return;
     let alive = true;

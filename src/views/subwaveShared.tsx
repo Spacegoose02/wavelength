@@ -8,6 +8,7 @@ export function usePoll<T>(fn: () => Promise<T>, ms: number, deps: unknown[] = [
   const [data, setData] = useState<T>();
   const [error, setError] = useState<string>();
   const [nonce, setNonce] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `fn`, `ms` change; `nonce` listed so it runs again when they change
   useEffect(() => {
     let alive = true;
     const run = () =>

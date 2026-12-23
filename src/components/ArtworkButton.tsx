@@ -51,6 +51,7 @@ export function ArtworkPicker({ kind, artist, album, current, onClose, inline, e
       setErr(String((x as Error).message ?? x));
     }
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `inline`, `onClose`, `search` change
   useEffect(() => {
     search();
     if (inline) return;

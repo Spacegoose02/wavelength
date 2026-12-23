@@ -284,6 +284,7 @@ function LikeButton({ sw, songId }: { sw: SubWaveSource; songId?: string }) {
   const [liked, setLiked] = useState(false);
   const [count, setCount] = useState<number>();
   const [err, setErr] = useState<string>();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `sw.likeState` changes
   useEffect(() => {
     sw.likeState().then((s) => {
       if (!songId || s.songId === songId) {

@@ -20,6 +20,7 @@ export function History() {
   const [error, setError] = useState<string>();
   const [nonce, setNonce] = useState(0);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `navidromes.find` changes; `nonce` listed so it runs again when they change
   useEffect(() => {
     const cfg = navidromes.find((s) => s.id === tab);
     if (!cfg) return;

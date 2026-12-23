@@ -62,9 +62,10 @@ export function UnmatchedSongs() {
   const [undo, setUndo] = useState<string[]>([]);
   const [auto, setAuto] = useState<boolean>();
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `c?.creditSettings` changes
   useEffect(() => {
     c?.creditSettings().then((s) => setAuto(s.auto), () => undefined);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   const byId = useMemo(() => {
     const m = new Map<string, Album>();

@@ -25,6 +25,7 @@ async function check() {
 export function useDjAvailable(): boolean {
   const user = useHub((s) => s.user?.id);
   const token = useHub((s) => s.token);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `user`, `token` listed so it runs again when they change
   useEffect(() => {
     check();
     window.clearInterval(timer);

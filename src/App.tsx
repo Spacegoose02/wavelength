@@ -299,6 +299,7 @@ export default function App() {
 
   // keyboard shortcuts (lib/shortcuts.ts; "?" lists them)
   const [keysOpen, setKeysOpen] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `go` changes
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || dialogOpen()) return;
@@ -322,7 +323,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   // Android back button / browser and mouse Back and Forward → close or reopen Now Playing, else walk the pages
   useEffect(() => {

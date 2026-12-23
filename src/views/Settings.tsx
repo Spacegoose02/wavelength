@@ -259,6 +259,7 @@ export function Settings({ tab: initial }: { tab?: SettingsTab }) {
     if (initial) setTab(initial);
   }, [initial]);
   // after a search pick: scroll to that heading once its tab has drawn
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `tab` listed so it runs again when they change
   useEffect(() => {
     if (!jump) return;
     const h = window.setTimeout(() => {

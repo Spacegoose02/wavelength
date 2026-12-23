@@ -20,6 +20,7 @@ export function AddToPlaylist({ tracks, label = 'Playlist', className = 'chip' }
   const [flash, setFlash] = useState<string>();
   const ref = useRef<HTMLDivElement>(null);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `server.bySource`, `server.load`, `server.loading` change
   useEffect(() => {
     if (!open) return;
     if (!Object.keys(server.bySource).length && !server.loading) server.load();

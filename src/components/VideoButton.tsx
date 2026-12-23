@@ -67,6 +67,7 @@ export function VideoButton({ track }: { track: Track }) {
   const on = useFeature('musicVideos');
   const key = keyOf(track);
   const [video, setVideo] = useState<Found | undefined>(found.get(key));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `track` changes
   useEffect(() => {
     setVideo(found.get(key));
     if (!on || found.has(key)) return;
@@ -75,7 +76,7 @@ export function VideoButton({ track }: { track: Track }) {
     return () => {
       alive = false;
     };
-  }, [key, on]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, on]);
   if (!on || !video) return null;
   return <button className="chip" title={video.title} onClick={() => watch(video)}>Video</button>;
 }

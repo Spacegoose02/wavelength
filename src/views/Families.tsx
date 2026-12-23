@@ -32,9 +32,10 @@ export function FamiliesAdmin({ users, onChange }: { users: HubAdminUser[]; onCh
   const [name, setName] = useState('');
   const [err, setErr] = useState('');
   const load = () => c?.families().then((r) => setFamilies(r.families), (e) => setErr(errText(e)));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes
   useEffect(() => {
     load();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
   if (!c) return null;
   const run = async (f: () => Promise<unknown>, people = false) => {
     try {
@@ -159,9 +160,10 @@ function FamilyLogins({ family }: { family: HubFamily }) {
   const [draft, setDraft] = useState({ username: '', password: '', ssoSubject: '' });
   const [err, setErr] = useState('');
   const load = () => c?.familyLogins().then((r) => setLogins(r.logins.filter((l) => l.familyId === family.id)), (e) => setErr(errText(e)));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes; `family.id` listed so it runs again when they change
   useEffect(() => {
     load();
-  }, [family.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [family.id]);
   if (!c) return null;
   const run = async (f: () => Promise<unknown>) => {
     try {
@@ -222,9 +224,10 @@ function SharedKeys({ families }: { families: HubFamily[] }) {
   const [keys, setKeys] = useState<HubSharedKey[]>([]);
   const [env, setEnv] = useState<Record<string, boolean>>({});
   const [err, setErr] = useState('');
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `c?.sharedKeys` changes
   useEffect(() => {
     c?.sharedKeys(familyId).then((r) => { setKeys(r.keys); setEnv(r.env); setErr(''); }, (e) => setErr(errText(e)));
-  }, [familyId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [familyId]);
   if (!c) return null;
   const save = (values: Partial<Record<HubSharedKeyName, string | null>>) =>
     c.saveSharedKeys(familyId, values).then((r) => { setKeys(r.keys); setErr(''); }, (e) => setErr(errText(e)));
@@ -289,9 +292,10 @@ export function FamilyTab() {
   const [adding, setAdding] = useState({ username: '', displayName: '', role: 'member' as 'member' | 'kid', password: '' });
   const [invite, setInvite] = useState<string>();
   const load = () => c?.myFamilyAdmin().then(setData, (e) => setErr(errText(e)));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes
   useEffect(() => {
     load();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
   if (!c) return null;
   const run = async (f: () => Promise<unknown>) => {
     try {
@@ -401,9 +405,10 @@ export function ServiceFamilies({ serviceId, chosen, onSaved }: { serviceId: num
   const admin = useHub((s) => s.permissions.includes('users.manage'));
   const [families, setFamilies] = useState<HubFamily[]>([]);
   const [err, setErr] = useState('');
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `c?.families` changes
   useEffect(() => {
     if (admin) c?.families().then((r) => setFamilies(r.families), () => undefined);
-  }, [admin]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [admin]);
   if (!c || !families.length) return null;
   const toggle = (id: number, on: boolean) => {
     const ids = on ? [...chosen, id] : chosen.filter((x) => x !== id);

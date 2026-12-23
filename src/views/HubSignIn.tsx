@@ -35,6 +35,7 @@ function Pairing({ client, onDone, take, sso, onPick }: { client: HubClient; onD
   const [round, setRound] = useState(0);
   const alive = useRef(true);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `round` listed so it runs again when they change
   useEffect(() => {
     alive.current = true;
     let timer: ReturnType<typeof setTimeout>;
@@ -163,10 +164,11 @@ export function SignedOut({ adding, onCancel, firstRun }: { adding?: boolean; on
       setFinding(false);
     }
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `connect`, `look`, `url` change
   useEffect(() => {
     if (url) connect();
     else void look();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   const use = (h: FoundHub) => {
     setErr('');
@@ -211,11 +213,12 @@ export function SignedOut({ adding, onCancel, firstRun }: { adding?: boolean; on
     }
   };
   const autoTried = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `adding`, `webSso` change
   useEffect(() => {
     if (!onHubPage || !health?.sso || adding || autoTried.current || !wantsWebSso()) return;
     autoTried.current = true;
     void webSso(true);
-  }, [health, onHubPage]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [health, onHubPage]);
 
   if (!adding && (pick || (family && url && !health?.setupNeeded))) {
     return (

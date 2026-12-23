@@ -178,9 +178,10 @@ function PushSetting() {
   const [p, setP] = useState<HubPush | null>();
   const [msg, setMsg] = useState('');
   const c = hubClient()!;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `c.push` changes
   useEffect(() => {
     c.push().then(setP, () => setP(null)); // an older Hub has no push
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
   if (!p) return null;
   const run = async (f: () => Promise<unknown>, done = '') => {
     setMsg('…');
@@ -304,9 +305,10 @@ function ScrobbleSetting() {
   const [msg, setMsg] = useState('');
   const c = hubClient()!;
   const load = () => c.scrobbleAccounts().then(setState, (e) => setState(e instanceof HubError && e.status === 404 ? null : undefined));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes
   useEffect(() => {
     load();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
   if (!state) return null;
 
   const run = async (f: () => Promise<unknown>, done: string) => {
@@ -370,9 +372,10 @@ function TwoFactorSetting({ admin }: { admin: boolean }) {
   const [codes, setCodes] = useState<string[]>([]);
   const [msg, setMsg] = useState('');
   const load = () => c.twoFactor().then(setState, (e) => setState(e instanceof HubError && e.status === 404 ? null : undefined));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes
   useEffect(() => {
     load();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
   if (!state) return null;
 
   const run = async (f: () => Promise<void>) => {
@@ -458,10 +461,11 @@ function SignedIn() {
   const [pw, setPw] = useState({ current: '', next: '' });
   const c = hubClient()!;
   const loadDevices = () => c.myDevices().then((r) => setDevices(r.devices), () => undefined);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `refresh`, `loadDevices` change
   useEffect(() => {
     refresh();
     loadDevices();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
   if (!user) return null;
   if (adding) return <SignedOut adding onCancel={() => setAdding(false)} />;
 
@@ -559,9 +563,10 @@ function AppLogins({ url }: { url: string }) {
   const [msg, setMsg] = useState('');
   const [loadErr, setLoadErr] = useState('');
   const load = () => c?.appLogins().then((r) => { setSt(r); setLoadErr(''); }).catch((e) => setLoadErr(errText(e)));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes
   useEffect(() => {
     load();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
   const base = url.replace(/\/+$/, '');
   const intro = (
     <>
@@ -633,9 +638,10 @@ function PublicLinks() {
   const [links, setLinks] = useState<HubPublicLink[]>();
   const c = hubClient();
   const load = () => c?.publicLinks().then((r) => setLinks(r.links)).catch(() => setLinks([]));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `load` changes
   useEffect(() => {
     if (on) load();
-  }, [on]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [on]);
   if (!on || !links?.length) return null;
   return (
     <div className="editor">

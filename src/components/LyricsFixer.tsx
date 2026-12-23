@@ -20,6 +20,7 @@ export function LyricsFixer({ track, onDone }: { track: Track; onDone: () => voi
   const [paste, setPaste] = useState('');
   const pick = lyricsPickFor(track);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `track` changes; `tries` listed so it runs again when they change; keyed on `track.id` so a new object with the same value doesn't run it again
   useEffect(() => {
     let live = true;
     setState({ loading: true });

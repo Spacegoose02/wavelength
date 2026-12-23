@@ -18,6 +18,7 @@ export function ArtistAbout({ name }: { name: string }) {
   const [bio, setBio] = useState<ArtistBio | null | undefined>();
   const [more, setMore] = useState(false);
   const mbMatch = useArtistMatch(name).match?.musicbrainz;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `mbMatch` listed so it runs again when they change
   useEffect(() => {
     if (!info) return;
     let alive = true;

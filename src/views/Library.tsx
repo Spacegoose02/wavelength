@@ -60,6 +60,7 @@ export function Home() {
   const subwave = sources.filter((s) => s.kind === 'subwave' && s.enabled);
   // stable pick: the same 12 all day (no reshuffling on every render/visit), new set tomorrow
   const [shuffleSeed, setShuffleSeed] = useState(rediscoverSeed);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `albums` changes; keyed on `albums.length` so a new object with the same value doesn't run it again
   const rediscover = useMemo(() => pickDaily(albums, 12, shuffleSeed), [albums.length, shuffleSeed]);
   // a music server that fails empties Home, so it gets the red box; the rest (Audiobookshelf, SUB/WAVE) only a line
   const musicNames = new Set(sources.filter(isMusicSource).map((s) => s.name));
@@ -205,13 +206,14 @@ export function Albums() {
   const tagsAt = useItemTags().albums;
   // typing stays quick: the grid catches up a moment later
   const typed = useDeferredValue(filter);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `tagsAt` listed so it runs again when they change
   const shown = useMemo(() => {
     const f = typed.toLowerCase();
     return queryAlbums(albums.filter(
       (a) => (!f || a.title.toLowerCase().includes(f) || a.artist.toLowerCase().includes(f)) &&
         (!only || (a.refs ?? [a]).some((r) => r.sourceId === only)) && !hidden.album(a),
     ), q, q.sort);
-  }, [albums, typed, only, hidden, q, tagsAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [albums, typed, only, hidden, q, tagsAt]);
   const musicSources = sources.filter((s) => s.enabled && (s.kind === 'navidrome' || s.kind === 'plex'));
   const cardKey = (a: Album) => `${a.sourceId}:${a.id}`;
   // what can be ticked: the cards on screen (a version hidden by Settings → Playback isn't)
@@ -270,9 +272,10 @@ export function Artists() {
   const canEdit = useCan('library.edit');
   const [busy, setBusy] = useState<string>();
   const typed = useDeferredValue(filter);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `tagsAt` listed so it runs again when they change
   const shown = useMemo(
     () => queryArtists(artists.filter((a) => [a.name, ...(a.aliases ?? [])].some((n) => n.toLowerCase().includes(typed.toLowerCase())) && !hidden.artist(a)), albums, q, q.sort),
-    [artists, albums, typed, hidden, q, tagsAt], // eslint-disable-line react-hooks/exhaustive-deps
+    [artists, albums, typed, hidden, q, tagsAt],
   );
   const selectable = shown;
   const sel = useSelection(selectable, (a: Artist) => `${a.sourceId}:${a.id}`);
@@ -503,6 +506,7 @@ function ArtistAliases({ artist }: { artist: Artist }) {
 export function ArtistView({ artist: opened }: { artist: Artist }) {
   const artist = useLiveArtist(opened);
   // other names MusicBrainz has for this artist that are library artists too join this page (lib/artistAliases.ts)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `artist` changes; keyed on `artist.name` so a new object with the same value doesn't run it again
   useEffect(() => {
     void checkAliases(artist, useCatalog.getState().artistNames).catch(() => undefined);
   }, [artist.name]);
@@ -513,6 +517,7 @@ export function ArtistView({ artist: opened }: { artist: Artist }) {
   const [albums, setAlbums] = useState<Album[] | null>(null);
   // a server that couldn't list this artist's albums says so, instead of leaving the page empty
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `cfgOf` changes
   useEffect(() => {
     let alive = true;
     setErrors({});
@@ -621,6 +626,7 @@ export function ArtistView({ artist: opened }: { artist: Artist }) {
 function useAppearsOn(artist: Artist, own: Album[] | null): Album[] {
   const cfgOf = useSourceCfg();
   const [found, setFound] = useState<Album[]>([]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `cfgOf` changes
   useEffect(() => {
     setFound([]);
     if (!own) return;
@@ -684,6 +690,7 @@ export function AlbumView({ album, focus }: { album: Album; focus?: { id: string
   // parts on this server (of the same version) are shown, played and counted together
   const parts = splitParts(ref, both ? [ref, ...versions.map((v) => v.ref)] : refs);
   const partsKey = parts.map((p) => `${p.sourceId}:${p.id}`).join(',');
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Runs only when its listed values change, not whenever `cfgOf`, `parts.map` change; `partsKey` listed so it runs again when they change
   useEffect(() => {
     let alive = true;
     setTracks(null);
