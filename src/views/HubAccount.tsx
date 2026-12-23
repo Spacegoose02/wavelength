@@ -16,7 +16,10 @@ import { useSettings } from '../store/settings';
 import { SignedOut } from './HubSignIn';
 import { ROLE_LABELS, errText, when } from './hubShared';
 
-/** Settings → Account while signed in to a Hub: devices, sharing, notifications, scrobbling, two-step sign-in, app logins and public links. */
+/**
+ * Settings → Account while signed in to a Hub: devices, sharing, notifications, scrobbling, two-step sign-in, app
+ * logins and public links.
+ */
 
 /** Whether this device shows up under Devices on the person's others (lib/remote.ts). */
 function RemoteSetting() {
@@ -94,7 +97,10 @@ function HomeAssistantSetting() {
   );
 }
 
-/** AI assistants (hub/src/routes/mcp.ts): a token of their own for the Hub's MCP server, shown once, removed from the devices list. */
+/**
+ * AI assistants (hub/src/routes/mcp.ts): a token of their own for the Hub's MCP server, shown once, removed from the
+ * devices list.
+ */
 function AssistantSetting() {
   const [made, setMade] = useState<{ token: string; url: string }>();
   const [name, setName] = useState('Claude');

@@ -2328,7 +2328,8 @@ Settings is split into tabs: **Account** (Wavelength Hub sign-in), **Users**, **
 yt-dlp), **Themes**, **Discover** (charts) and **Updates**. Links elsewhere open the right tab: **Edit charts** on
 Discover opens Discover, and the Settings link in Downloads opens Downloads.
 
-> **Developer notes.** `src/views/Settings.tsx`, one component per tab. The route can name a tab:
+> **Developer notes.** `src/views/Settings.tsx`, one component per tab (Sources, Downloads and Look in
+> `Settings<Tab>.tsx`). The route can name a tab:
 > `go({ view: 'settings', tab: 'themes' })` (`SettingsTab` in `store/ui.ts`).
 
 ## Editing your radio stations
@@ -3263,8 +3264,8 @@ most-played artist). Tap it to open **Rewind**.
 > side is `src/lib/inbox.ts` (badge counts, `requestMusic`, share snapshots; cover links carrying a login are
 > left out), `src/components/ShareButton.tsx` and `src/views/Inbox.tsx`.
 
-> **Developer notes.** `src/views/HubSettings.tsx` (Account and Users tabs), `src/sources/hub.ts` (typed API
-> client), `src/store/hub.ts` (signed-in profile, persisted as `tonearm.hub`; `useCan(perm)` is true for
+> **Developer notes.** `src/views/HubSettings.tsx` and the files split from it (`HubSignIn`, `HubAccount`, `HubUsers`, `HubKids`),
+> `src/sources/hub.ts` (typed API client, its types in `hubTypes.ts`), `src/store/hub.ts` (signed-in profile, persisted as `tonearm.hub`; `useCan(perm)` is true for
 > everything when no Hub is signed in), `src/lib/hubSync.ts` (settings sync: per-key last-writer-wins with
 > change times in `tonearm.hubStamps`, pushed 2 s after a change). Add a setting to sync by adding its
 > `useSettings` key to `SYNCED`. The Hub side is documented in [HUB.md](HUB.md).

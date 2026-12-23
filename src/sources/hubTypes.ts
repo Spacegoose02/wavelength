@@ -1,7 +1,10 @@
 import type { Track } from './types';
 import type { IndexedSong } from '../../hub/src/api/library';
 
-/** The shapes the Hub's API sends and takes (hub/src/routes), as the app reads them. Types only; HubClient in hub.ts makes the calls. Import them from either file. */
+/**
+ * The shapes the Hub's API sends and takes (hub/src/routes), as the app reads them. Types only; HubClient in hub.ts
+ * makes the calls. Import them from either file.
+ */
 
 export type HubRole = 'admin' | 'member' | 'kid';
 
@@ -44,7 +47,10 @@ export interface HubFamily {
   people: number;
 }
 
-/** person: each person's own Autodownload switch · auto: grown-ups download straight away · request: everyone requests · off: nothing. */
+/**
+ * person: each person's own Autodownload switch · auto: grown-ups download straight away · request: everyone requests
+ * · off: nothing.
+ */
 export type HubFamilyDownloads = 'person' | 'auto' | 'request' | 'off';
 
 export type HubSharedKeyName = 'anthropic' | 'openai' | 'ollama' | 'tours' | 'audd' | 'lastfmKey' | 'lastfmSecret' | 'fanart' | 'discordAppId' | 'spotifyClientId' | 'spotifyClientSecret';
@@ -265,7 +271,10 @@ export interface HubService {
   relay?: boolean;
   /** Navidrome is off on the Hub: the Hub is the music server behind this login (docs/HUB.md "Without Navidrome"). */
   hubServed?: boolean;
-  /** Audiobookshelf: this device's key for the Hub's relay at `/api/abs/<id>/…` (covers and audio). Older Hubs don't send it. */
+  /**
+   * Audiobookshelf: this device's key for the Hub's relay at `/api/abs/<id>/…` (covers and audio). Older Hubs don't
+   * send it.
+   */
   relayKey?: string;
 }
 
@@ -281,7 +290,10 @@ export interface HubYtTags {
 export type HubTagKey = 'title' | 'artist' | 'album' | 'albumArtist' | 'track' | 'disc' | 'year' | 'genre'
   | 'albumSort' | 'artistSort' | 'albumArtistSort' | 'label' | 'releaseType' | 'mood';
 
-/** How an artist page orders that artist's albums (hub/src/routes/artistMeta.ts); '' is the app's default, newest first. */
+/**
+ * How an artist page orders that artist's albums (hub/src/routes/artistMeta.ts); '' is the app's default, newest
+ * first.
+ */
 export type HubAlbumSort = '' | 'newest' | 'oldest' | 'title';
 
 export interface HubArtistMeta {
@@ -646,7 +658,10 @@ export interface HubAlbumRating {
   explicitTracks?: string[];
 }
 
-/** Cover art an admin picked on the Hub (docs/HUB.md "Cover art"). `url` is a path on the Hub; `album` is '' for an artist. */
+/**
+ * Cover art an admin picked on the Hub (docs/HUB.md "Cover art"). `url` is a path on the Hub; `album` is '' for an
+ * artist.
+ */
 export interface HubArtwork {
   id: number;
   kind: 'album' | 'artist';
@@ -737,7 +752,10 @@ export interface HubListening {
   album: string;
   source: string;
   at: number;
-  /** who sent the song: the Hub from the music folder, Navidrome through the Hub, Navidrome directly (absent on older Hubs) */
+  /**
+   * who sent the song: the Hub from the music folder, Navidrome through the Hub, Navidrome directly (absent on older
+   * Hubs)
+   */
   playedBy?: 'hub' | 'navidrome' | 'direct' | null;
 }
 
@@ -874,7 +892,10 @@ export interface HubRemoteCommand {
   action: 'toggle' | 'play' | 'pause' | 'next' | 'prev' | 'seek' | 'volume' | 'jump' | 'load' | 'songs';
   value?: number;
   queue?: Track[];
-  /** `songs`: library songs from the Hub's index (an AI assistant's pick, hub/src/routes/mcp.ts), of the Navidrome at `server` */
+  /**
+   * `songs`: library songs from the Hub's index (an AI assistant's pick, hub/src/routes/mcp.ts), of the Navidrome at
+   * `server`
+   */
   songs?: IndexedSong[];
   server?: string;
   mode?: 'now' | 'next' | 'end';

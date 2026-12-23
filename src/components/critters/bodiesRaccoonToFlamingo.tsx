@@ -1,0 +1,731 @@
+import type { ReactNode } from 'react';
+import { Glow } from './glow';
+import { Figure, Foot, P, Pivot, Shaded, tube } from './bodyParts';
+
+/**
+ * Critter bodies, part 1: raccoon, bear, shark, alien, moose, turtle, the big cats, elephant, panda, owl, T. rex,
+ * monkey, gorilla and flamingo.
+ */
+
+const RACCOON_TAIL = 'M236 340 C 316 344, 350 300, 344 250 C 340 214, 312 200, 298 218 C 318 240, 316 284, 262 304 Z';
+
+/** Raccoon: a short chunky top over stout furry legs, a pale belly between them, big feet and a big striped tail. */
+export const raccoon: Figure = {
+  head: [196, 0.86],
+  torso: 'M178 258 Q 200 250 222 258 Q 242 280 242 312 Q 222 324 200 324 Q 178 324 158 312 Q 158 280 178 258 Z',
+  shoulders: [[168, 272], [232, 272]],
+  arm: 20,
+  paw: 10,
+  reach: 62,
+  waist: [306, 40, 30],
+  chin: [254, 40],
+  Under: ({ shoe }) => (
+    <>
+      <Pivot from={[268, 292]} to={[234, 334]} part="tail">
+        <g transform="translate(220 334) scale(1.02) translate(-240 -338)">
+          <defs>
+            <clipPath id="critter-raccoon-tail">
+              <path d={RACCOON_TAIL} />
+            </clipPath>
+          </defs>
+          <path d={RACCOON_TAIL} className="fur-mid ol" />
+          <g clipPath="url(#critter-raccoon-tail)">
+            <path d="M248 336 C 306 336, 336 296, 332 254 C 330 230, 316 214, 304 218" fill="none" className="fur-dark" strokeWidth="40" strokeDasharray="14 16" />
+          </g>
+          <path d={RACCOON_TAIL} fill="url(#critter-vinyl)" />
+        </g>
+      </Pivot>
+      <Shaded d="M168 306 Q 152 330 162 358 L 192 358 Q 196 334 200 314 Z" className="fur-mid" />
+      <Shaded d="M200 314 Q 206 336 208 358 L 238 358 Q 248 330 232 306 Z" className="fur-mid" />
+      <path d="M184 312 Q 200 306 216 312 Q 214 340 200 348 Q 186 340 184 312 Z" className="fur-light" />
+      <Foot at={[170, 363]} rx={21} ry={9} shoe={shoe} />
+      <Foot at={[230, 365]} rx={21} ry={9} shoe={shoe} right />
+    </>
+  ),
+};
+
+/** Bears: a puffy jacket, baggy trousers with cuffs and big round feet, mid-stride. */
+export const bear: Figure = {
+  head: [190, 0.86],
+  torso: 'M174 256 Q 200 248 226 256 Q 250 264 254 290 Q 257 314 250 326 Q 200 338 150 326 Q 143 314 146 290 Q 150 264 174 256 Z',
+  shoulders: [[156, 276], [244, 276]],
+  arm: 25,
+  paw: 13,
+  reach: 66,
+  waist: [314, 52, 30],
+  chin: [252, 50],
+  Under: ({ legs, shoe }) => (
+    <>
+      <Shaded d="M162 318 Q 156 338 162 354 L 198 354 Q 201 336 202 324 Z" className={legs} />
+      <Shaded d="M198 324 Q 204 340 212 352 L 246 345 Q 248 330 238 318 Z" className={legs} />
+      <path d="M161 348 H 199 V 357 H 161 Z" className={`${legs} ol-thin`} />
+      <path d="M161 348 H 199 V 357 H 161 Z" fill="rgb(0 0 0 / 0.22)" />
+      <path d="M211 349 L 246 342 L 248 351 L 213 358 Z" className={`${legs} ol-thin`} />
+      <path d="M211 349 L 246 342 L 248 351 L 213 358 Z" fill="rgb(0 0 0 / 0.22)" />
+      <Foot at={[178, 365]} rx={21} ry={10} shoe={shoe} />
+      <Foot at={[234, 360]} rx={21} ry={10} shoe={shoe} tilt={-12} right />
+    </>
+  ),
+};
+
+const SHARK_BODY = 'M155.5 232 C 151 256 161.2 280 173.8 302 C 182.9 318 192 344 196.6 372 L 204.6 372 C 209.1 344 218.2 318 227.4 302 C 239.9 280 250.2 256 245.6 232 Z';
+
+const SHARK_TAIL = 'M200.6 368 C 189.7 356 174.9 348 160.1 348 C 171.5 364 186.3 378 200.6 386 C 214.8 378 229.6 364 241 348 C 226.2 348 211.4 356 200.6 368 Z';
+
+/**
+ * Shark: one slim torpedo from the head down to a crescent tail, a white belly, no legs and no dorsal fin.
+ * The arms are its pectoral fins, high on the sides; clothes are an open vest.
+ */
+export const shark: Figure = {
+  head: [207, 0.69],
+  torso: SHARK_BODY,
+  shoulders: [[159, 262], [241, 262]],
+  arm: 16,
+  paw: 8,
+  reach: 60,
+  waist: [292, 30, 30],
+  chin: [244, 34],
+  Under: () => (
+    <>
+      <Pivot from={[268, 292]} to={[200, 368]} part="tail">
+        <Shaded d={SHARK_TAIL} className="shark-skin" />
+      </Pivot>
+      <g data-part="boot" />
+    </>
+  ),
+  Top: () => <Shaded d={SHARK_BODY} className="shark-skin" />,
+  Skin: () => (
+    <>
+      <path className="shark-belly" d="M173.8 236 Q 200 262 226.2 236 Q 225.1 290 212.5 326 Q 204.6 350 200.6 370 Q 196.6 350 188.6 326 Q 174.9 290 173.8 236 Z" />
+      <path className="top ol" d="M162.4 238 C 160.1 266 164.7 290 172.6 304 L 186.3 294 L 182.9 252 Z" />
+      <path className="top ol" d="M237.6 238 C 239.9 266 235.3 290 227.4 304 L 213.7 294 L 217.1 252 Z" />
+    </>
+  ),
+};
+
+const ALIEN_TOP = 'M178 256 Q 200 248 222 256 Q 232 290 220 322 Q 200 330 180 322 Q 168 290 178 256 Z';
+
+/** Aliens: spindly arms and legs, a slim top, hovering over a soft glow. The green one has a short thick neck. */
+export const alien = (headY: number, neck: [top: number, bottom: number, width: number]): Figure => ({
+  head: [headY, 0.85],
+  torso: ALIEN_TOP,
+  shoulders: [[177, 266], [223, 266]],
+  arm: 10,
+  paw: 7,
+  reach: 62,
+  waist: [310, 25, 26],
+  chin: [252, 40],
+  Under: ({ legs, shoe }) => (
+    <>
+      <Glow id="glow-hover" color="#8af6ff" className="hover-glow" cx={200} cy={376} rx={56} ry={9} soft={6} />
+      <path d={tube([192, 318], [188, 336], [182, 350], 11, 8)} className={`${legs} ol`} />
+      <path d={tube([208, 318], [214, 336], [220, 350], 11, 8)} className={`${legs} ol`} />
+      <Foot at={[180, 354]} rx={10} ry={6} shoe={shoe} />
+      <Foot at={[222, 354]} rx={10} ry={6} shoe={shoe} right />
+      <path d={tube([200, neck[0]], [200, (neck[0] + neck[1]) / 2], [200, neck[1]], neck[2], neck[2] + 4)} className="hand ol" />
+    </>
+  ),
+});
+
+/** A cloven hoof: two dark toes with a notch between them. */
+export function Hoof({ at, right }: { at: P; right?: boolean }) {
+  const [x, y] = at;
+  const hoof = (
+    <g>
+      <path d={`M${x - 15} ${y + 6} Q ${x - 15} ${y - 7} ${x - 2} ${y - 7} L ${x - 1} ${y + 6} Z M${x + 15} ${y + 6} Q ${x + 15} ${y - 7} ${x + 2} ${y - 7} L ${x + 1} ${y + 6} Z`} className="hoof ol-thin" />
+      <path d={`M${x - 12} ${y - 3} Q ${x - 8} ${y - 6} ${x - 4} ${y - 5}`} stroke="rgb(255 255 255 / 0.25)" strokeWidth="2" fill="none" strokeLinecap="round" />
+    </g>
+  );
+  return right ? <Pivot from={[236, 362]} to={at} part="boot">{hoof}</Pivot> : hoof;
+}
+
+/**
+ * Moose: a deep chest with the shoulders standing high (the hump), long legs with pale "stockings" below the
+ * knee and cloven hooves (or the act's shoes), and a tiny tail tucked behind. The antlers are on the face.
+ */
+export const moose: Figure = {
+  head: [186, 0.84],
+  torso: 'M172 252 Q 200 244 228 252 Q 250 256 254 282 Q 256 306 248 320 Q 200 330 152 320 Q 144 306 146 282 Q 150 256 172 252 Z',
+  shoulders: [[156, 272], [244, 272]],
+  arm: 22,
+  paw: 12,
+  reach: 66,
+  waist: [310, 48, 28],
+  chin: [252, 46],
+  Under: ({ legs, shoe }) => {
+    const bare = legs === 'bare';
+    return (
+      <>
+        <Pivot from={[268, 292]} to={[236, 304]} part="tail">
+          <path d="M228 300 Q 250 298 252 312 Q 244 318 230 312 Z" className="bare ol-thin" />
+        </Pivot>
+        <Shaded d={tube([180, 314], [176, 336], [176, 358], 22, 16)} className={legs} />
+        <Shaded d={tube([220, 314], [224, 336], [224, 358], 22, 16)} className={legs} />
+        {bare && (
+          <>
+            <path d={tube([176, 340], [176, 350], [176, 358], 17, 16)} className="moose-stocking" />
+            <path d={tube([224, 340], [224, 350], [224, 358], 17, 16)} className="moose-stocking" />
+          </>
+        )}
+        {shoe ? (
+          <>
+            <Foot at={[174, 364]} rx={18} ry={9} shoe={shoe} />
+            <Foot at={[226, 364]} rx={18} ry={9} shoe={shoe} right />
+          </>
+        ) : (
+          <>
+            <Hoof at={[176, 364]} />
+            <Hoof at={[224, 364]} right />
+          </>
+        )}
+      </>
+    );
+  },
+};
+
+/** The turtle's shell seen from the front: a high dome, wider than the top, so its rim shows all round it. */
+const SHELL = 'M200 222 C 258 222, 292 258, 292 300 C 292 334, 272 356, 246 362 Q 200 372 154 362 C 128 356, 108 334, 108 300 C 108 258, 142 222, 200 222 Z';
+
+/** points round an ellipse about the shell's middle, at `deg` degrees (0 is to the right, 90 down) */
+export const ring = (rx: number, ry: number, deg: number) => {
+  const r = (deg * Math.PI) / 180;
+  return `${(200 + rx * Math.cos(r)).toFixed(1)} ${(298 + ry * Math.sin(r)).toFixed(1)}`;
+};
+
+const RIM_SEAMS = Array.from({ length: 14 }, (_, i) => `M${ring(70, 60, i * (360 / 14) - 90)} L${ring(100, 84, i * (360 / 14) - 90)}`).join(' ');
+
+/** the big plates inside the rim: seams from the middle out to the rim, and a gold sunburst on each */
+const PLATE_SEAMS = [-160, -120, -60, -20, 20, 160].map((a) => `M${ring(30, 26, a)} L${ring(70, 60, a)}`).join(' ') + ` M${ring(30, 26, 0)} A30 26 0 1 1 ${ring(30, 26, 180)} A30 26 0 1 1 ${ring(30, 26, 0)}`;
+
+const RAYS = [-140, -90, -40, 0, 180, 150, 30]
+  .map((a) => {
+    const c = ring(50, 43, a);
+    const [x, y] = c.split(' ').map(Number);
+    return [0, 60, 120, 180, 240, 300].map((r) => `M${x} ${y} l ${(9 * Math.cos((r * Math.PI) / 180)).toFixed(1)} ${(9 * Math.sin((r * Math.PI) / 180)).toFixed(1)}`).join(' ');
+  })
+  .join(' ');
+
+/**
+ * Turtle: a round top over a tall domed shell whose rim shows behind the shoulders and either
+ * side of the clothes. The shell is drawn under the top, so every act's outfit goes over it and the arms and
+ * instruments in front of it (the hazmat suit covers it). A short scaly neck, stumpy legs with blunt claws (or
+ * the act's shoes) and a little pointed tail.
+ */
+export const turtle: Figure = {
+  head: [190, 0.84],
+  torso: 'M174 256 Q 200 248 226 256 Q 250 264 254 290 Q 256 314 248 326 Q 200 336 152 326 Q 144 314 146 290 Q 150 264 174 256 Z',
+  shoulders: [[156, 276], [244, 276]],
+  arm: 21,
+  paw: 12,
+  reach: 64,
+  waist: [314, 50, 28],
+  chin: [252, 44],
+  Under: ({ legs, shoe }) => (
+    <>
+      <Pivot from={[268, 292]} to={[232, 350]} part="tail">
+        <path d="M222 346 Q 248 348 262 366 Q 242 366 224 358 Z" className="bare ol-thin" />
+      </Pivot>
+      <defs>
+        <clipPath id="critter-turtle-shell">
+          <path d={SHELL} />
+        </clipPath>
+      </defs>
+      <g className="turtle-shell">
+        <path d={SHELL} className="shell-rim ol" />
+        <g clipPath="url(#critter-turtle-shell)">
+          <path d={RIM_SEAMS} className="shell-seam" strokeWidth="3" />
+          <ellipse cx="200" cy="298" rx="70" ry="60" className="shell ol-thin" />
+          <path d={PLATE_SEAMS} className="shell-seam" strokeWidth="3" fill="none" />
+          <path d={RAYS} className="shell-ray" strokeWidth="3.5" strokeLinecap="round" />
+        </g>
+        <path d={SHELL} fill="url(#critter-vinyl)" />
+      </g>
+      <Shaded d={tube([178, 318], [174, 338], [174, 356], 30, 26)} className={legs} />
+      <Shaded d={tube([222, 318], [226, 338], [226, 356], 30, 26)} className={legs} />
+      {shoe ? (
+        <>
+          <Foot at={[172, 364]} rx={21} ry={10} shoe={shoe} />
+          <Foot at={[228, 364]} rx={21} ry={10} shoe={shoe} right />
+        </>
+      ) : (
+        <>
+          <Claws at={[172, 362]} />
+          <Claws at={[228, 362]} right />
+        </>
+      )}
+      {/* the neck, with a fold of skin */}
+      <path d={tube([200, 226], [200, 240], [200, 256], 40, 46)} className="bare ol" />
+      <path d="M184 244 Q 200 250 216 244" fill="none" stroke="rgb(0 0 0 / 0.22)" strokeWidth="2" strokeLinecap="round" />
+    </>
+  ),
+};
+
+/** A bare turtle foot: a stumpy round pad in the dark skin with three blunt pale claws. */
+function Claws({ at, right }: { at: P; right?: boolean }) {
+  const [x, y] = at;
+  const foot = (
+    <g>
+      <ellipse cx={x} cy={y} rx={19} ry={10} className="foot ol-thin" />
+      <path d={`M${x - 11} ${y + 5} l -2 5 M${x} ${y + 7} v 5 M${x + 11} ${y + 5} l 2 5`} className="claw" strokeWidth="4.5" strokeLinecap="round" />
+    </g>
+  );
+  return right ? <Pivot from={[236, 362]} to={at} part="boot">{foot}</Pivot> : foot;
+}
+
+/**
+ * Big cats (tiger, lion): a round top over sturdy furry legs, big soft paws (or the act's shoes) and a long
+ * tail curling up behind; `Tail` draws the species' tail about its root at 236,320.
+ */
+export const bigCat = (Tail: () => ReactNode): Figure => ({
+  head: [190, 0.86],
+  torso: 'M174 256 Q 200 248 226 256 Q 248 264 250 290 Q 252 312 246 324 Q 200 334 154 324 Q 148 312 150 290 Q 152 264 174 256 Z',
+  shoulders: [[158, 274], [242, 274]],
+  arm: 21,
+  paw: 12,
+  reach: 64,
+  waist: [312, 48, 28],
+  chin: [252, 46],
+  Under: ({ legs, shoe }) => (
+    <>
+      <Pivot from={[268, 292]} to={[236, 320]} part="tail">
+        <Tail />
+      </Pivot>
+      <Shaded d={tube([180, 314], [176, 336], [176, 356], 26, 22)} className={legs} />
+      <Shaded d={tube([220, 314], [224, 336], [224, 356], 26, 22)} className={legs} />
+      {shoe ? (
+        <>
+          <Foot at={[174, 364]} rx={20} ry={10} shoe={shoe} />
+          <Foot at={[226, 364]} rx={20} ry={10} shoe={shoe} right />
+        </>
+      ) : (
+        <>
+          <Paw at={[175, 362]} />
+          <Paw at={[225, 362]} right />
+        </>
+      )}
+    </>
+  ),
+});
+
+/** A bare big-cat paw: a soft round foot in the fur colour with two toe creases. */
+function Paw({ at, right }: { at: P; right?: boolean }) {
+  const [x, y] = at;
+  const paw = (
+    <g>
+      <ellipse cx={x} cy={y} rx={19} ry={10} className="bare ol-thin" />
+      <path d={`M${x - 6} ${y + 2} v 7 M${x + 6} ${y + 2} v 7`} stroke="rgb(0 0 0 / 0.3)" strokeWidth="2" strokeLinecap="round" />
+    </g>
+  );
+  return right ? <Pivot from={[236, 362]} to={at} part="boot">{paw}</Pivot> : paw;
+}
+
+const CAT_TAIL = tube([230, 318], [296, 330], [292, 262], 16, 13);
+
+/** The tiger's tail: orange with dark rings and a dark tip. */
+export function TigerTail() {
+  return (
+    <>
+      <defs>
+        <clipPath id="critter-tiger-tail">
+          <path d={CAT_TAIL} />
+        </clipPath>
+      </defs>
+      <path d={CAT_TAIL} className="bare ol" />
+      <g clipPath="url(#critter-tiger-tail)" className="tiger-stripe" strokeWidth="6">
+        <path d="M262 312 l 8 20 M282 300 l 18 6 M286 284 l 16 -2 M282 264 l 22 0" />
+      </g>
+      <path d={CAT_TAIL} fill="url(#critter-vinyl)" />
+    </>
+  );
+}
+
+/** The lion's tail: thin, with a dark tuft on the end. */
+export function LionTail() {
+  return (
+    <>
+      <path d={tube([230, 318], [296, 330], [290, 270], 11, 8)} className="bare ol" />
+      <path d="M290 270 C 276 262, 280 244, 290 238 C 294 248, 302 246, 304 254 C 304 264, 298 272, 290 270 Z" className="lion-tuft ol-thin" />
+    </>
+  );
+}
+
+/** An elephant's foot: a thick round pad in the skin colour with three pale toenails. */
+function ElephantFoot({ at, right }: { at: P; right?: boolean }) {
+  const [x, y] = at;
+  const foot = (
+    <g>
+      <ellipse cx={x} cy={y} rx={22} ry={10} className="bare ol-thin" />
+      {[-12, 0, 12].map((dx) => (
+        <path key={dx} d={`M${x + dx - 5} ${y + 8} Q ${x + dx} ${y} ${x + dx + 5} ${y + 8} Z`} className="toenail" />
+      ))}
+    </g>
+  );
+  return right ? <Pivot from={[236, 362]} to={at} part="boot">{foot}</Pivot> : foot;
+}
+
+/**
+ * Elephant: a round chunky top on short thick pillar legs, wide round feet with pale toenails (or the act's
+ * shoes) and a little rope tail with a tuft. The ears and trunk are on the face.
+ */
+export const elephant: Figure = {
+  head: [188, 0.86],
+  torso: 'M172 254 Q 200 246 228 254 Q 254 262 256 290 Q 258 316 250 328 Q 200 338 150 328 Q 142 316 144 290 Q 146 262 172 254 Z',
+  shoulders: [[154, 274], [246, 274]],
+  arm: 25,
+  paw: 13,
+  reach: 64,
+  waist: [314, 54, 28],
+  chin: [252, 50],
+  Under: ({ legs, shoe }) => (
+    <>
+      <Pivot from={[268, 292]} to={[238, 316]} part="tail">
+        <path d={tube([234, 314], [256, 316], [262, 336], 7, 5)} className="bare ol-thin" />
+        <path d="M262 334 Q 254 346 260 352 Q 264 346 268 352 Q 272 344 264 334 Z" className="elephant-tuft ol-thin" />
+      </Pivot>
+      <Shaded d={tube([178, 316], [176, 338], [176, 356], 32, 30)} className={legs} />
+      <Shaded d={tube([222, 316], [224, 338], [224, 356], 32, 30)} className={legs} />
+      {shoe ? (
+        <>
+          <Foot at={[174, 364]} rx={22} ry={10} shoe={shoe} />
+          <Foot at={[226, 364]} rx={22} ry={10} shoe={shoe} right />
+        </>
+      ) : (
+        <>
+          <ElephantFoot at={[176, 362]} />
+          <ElephantFoot at={[224, 362]} right />
+        </>
+      )}
+    </>
+  ),
+};
+
+/** A bare panda foot: a soft round black foot with three pale toe pads peeking under the front. */
+function PandaFoot({ at, right }: { at: P; right?: boolean }) {
+  const [x, y] = at;
+  const foot = (
+    <g>
+      <ellipse cx={x} cy={y} rx={21} ry={10} className="bare ol-thin" />
+      {[-10, 0, 10].map((dx) => (
+        <ellipse key={dx} cx={x + dx} cy={y + 5} rx={4} ry={2.6} className="panda-pad" />
+      ))}
+    </g>
+  );
+  return right ? <Pivot from={[236, 362]} to={at} part="boot">{foot}</Pivot> : foot;
+}
+
+/**
+ * Panda: a round chubby top on short thick black legs, round black feet with pale toe pads (or the act's shoes)
+ * and a little white puff of a tail. Arms and legs are black (`--skin`), like a real panda's.
+ */
+export const panda: Figure = {
+  head: [188, 0.88],
+  torso: 'M172 254 Q 200 246 228 254 Q 254 262 256 290 Q 258 316 250 328 Q 200 338 150 328 Q 142 316 144 290 Q 146 262 172 254 Z',
+  shoulders: [[154, 274], [246, 274]],
+  arm: 24,
+  paw: 13,
+  reach: 64,
+  waist: [314, 54, 28],
+  chin: [252, 50],
+  Under: ({ legs, shoe }) => (
+    <>
+      <Pivot from={[268, 292]} to={[240, 318]} part="tail">
+        <circle cx="252" cy="318" r="13" className="panda-tail ol-thin" />
+      </Pivot>
+      <Shaded d={tube([180, 316], [177, 338], [176, 356], 30, 27)} className={legs} />
+      <Shaded d={tube([220, 316], [223, 338], [224, 356], 30, 27)} className={legs} />
+      {shoe ? (
+        <>
+          <Foot at={[174, 364]} rx={21} ry={10} shoe={shoe} />
+          <Foot at={[226, 364]} rx={21} ry={10} shoe={shoe} right />
+        </>
+      ) : (
+        <>
+          <PandaFoot at={[175, 362]} />
+          <PandaFoot at={[225, 362]} right />
+        </>
+      )}
+    </>
+  ),
+};
+
+/** An owl's foot: three plump orange toes with dark talon tips, under a fluffy feathered ankle. */
+function Talons({ at, right }: { at: P; right?: boolean }) {
+  const [x, y] = at;
+  const foot = (
+    <g>
+      {[-11, 0, 11].map((dx) => (
+        <g key={dx}>
+          <ellipse cx={x + dx} cy={y + 2} rx={6} ry={9} transform={`rotate(${dx * 1.6} ${x + dx} ${y + 2})`} className="talon ol-thin" />
+          <path d={`M${x + dx * 1.25} ${y + 9} l 0 4`} className="claw-tip" strokeWidth="3.5" strokeLinecap="round" />
+        </g>
+      ))}
+    </g>
+  );
+  return right ? <Pivot from={[236, 362]} to={at} part="boot">{foot}</Pivot> : foot;
+}
+
+/**
+ * Owl: a plump round egg of a top on short fluffy legs, orange talons (or the act's shoes) and a little fan of
+ * tail feathers peeking out below. Its arms are its wings: bare feathered sleeves with feathered tips (`wing`, see
+ * `Arm` in parts.tsx, and `.species-owl .sleeve` in styles.css) and a feathered tip for a hand.
+ */
+export const owl: Figure = {
+  head: [188, 0.88],
+  torso: 'M174 252 Q 200 244 226 252 Q 256 266 258 296 Q 258 320 248 332 Q 200 342 152 332 Q 142 320 142 296 Q 144 266 174 252 Z',
+  shoulders: [[156, 276], [244, 276]],
+  arm: 26,
+  paw: 13,
+  reach: 64,
+  hand: 'wing',
+  waist: [316, 54, 28],
+  chin: [252, 50],
+  Under: ({ legs, shoe }) => (
+    <>
+      <Pivot from={[268, 292]} to={[200, 326]} part="tail">
+        {[-16, 0, 16].map((dx) => (
+          <path key={dx} d={`M${200 + dx * 0.5} 326 Q ${200 + dx * 1.4 - 9} 350 ${200 + dx * 1.6} 362 Q ${200 + dx * 1.4 + 9} 350 ${200 + dx * 0.5} 326 Z`} className="owl-tail ol-thin" />
+        ))}
+      </Pivot>
+      <Shaded d={tube([182, 318], [180, 336], [180, 352], 28, 24)} className={legs} />
+      <Shaded d={tube([218, 318], [220, 336], [220, 352], 28, 24)} className={legs} />
+      {shoe ? (
+        <>
+          <Foot at={[176, 364]} rx={20} ry={10} shoe={shoe} />
+          <Foot at={[224, 364]} rx={20} ry={10} shoe={shoe} right />
+        </>
+      ) : (
+        <>
+          <Talons at={[178, 360]} />
+          <Talons at={[222, 360]} right />
+        </>
+      )}
+    </>
+  ),
+};
+
+/** A T. rex's foot: a broad round foot with three pale claws. */
+export function DinoFoot({ at, right }: { at: P; right?: boolean }) {
+  const [x, y] = at;
+  const foot = (
+    <g>
+      <ellipse cx={x} cy={y} rx={23} ry={11} className="bare ol-thin" />
+      {[-13, 0, 13].map((dx) => (
+        <path key={dx} d={`M${x + dx - 4} ${y + 7} Q ${x + dx} ${y + 15} ${x + dx + 4} ${y + 7} Z`} className="dino-claw ol-thin" />
+      ))}
+    </g>
+  );
+  return right ? <Pivot from={[236, 362]} to={at} part="boot">{foot}</Pivot> : foot;
+}
+
+const TREX_TAIL = 'M214 318 C 250 316, 286 330, 312 346 C 330 356, 350 356, 358 340 C 362 352, 352 370, 326 370 C 290 370, 250 360, 214 350 Z';
+
+/**
+ * T. rex: a sturdy pear of a top on big strong thighs, broad three-clawed feet (or the act's shoes) and a thick
+ * tail sweeping out behind to the right along the ground with a row of little rounded plates. Its arms are short and thin, with a
+ * plump upper arm, a skinny forearm bending at the elbow and two little claws on each hand (`fore`, `hand`),
+ * set high and close on the chest; they still reach the instruments.
+ */
+export const trex: Figure = {
+  head: [186, 0.9],
+  torso: 'M176 252 Q 200 244 224 252 Q 252 264 256 296 Q 258 320 250 332 Q 200 342 150 332 Q 142 320 144 296 Q 148 264 176 252 Z',
+  shoulders: [[166, 276], [234, 276]],
+  arm: 19,
+  fore: 13,
+  paw: 9,
+  reach: 62,
+  hand: 'claws',
+  waist: [316, 54, 28],
+  chin: [254, 50],
+  Under: ({ legs, shoe }) => (
+    <>
+      <Pivot from={[268, 292]} to={[226, 330]} part="tail">
+        <defs>
+          <clipPath id="critter-trex-tail">
+            <path d={TREX_TAIL} />
+          </clipPath>
+        </defs>
+        {[[248, 320], [276, 328], [302, 340], [326, 350]].map(([x, y], i) => (
+          <circle key={x} cx={x} cy={y - 4} r={9 - i * 1.5} className="dino-plate ol-thin" />
+        ))}
+        <path d={TREX_TAIL} className="bare ol" />
+        <g clipPath="url(#critter-trex-tail)">
+          <path d="M214 352 C 252 360, 292 368, 330 364 L 340 380 L 214 380 Z" className="dino-belly" />
+          <circle cx="262" cy="334" r="4" className="dino-spot" />
+          <circle cx="292" cy="344" r="3.4" className="dino-spot" />
+          <circle cx="318" cy="354" r="2.6" className="dino-spot" />
+        </g>
+        <path d={TREX_TAIL} fill="url(#critter-vinyl)" />
+      </Pivot>
+      <Shaded d={tube([178, 312], [172, 334], [176, 354], 40, 26)} className={legs} />
+      <Shaded d={tube([222, 312], [228, 334], [224, 354], 40, 26)} className={legs} />
+      {shoe ? (
+        <>
+          <Foot at={[174, 364]} rx={22} ry={10} shoe={shoe} />
+          <Foot at={[226, 364]} rx={22} ry={10} shoe={shoe} right />
+        </>
+      ) : (
+        <>
+          <DinoFoot at={[175, 361]} />
+          <DinoFoot at={[225, 361]} right />
+        </>
+      )}
+    </>
+  ),
+};
+
+/** A bare monkey foot: a long peach sole with a little thumb-like big toe out to the side. */
+function MonkeyFoot({ at, right }: { at: P; right?: boolean }) {
+  const [x, y] = at;
+  const side = right ? 1 : -1;
+  const foot = (
+    <g>
+      <ellipse cx={x} cy={y} rx={20} ry={9} className="monkey-sole ol-thin" />
+      <ellipse cx={x - side * 15} cy={y - 4} rx={6} ry={5} className="monkey-sole ol-thin" />
+      <path d={`M${x - 4} ${y + 3} v 5 M${x + 4} ${y + 3} v 5 M${x + 12 * side} ${y + 2} v 5`} stroke="rgb(0 0 0 / 0.25)" strokeWidth="2" strokeLinecap="round" />
+    </g>
+  );
+  return right ? <Pivot from={[236, 362]} to={at} part="boot">{foot}</Pivot> : foot;
+}
+
+/**
+ * Monkey: a slim round top on thin furry legs, long peach feet (or the act's shoes) and a long thin tail
+ * reaching out behind to the right and curling round at the tip.
+ */
+export const monkey: Figure = {
+  head: [190, 0.86],
+  torso: 'M176 256 Q 200 248 224 256 Q 246 266 248 292 Q 250 314 244 326 Q 200 336 156 326 Q 150 314 152 292 Q 154 266 176 256 Z',
+  shoulders: [[160, 274], [240, 274]],
+  arm: 18,
+  paw: 11,
+  reach: 66,
+  waist: [312, 46, 28],
+  chin: [252, 46],
+  Under: ({ legs, shoe }) => (
+    <>
+      <Pivot from={[268, 292]} to={[234, 318]} part="tail">
+        <path d="M232 318 C 290 330, 316 300, 306 262 C 300 238, 270 238, 270 258 C 270 274, 292 274, 292 260" fill="none" className="limb-outline" strokeWidth="13" strokeLinecap="round" />
+        <path d="M232 318 C 290 330, 316 300, 306 262 C 300 238, 270 238, 270 258 C 270 274, 292 274, 292 260" fill="none" className="monkey-tail" strokeWidth="8" strokeLinecap="round" />
+      </Pivot>
+      <Shaded d={tube([182, 316], [178, 338], [178, 356], 22, 18)} className={legs} />
+      <Shaded d={tube([218, 316], [222, 338], [222, 356], 22, 18)} className={legs} />
+      {shoe ? (
+        <>
+          <Foot at={[176, 364]} rx={20} ry={9} shoe={shoe} />
+          <Foot at={[224, 364]} rx={20} ry={9} shoe={shoe} right />
+        </>
+      ) : (
+        <>
+          <MonkeyFoot at={[176, 362]} />
+          <MonkeyFoot at={[224, 362]} right />
+        </>
+      )}
+    </>
+  ),
+};
+
+/** A bare gorilla foot: a broad dark leathery foot with four short toes. */
+function GorillaFoot({ at, right }: { at: P; right?: boolean }) {
+  const [x, y] = at;
+  const foot = (
+    <g>
+      <ellipse cx={x} cy={y} rx={23} ry={10} className="gorilla-sole ol-thin" />
+      {[-13, -4, 5, 14].map((dx) => (
+        <ellipse key={dx} cx={x + dx} cy={y + 6} rx={4.4} ry={3.4} className="gorilla-sole ol-thin" />
+      ))}
+    </g>
+  );
+  return right ? <Pivot from={[236, 362]} to={at} part="boot">{foot}</Pivot> : foot;
+}
+
+/**
+ * Gorilla: a big broad barrel of a top with the shoulders wide and high, thick long arms and big hands, short
+ * sturdy legs and broad leathery feet (or the act's shoes). No tail.
+ */
+export const gorilla: Figure = {
+  head: [188, 0.86],
+  torso: 'M168 252 Q 200 242 232 252 Q 264 262 266 292 Q 268 318 258 332 Q 200 344 142 332 Q 132 318 134 292 Q 136 262 168 252 Z',
+  shoulders: [[148, 272], [252, 272]],
+  arm: 30,
+  paw: 16,
+  reach: 70,
+  waist: [318, 58, 26],
+  chin: [252, 54],
+  Under: ({ legs, shoe }) => (
+    <>
+      <g data-part="tail" />
+      <Shaded d={tube([178, 318], [174, 340], [176, 356], 36, 32)} className={legs} />
+      <Shaded d={tube([222, 318], [226, 340], [224, 356], 36, 32)} className={legs} />
+      {shoe ? (
+        <>
+          <Foot at={[174, 364]} rx={23} ry={10} shoe={shoe} />
+          <Foot at={[226, 364]} rx={23} ry={10} shoe={shoe} right />
+        </>
+      ) : (
+        <>
+          <GorillaFoot at={[175, 362]} />
+          <GorillaFoot at={[225, 362]} right />
+        </>
+      )}
+    </>
+  ),
+};
+
+/** A flamingo's foot: three pink toes webbed together, fanning forward. */
+export function WebbedFoot({ at, right, className = 'bare', s = 1 }: { at: P; right?: boolean; className?: string; s?: number }) {
+  const [x, y] = at;
+  const foot = (
+    <g transform={s === 1 ? undefined : `translate(${x} ${y}) scale(${s}) translate(${-x} ${-y})`}>
+      <path d={`M${x} ${y - 6} L ${x - 18} ${y + 6} Q ${x - 12} ${y + 2} ${x - 6} ${y + 8} Q ${x} ${y + 3} ${x + 6} ${y + 8} Q ${x + 12} ${y + 2} ${x + 18} ${y + 6} Z`} className={`${className} ol-thin`} />
+      <path d={`M${x} ${y - 4} L ${x - 10} ${y + 5} M${x} ${y - 4} V ${y + 5} M${x} ${y - 4} L ${x + 10} ${y + 5}`} stroke="rgb(0 0 0 / 0.22)" strokeWidth="2" strokeLinecap="round" />
+    </g>
+  );
+  return right ? <Pivot from={[236, 362]} to={at} part="boot">{foot}</Pivot> : foot;
+}
+
+/**
+ * Flamingo: a plump pink egg of a top on a short neck, long thin pink legs with knobbly knees, webbed feet (or
+ * the act's shoes) and a little fan of tail feathers. Its arms are its wings, bare and pink with black
+ * feathered tips for hands (`hand: 'wing'`, `.species-flamingo` in styles.css).
+ */
+export const flamingo: Figure = {
+  head: [170, 0.82],
+  torso: 'M176 254 Q 200 246 224 254 Q 252 266 254 296 Q 254 320 244 330 Q 200 340 156 330 Q 146 320 146 296 Q 148 266 176 254 Z',
+  shoulders: [[160, 276], [240, 276]],
+  arm: 22,
+  paw: 12,
+  reach: 64,
+  hand: 'wing',
+  waist: [314, 50, 26],
+  chin: [254, 30],
+  Under: ({ legs, shoe }) => (
+    <>
+      <Pivot from={[268, 292]} to={[236, 318]} part="tail">
+        {[-12, 0, 12].map((d) => (
+          <path key={d} d={`M236 318 Q ${262 + d * 0.3} ${300 + d} ${276} ${306 + d * 1.6} Q ${262} ${318 + d * 0.6} 236 324 Z`} className="flamingo-tail ol-thin" />
+        ))}
+      </Pivot>
+      <Shaded d={tube([186, 318], [186, 340], [184, 358], 13, 9)} className={legs} />
+      <Shaded d={tube([214, 318], [214, 340], [216, 358], 13, 9)} className={legs} />
+      {legs === 'bare' && (
+        <>
+          <ellipse cx="186" cy="340" rx="7" ry="5" className="bare ol-thin" />
+          <ellipse cx="214" cy="340" rx="7" ry="5" className="bare ol-thin" />
+        </>
+      )}
+      {shoe ? (
+        <>
+          <Foot at={[180, 364]} rx={17} ry={8} shoe={shoe} />
+          <Foot at={[220, 364]} rx={17} ry={8} shoe={shoe} right />
+        </>
+      ) : (
+        <>
+          <WebbedFoot at={[182, 362]} />
+          <WebbedFoot at={[218, 362]} right />
+        </>
+      )}
+      {/* the neck, up into the head */}
+      <path d={tube([200, 214], [204, 236], [200, 258], 30, 38)} className="bare ol" />
+      <path d="M190 236 Q 200 240 212 236 M192 246 Q 200 250 210 246" fill="none" stroke="rgb(0 0 0 / 0.14)" strokeWidth="2" strokeLinecap="round" />
+    </>
+  ),
+};

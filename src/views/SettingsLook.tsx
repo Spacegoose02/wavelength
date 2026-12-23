@@ -13,7 +13,10 @@ import { SEASONS, activeSkin, seasonFor } from '../lib/seasons';
 
 const SEASONAL_SKINS = new Set<Skin>(SEASONS.map((s) => s.skin));
 
-/** Settings → Themes & critters → Theme: grouped skin picker with search, live preview on hover/focus, Seasonal and Random daily. */
+/**
+ * Settings → Themes & critters → Theme: grouped skin picker with search, live preview on hover/focus, Seasonal and
+ * Random daily.
+ */
 function ThemesTab() {
   const { skin, setSkin, seasonal, randomDaily, setThemeMode } = useSettings();
   const setPreview = useUi((s) => s.setPreviewSkin);
@@ -238,7 +241,9 @@ function VizQualitySettings() {
   );
 }
 
-/** Settings → Themes & critters → Critters → Critter mouths, with a live critter beside it to watch while a song plays. */
+/**
+ * Settings → Themes & critters → Critters → Critter mouths, with a live critter beside it to watch while a song plays.
+ */
 function MouthTunerSection() {
   const on = useFeature('mouthTuner');
   const { critter, act } = useSettings();

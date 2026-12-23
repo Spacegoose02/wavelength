@@ -11,7 +11,7 @@ every recipe; for anything visual, check desktop, phone width (≤ 760 px) and a
    `Track` / `Album` / `Artist` shapes **once**, in private mapper functions (see `navidrome.ts`).
    Use `getJson`/`http` from `lib/http.ts` — never `window.fetch`.
 3. **Registry** — `src/sources/registry.ts`: add a `case` in `create()`.
-4. **Settings form** — `src/views/Settings.tsx`: add an entry to `HINTS` (example URL, which fields to
+4. **Settings form** — `src/views/SettingsSources.tsx`: add an entry to `HINTS` (example URL, which fields to
    show — `username`, `password`, `token`, … — help text, optional per-kind `labels`).
 5. If playback needs a fresh URL or a session, implement `prepare(track)`.
 
@@ -98,9 +98,9 @@ shoulders, sleeve width, paw size and reach, and the legs, feet, neck and tail. 
 (arms about 138,268 and 262,268, the tail about 268,292, the country boot about 236,362); `Pivot` moves each of
 those parts so the pivot lands on the figure's own shoulder, tail root or foot.
 
-- **A critter (species):** faces live in `faces.tsx`, the species list in `species.tsx`, and its name and label in
+- **A critter (species):** faces live in `faces*.tsx` (listed in `faces.tsx`, shared pieces in `faceParts.tsx`), the species list in `species.tsx`, and its name and label in
   `names.ts` (kept apart so menus and hints don't load the drawings at startup).
-  1. Write a `MyFace` component in `faces.tsx`, in the house style: draw it in its own art frame and place it on
+  1. Write a `MyFace` component in the newest `faces*.tsx` (or a new one once that passes about 700 lines), export it from `faces.tsx`, in the house style: draw it in its own art frame and place it on
      the skeleton with `<Placed cx cy s>` (the drawing's centre goes to 200,178, scaled by `s`, about 0.8).
      `HeadShape` gives the head its outline, shading clipped inside it and the rim of stage light on the right
      edge; `Shade` makes the radial "vinyl" gradients (lit at the upper left); `Eye` draws a big round eye with
@@ -117,7 +117,7 @@ those parts so the pivot lands on the figure's own shoulder, tail root or foot.
      blinks don't squash them. Features that stick out (fins, antennae, antlers) go in the face too; hats are drawn over
      them. Draw them behind the head so a hat covers their roots, and hide them under the hazmat hood in
      `styles.css` if they would poke through it (the moose's `.moose-antlers`, the shark's `.shark-fin`). The style frames in `docs/critters/` are the reference drawings.
-  2. Give it a body: use one of the `FIGURES` in `bodies.tsx` (raccoon, bear, shark, alien, grey, moose, turtle, elephant, tiger, lion, panda, owl, trex, monkey, gorilla, flamingo, penguin, fox, axolotl, sloth, octopus, dragon, frog, bunny, redPanda, turkey, opossum, capybara, crocodile, dolphin, goat, peacock, pangolin, bat, polarBear, squirrel; most of the newer ones come from `roundFigure`) or add one in
+  2. Give it a body: use one of the `FIGURES` in `bodies.tsx` (drawn in `bodies*.tsx`) (raccoon, bear, shark, alien, grey, moose, turtle, elephant, tiger, lion, panda, owl, trex, monkey, gorilla, flamingo, penguin, fox, axolotl, sloth, octopus, dragon, frog, bunny, redPanda, turkey, opossum, capybara, crocodile, dolphin, goat, peacock, pangolin, bat, polarBear, squirrel; most of the newer ones come from `roundFigure`) or add one in
      the same style (outlined with `.ol`, shaded with `url(#critter-vinyl)` over a flat class colour, no rim
      light). `Under` draws the legs in the act's `legs` class and the feet in its `shoe` class (bare feet when
      there's none), with the right foot inside `<Pivot from={[236, 362]} … part="boot">` and a tail inside

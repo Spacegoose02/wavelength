@@ -88,7 +88,7 @@ Navidrome, Plex and the rest are optional extras ([HUB.md](HUB.md#your-music-ser
 The shapes the Hub sends and the app reads live once, in `hub/src/api/*.ts`: types only, with no imports and no
 code, so the Hub uses them in its routes and the app `import type`s them (`src/sources/hub.ts`) without pulling any
 Hub code into the app. A change to a shape there is a type error on both sides. Older routes still have hand-written
-copies in `src/sources/hub.ts`; move each to `hub/src/api/` when you next change it. Start with `api/library.ts`
+copies in `src/sources/hubTypes.ts`; move each to `hub/src/api/` when you next change it. Start with `api/library.ts`
 (the library index, search).
 
 ## 2. The Rust layer (`src-tauri/src`)
