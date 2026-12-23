@@ -42,29 +42,41 @@ export interface DjProvider {
 
 export type ProviderFactory = (settings: DjSettings, apiKey: string) => DjProvider;
 
-/** Models with the newer web search / web fetch tools (dynamic filtering); others get the basic ones. */
-const WEB_2026_MODELS = new Set([
-  'claude-opus-5-5', 'claude-opus-5', 'claude-opus-4-8', 'claude-opus-4-7', 'claude-opus-4-6',
-  'claude-sonnet-5-5', 'claude-sonnet-5', 'claude-sonnet-4-6',
-]);
+/** A Claude model id's family and version: `claude-opus-5-6` → opus 5.6. Undefined for any other name. */
+export function claudeModel(id: string): { family: string; version: number } | undefined {
+  const m = /^claude-(opus|sonnet|haiku|fable|mythos)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/.exec(id);
+  return m ? { family: m[1], version: Number(m[2]) + Number(m[3] ?? 0) / 10 } : undefined;
+}
+
+/**
+ * The newer web search and fetch tools (dynamic filtering) need Claude 4.6 or later; older models get the basic ones.
+ * Decided by family and version rather than a list of ids, so a model newer than this file gets them too.
+ */
+export function hasNewWebTools(model: string) {
+  const c = claudeModel(model);
+  return !!c && c.version >= 4.6;
+}
+
+/** Models that take `fallbacks: "default"` (server-side refusal fallback): Opus, Sonnet, Fable and Mythos 5 and later, not Haiku. */
+export function takesFallbacks(model: string) {
+  const c = claudeModel(model);
+  return !!c && c.family !== 'haiku' && c.version >= 5;
+}
 
 /** Anthropic's own web tools: they run on Anthropic's side, so the Hub only declares them. */
 export function webTools(model: string, maxSearches: number): Anthropic.Beta.BetaToolUnion[] {
   // pages only: a fetch is limited to links already in the chat (the listener's, or from a search)
   const fetchMax = Math.max(2, maxSearches);
-  return WEB_2026_MODELS.has(model)
+  return hasNewWebTools(model)
     ? [
-      { type: 'web_search_20260209', name: 'web_search', max_uses: maxSearches },
-      { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: fetchMax, max_content_tokens: 20_000 },
+      { type: 'web_search_20260318', name: 'web_search', max_uses: maxSearches },
+      { type: 'web_fetch_20260318', name: 'web_fetch', max_uses: fetchMax, max_content_tokens: 20_000 },
     ]
     : [
       { type: 'web_search_20250305', name: 'web_search', max_uses: maxSearches },
       { type: 'web_fetch_20250910', name: 'web_fetch', max_uses: fetchMax, max_content_tokens: 20_000 },
     ];
 }
-
-/** Models that take `fallbacks: "default"` (server-side refusal fallback). */
-const FALLBACK_MODELS = new Set(['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-opus-5', 'claude-fable-5-1']);
 
 /** Turn the SDK's errors into something an admin or listener can act on. */
 function explain(e: unknown): HttpError {
@@ -80,7 +92,7 @@ function explain(e: unknown): HttpError {
 
 export const anthropicProvider: ProviderFactory = (settings, apiKey) => {
   const client = new Anthropic({ apiKey, baseURL: settings.baseUrl || undefined, timeout: 120_000, maxRetries: 2 });
-  const fallback = settings.fallback && FALLBACK_MODELS.has(settings.model) && !settings.baseUrl;
+  const fallback = settings.fallback && takesFallbacks(settings.model) && !settings.baseUrl;
   return {
     async create(req) {
       let m: Anthropic.Beta.BetaMessage;

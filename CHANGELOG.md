@@ -13,6 +13,11 @@
   quietly (since 0.73.1, the player moved on to the next thing in the queue). The app now calls the station again up
   to three times while playing on from its buffer, and if it still can't reach it, says **The station stopped
   sending** (`RECONNECTS` in `src/player/liveStream.ts`, `songEnded` in `src/store/player.ts`).
+- **AI DJ: Claude Opus 5.6, Sonnet 5.6 and Fable 5.2.** They're in the model list (Opus 5.6 is the new default for a
+  new setup; a Hub that already picked a model keeps it), with their prices. Sonnet's cache-read price is now $0.10,
+  as Anthropic charges. A model id typed in by hand no longer quietly loses features: the newer web search and fetch
+  tools and the refusal fallback now go by the model's family and version rather than a fixed list
+  (`claudeModel` in `hub/src/dj/provider.ts`). See [AI-DJ.md](docs/AI-DJ.md#setting-it-up-admins).
 - **For developers:** a `CLAUDE.md` in the root and in `hub/` gives AI coding tools the commands and house rules, and
   `npm run check` runs every check for the app and the Hub in one go.
 

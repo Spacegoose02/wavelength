@@ -160,7 +160,7 @@ export function DjAdminTab() {
             <summary className="muted small">Advanced</summary>
             <label className="check">
               <span className="switch"><input type="checkbox" checked={s.fallback} onChange={(e) => save({ fallback: e.target.checked })} /><span /></span>
-              <span>When the model declines an answer, let Anthropic try another model <small className="muted">(Opus 5.5 and Sonnet 5.5)</small></span>
+              <span>When the model declines an answer, let Anthropic try another model <small className="muted">(Opus, Sonnet and Fable 5 and later)</small></span>
             </label>
             <div className="editor-grid">
               <label className="span2">API address <small className="muted">(empty = the provider's own; for a gateway or proxy)</small>
