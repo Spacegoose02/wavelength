@@ -4,8 +4,8 @@
 - **Hub image: security fixes.** The Docker image now takes Alpine's latest security fixes when it's built (busybox
   had a fixed hole in `wget`), and no longer carries npm, whose bundled `tar` had known holes. The Hub never used
   either at run time, so nothing changes for you beyond a pull (`hub/Dockerfile`).
-- **Desktop app: zbus 5.19.1.** Fixes a D-Bus problem in a library the Linux build uses (RUSTSEC-2026-0724,
-  `src-tauri/Cargo.lock`).
+- **Desktop app: zbus 5.19.2 and zvariant 5.15.2.** Fix D-Bus problems in libraries the Linux build uses, where one
+  bad message could cut the app off or use up memory (RUSTSEC-2026-0724, -0740 and -0741, `src-tauri/Cargo.lock`).
 - **Newer libraries:** the AI DJ's Anthropic SDK 1.24, Fastify 5.12.10, mdns-sd 0.23 (finding Hubs on your network),
   zustand 5.1.1, Vite 8.4.5 and TypeScript 7.1.
 - **For developers:** the weekly security scans (`cargo audit` in `app.yml`, Trivy in `hub.yml`) pass again.
