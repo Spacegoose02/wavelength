@@ -21,7 +21,10 @@ FROM node:24-alpine
 # decrypts AES-encrypted HLS streams, websockets is for sites that stream over a websocket, brotli for brotli-
 # compressed replies, and certifi/requests give it an up-to-date CA list and HTTP client. The import check fails the
 # build if any is missing. (curl_cffi, for sites that check the browser, isn't packaged for Alpine.)
-RUN apk add --no-cache su-exec python3 ffmpeg \
+# `apk upgrade` first: the node image can lag Alpine's security fixes by days (busybox, openssl), and the weekly
+# Trivy scan fails on anything with a fix out.
+RUN apk upgrade --no-cache \
+ && apk add --no-cache su-exec python3 ffmpeg \
       py3-mutagen py3-pycryptodomex py3-websockets py3-brotli py3-certifi py3-requests \
  && python3 -c 'import mutagen, Cryptodome, websockets, brotli, certifi, requests' \
  && wget -qO /tmp/yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp \
@@ -32,7 +35,11 @@ RUN apk add --no-cache su-exec python3 ffmpeg \
  && yt-dlp --version
 WORKDIR /app
 COPY hub/package.json hub/package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+# npm is only needed to install. Removing it afterwards keeps its own bundled packages (tar and the like, often
+# behind on security fixes) out of the image; the Hub runs with plain `node`.
+RUN npm ci --omit=dev && npm cache clean --force \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 COPY hub/src ./src
 COPY --from=web /web/dist ./web
 COPY hub/docker-entrypoint.sh /usr/local/bin/
