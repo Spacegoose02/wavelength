@@ -13,7 +13,7 @@ The music doesn't play on the Car Thing. It keeps playing on your PC, phone or T
 - A Car Thing, connected by USB to a computer (Windows, Mac or Linux) that runs DeskThing. It has no Wi-Fi, so it only
   works while it's plugged in to that computer.
 - A [Wavelength Hub](HUB.md#install-on-unraid), and Wavelength signed in to it on the devices you play on. The Hub is how the
-  Car Thing knows what's playing. Covers for songs in your own library need a Hub from this release or later.
+  Car Thing knows what's playing. Covers for songs in your own library need Hub 0.75.0 or later.
 
 ## Set it up
 

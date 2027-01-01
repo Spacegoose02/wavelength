@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.75.0
 - **Your old Spotify Car Thing can show Wavelength.** A new app for [DeskThing](https://deskthing.app) puts the cover,
   song and progress of whatever your devices are playing on the Car Thing. Turn the dial for volume, press it to play
   or pause, and use the top buttons to skip or pick another player. It needs a Wavelength Hub and a computer running
