@@ -123,6 +123,7 @@ anyone else's devices.
 | `GET /api/ha/players` | any of your tokens | `{ playing, players: [{ id, name, platform, state, title, artist, album, kind, live?, cover?, position, duration, volume, queued }] }`; `live` is a radio station's now-playing song, `cover` an http(s) picture link |
 | `GET /api/ha/player?name=` | any of your tokens | one of those by device name (any case), or `{ state: 'off', name }` while it isn't open |
 | `POST /api/ha/players/:id` | any of your tokens | `{ action, value? }`, sent to that device like a Devices command; `404` when it isn't online |
+| `GET /api/ha/players/:id/cover` | any of your tokens | the picture of the library song that player is on, as an image; `404` when there's none. Library songs have no `cover` link above, because it would carry your login (`hub/src/playerCover.ts`) |
 | `POST /api/ha/players/:id/handoff` | the Home Assistant token | `{ to: <player id or name> }`: the other player picks up this one's queue at the same song and spot and plays; this one pauses. `404` when either isn't online, `409` when nothing is queued there |
 
 The Home Assistant token can't wait for commands or report a state, so it never shows up as a player.

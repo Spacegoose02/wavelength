@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+- **Your old Spotify Car Thing can show Wavelength.** A new app for [DeskThing](https://deskthing.app) puts the cover,
+  song and progress of whatever your devices are playing on the Car Thing. Turn the dial for volume, press it to play
+  or pause, and use the top buttons to skip or pick another player. It needs a Wavelength Hub and a computer running
+  DeskThing; sign in by scanning a code (`deskthing/`). See [Car Thing](docs/CAR-THING.md).
+- **Hub: covers for screens without a login.** `GET /api/ha/players/:id/cover` gives the picture of the library song a
+  player is on, found by the Hub, so no link with your login in it is handed out (`hub/src/playerCover.ts`).
+- **Desktop app: zbus 5.19.3.** Fixes a D-Bus deadlock in a library the Linux build uses (RUSTSEC-2026-0752,
+  `src-tauri/Cargo.lock`).
+
 ## 0.74.1
 - **Hub image: security fixes.** The Docker image now takes Alpine's latest security fixes when it's built (busybox
   had a fixed hole in `wget`), and no longer carries npm, whose bundled `tar` had known holes. The Hub never used

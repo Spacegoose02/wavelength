@@ -1542,6 +1542,7 @@ with a 4xx status.
 | `POST /api/together/:id/request` | member | `{ action: add/playNext/next/prev/toggle/seek/jump, tracks?, value?, index? }`, applied by the host's device |
 | `GET /api/together/:id/wait?version=` | member | waits (up to 25 s) for a newer version; the host also gets requests. `{ party: null }` once it's over |
 | `POST /api/me/homeassistant`, `GET /api/ha/players`, `POST /api/ha/players/:id` | signed in | Home Assistant: its own token, your players by name, commands to them ([HOME-ASSISTANT.md](HOME-ASSISTANT.md)) |
+| `GET /api/ha/players/:id/cover` | signed in | the picture of the library song one of your players is on, for the [Car Thing](CAR-THING.md) |
 | `POST /api/me/assistant` | signed in, not kids | `{ name? }` → `{ token, url, deviceId }`: a token of its own for an AI assistant, for the MCP server below |
 | `POST /mcp` | signed in | The [MCP server](#mcp-server): one JSON-RPC request per POST (`GET` and `DELETE` answer 405) |
 | `PUT /api/me/activity`, `DELETE …` | signed in | house activity: `{ title, artist, album?, playing }` for the song playing now (dropped unless the person shares, `settings.shareListening`: grown-ups by default, kids only when they turn it on) / stopped |

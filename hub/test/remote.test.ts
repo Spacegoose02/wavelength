@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
+import { saveScanSettings } from '../src/library.ts';
 import { json, seeded } from './helpers.ts';
 
 const song = (id: string) => ({ id, sourceId: 'nd', kind: 'track', title: `Song ${id}`, artist: 'Band', duration: 200 });
@@ -151,4 +154,49 @@ test('Home Assistant: hands playback off from one player to another', async () =
   assert.equal(deskCmds[0].queue.length, 2);
   const phoneCmds = (await json(app, 'GET', '/api/me/remote/wait?timeout=10', { token: tokens.member })).body.commands;
   assert.deepEqual(phoneCmds.map((c: { action: string }) => c.action), ['pause']);
+});
+
+test('Car Thing: pairs with a code, controls players, gets library covers, and is never a player', async () => {
+  const png = Buffer.from('89504e470d0a1a0a', 'hex');
+  const asked: URLSearchParams[] = [];
+  const navidrome = createServer((req, res) => {
+    const q = new URL(req.url!, 'http://nd').searchParams;
+    asked.push(q);
+    if (q.get('id') === 'a') return void res.writeHead(200, { 'content-type': 'image/png' }).end(png);
+    res.writeHead(200, { 'content-type': 'application/json' }).end('{"subsonic-response":{"status":"failed"}}');
+  });
+  await new Promise<void>((done) => navidrome.listen(0, '127.0.0.1', done));
+  try {
+    const { app, db, config, tokens } = await seeded();
+    saveScanSettings(db, config.secretKey, { url: `http://127.0.0.1:${(navidrome.address() as AddressInfo).port}`, username: 'nd-admin', password: 'nd-secret' });
+    const code = (await json(app, 'POST', '/auth/device', { body: { deviceName: 'Car Thing', platform: 'deskthing' } })).body;
+    const page = await app.inject({ method: 'POST', url: '/link', headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: new URLSearchParams({ code: code.userCode, username: 'mia', password: 'mia-password-123', action: 'approve' }).toString() });
+    assert.equal(page.statusCode, 200);
+    const token = (await json(app, 'POST', '/auth/device/token', { body: { deviceCode: code.deviceCode } })).body.token as string;
+    assert.match(token, /^wlh_/);
+    assert.equal((await json(app, 'GET', '/api/me/remote/wait?timeout=10', { token })).status, 403);
+
+    const play = (t: object) => json(app, 'PUT', '/api/me/remote/state', { token: tokens.member, body: { queue: [t], index: 0, position: 1, duration: 200, playing: true, volume: 1 } });
+    await play(song('a'));
+    const [p] = (await json(app, 'GET', '/api/ha/players', { token })).body.players;
+    assert.deepEqual([p.name, p.title, p.cover], ['Phone', 'Song a', undefined]);
+    const cover = (as: string) => app.inject({ url: `/api/ha/players/${p.id}/cover`, headers: { authorization: `Bearer ${as}` } });
+    const art = await cover(token);
+    assert.equal(art.statusCode, 200);
+    assert.equal(art.headers['content-type'], 'image/png');
+    assert.deepEqual(art.rawPayload, png);
+    assert.equal(asked[0].get('u'), 'nd-admin');
+    assert.equal(asked[0].get('p'), null, 'the password itself is never sent');
+
+    assert.equal((await cover(tokens.admin)).statusCode, 404, "not someone else's player");
+    assert.equal((await app.inject({ url: `/api/ha/players/${p.id}/cover` })).statusCode, 401);
+    await play(song('missing'));
+    assert.equal((await cover(token)).statusCode, 404);
+    asked.length = 0;
+    await play({ ...song('a'), kind: 'radio' });
+    assert.equal((await cover(token)).statusCode, 404);
+    assert.equal(asked.length, 0, 'only library songs are looked up');
+  } finally {
+    navidrome.close();
+  }
 });

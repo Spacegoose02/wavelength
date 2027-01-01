@@ -25,7 +25,9 @@ around in an afternoon, fix bugs without archaeology, and add features in the ho
    suggestions: how it works and its API.
 12. **[AI-DJ.md](AI-DJ.md)** — the AI DJ chat: setup guide for admins (API key, model, costs, limits,
    per-account switch), how the agent loop splits work between the Hub and the app, and its API.
-13. **[CRITTERS-ROADMAP.md](CRITTERS-ROADMAP.md)** — the plan for the critters' art and animation overhaul
+13. **[CAR-THING.md](CAR-THING.md)** — a Spotify Car Thing as a screen and remote, through DeskThing: setup, and
+   how the app in `deskthing/` works.
+14. **[CRITTERS-ROADMAP.md](CRITTERS-ROADMAP.md)** — the plan for the critters' art and animation overhaul
    (singing faces, rhythm, 3/4 silhouettes, species-fitted outfits, stage lighting) and where it stands.
 
 ## The 60-second tour
@@ -42,6 +44,7 @@ src/                React + TypeScript UI (Vite). Almost all features live here.
 src-tauri/          Rust shell (Tauri 2): http plugin, yt-dlp, SMB login, offline files, in-app updates
 hub/                Wavelength Hub (Node + SQLite, Docker): accounts, roles, sign-in, admin-only API
   gen/android/      The Android project (Kotlin): media session, playback service, TV, permissions
+deskthing/          The Car Thing app, run by DeskThing (docs/CAR-THING.md)
 docs/               You are here. brand/ = logo & banners, screenshots/ = README and user-guide images
 ```
 

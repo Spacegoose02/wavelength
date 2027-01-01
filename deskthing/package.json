@@ -1,0 +1,29 @@
+{
+  "name": "wavelength-deskthing",
+  "private": true,
+  "description": "Wavelength for the Car Thing: a DeskThing app that shows and controls what your devices play",
+  "license": "MIT",
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "@deskthing/client": "0.11.2",
+    "@deskthing/server": "0.11.6",
+    "@deskthing/types": "0.11.18",
+    "qrcode-generator": "2.0.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "typescript": "^7.1.2"
+  }
+}

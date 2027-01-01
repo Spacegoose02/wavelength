@@ -6,6 +6,8 @@
 			"hub/src/**",
 			"hub/test/**",
 			"e2e/**",
+			"deskthing/**",
+			"!deskthing/dist",
 			"!**/*.css"
 		]
 	},

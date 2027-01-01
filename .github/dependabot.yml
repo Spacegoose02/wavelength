@@ -24,6 +24,16 @@ updates:
       hub:
         patterns: ['*']
         update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /deskthing
+    schedule: { interval: weekly }
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
+    groups:
+      deskthing:
+        patterns: ['*']
+        update-types: [minor, patch]
   - package-ecosystem: cargo
     directory: /src-tauri
     schedule: { interval: weekly }
