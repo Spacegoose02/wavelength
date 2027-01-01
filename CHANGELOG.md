@@ -7,6 +7,8 @@
   DeskThing; sign in by scanning a code (`deskthing/`). See [Car Thing](docs/CAR-THING.md).
 - **Hub: covers for screens without a login.** `GET /api/ha/players/:id/cover` gives the picture of the library song a
   player is on, found by the Hub, so no link with your login in it is handed out (`hub/src/playerCover.ts`).
+- **Desktop app: zbus 5.19.3.** Fixes a D-Bus deadlock in a library the Linux build uses (RUSTSEC-2026-0752,
+  `src-tauri/Cargo.lock`).
 
 ## 0.74.1
 - **Hub image: security fixes.** The Docker image now takes Alpine's latest security fixes when it's built (busybox
