@@ -1963,6 +1963,9 @@ there** moves what you're playing to that device, picking up at the same spot, a
 here** does the opposite. Only your own devices show up. To keep a device out of the list, turn off
 **Settings → Account → Let my other devices see and control this one** on it.
 
+Got a Spotify Car Thing in a drawer? It can be a screen and remote for your devices too: see
+[Car Thing](CAR-THING.md).
+
 ## Listen together
 
 With a Hub, the **party** button by the volume (and on Now Playing) starts a listening party: everyone who

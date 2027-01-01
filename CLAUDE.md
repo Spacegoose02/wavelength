@@ -1,11 +1,13 @@
 # Wavelength
 
-One music player for every self-hosted audio source. Two packages in one repo:
+One music player for every self-hosted audio source. Two main packages in one repo, and a small one:
 
 - **The app** (`src/`, React 19 + TypeScript 7 + Vite, wrapped by Tauri 2 in `src-tauri/`): Windows desktop and an
   Android APK (phone, tablet, TV). Almost every feature lives here.
 - **The Hub** (`hub/`, Node 22.18+ + Fastify + SQLite, shipped as a Docker image): accounts, families, the music
   catalog and library, the AI DJ, sharing. It has its own `package.json` and `CLAUDE.md`.
+- **The Car Thing app** (`deskthing/`, plain TypeScript built by esbuild): a DeskThing app that shows and controls
+  your players through the Hub. Its own `package.json`; run `npm run check` in it. See `docs/CAR-THING.md`.
 
 ## Commands
 

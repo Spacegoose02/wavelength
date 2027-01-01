@@ -105,6 +105,7 @@ Start at **[docs/README.md](docs/README.md)** — it's a map of the codebase wri
 - [iPhone app](docs/IOS.md) — Apple account, secrets, TestFlight
 - [Sources & integrations](docs/SOURCES.md) — every server/API Wavelength talks to, and its quirks
 - [Home Assistant](docs/HOME-ASSISTANT.md) — see and control what your devices play from Home Assistant
+- [Car Thing](docs/CAR-THING.md) — turn a Spotify Car Thing into a screen and remote for Wavelength
 - [User guide](docs/USER-GUIDE.md) — every feature as a listener sees it, with screenshots: lyrics, the EQ, critters, skins, podcasts and audiobooks, families and profiles, keyboard shortcuts and more
 - [Adding features](docs/CONTRIBUTING.md) — step-by-step recipes (new source, chart, page, skin…)
 - [Troubleshooting](docs/TROUBLESHOOTING.md) — symptoms → causes → fixes we've already hit

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wavelength</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main id="message" class="message">
+      <div id="qr" hidden></div>
+      <div class="words">
+        <h1 id="heading">Wavelength</h1>
+        <p id="text">Starting…</p>
+        <div id="code" hidden></div>
+        <p id="note" class="note" hidden></p>
+      </div>
+    </main>
+    <main id="player" hidden>
+      <div id="art"><img id="cover" alt="" hidden /><svg id="nocover" viewBox="0 0 64 64"><path d="M12 27v10M20 21v22M28 14v36M36 14v36M44 21v22M52 27v10" /></svg></div>
+      <section>
+        <button id="device" type="button"></button>
+        <div class="song">
+          <h1 id="title"></h1>
+          <p id="artist"></p>
+          <p id="album"></p>
+        </div>
+        <div id="seek"><div class="bar"><div id="fill"></div></div><div class="times"><span id="at"></span><span id="of"></span></div></div>
+        <div class="buttons">
+          <button id="prev" type="button" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM20 5v14L9.500 12z" /></svg></button>
+          <button id="toggle" type="button" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path id="toggleicon" /></svg></button>
+          <button id="next" type="button" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M15.500 5H18v14h-2.500zM4 5v14l10.500-7z" /></svg></button>
+        </div>
+      </section>
+    </main>
+    <div id="volume"><div class="bar"><div id="level"></div></div><span id="percent"></span></div>
+    <div id="picker" hidden><h1>Which player?</h1><div id="choices"></div></div>
+    <script src="./main.js"></script>
+  </body>
+</html>

@@ -4,6 +4,7 @@ import type { IndexedSong } from '../api/library.ts';
 import { audit } from '../audit.ts';
 import { createDevice } from '../devices.ts';
 import { clientIp, HttpError, signedIn } from '../http.ts';
+import { type CoverSong, songCover } from '../playerCover.ts';
 
 /**
  * Remote control and handoff (docs/USERS-AND-ADMIN.md §7.1): a person's signed-in devices see each other,
@@ -15,7 +16,8 @@ import { clientIp, HttpError, signedIn } from '../http.ts';
  * Home Assistant (docs/HOME-ASSISTANT.md) gets a token of its own, a device with the `homeassistant` platform,
  * from POST /api/me/homeassistant. With it, Home Assistant lists the person's players (GET /api/ha/players) and
  * sends them the same commands (POST /api/ha/players/:id), or moves playback to another player
- * (POST /api/ha/players/:id/handoff). It never shows up as a player itself.
+ * (POST /api/ha/players/:id/handoff). It never shows up as a player itself. A Car Thing (docs/CAR-THING.md) uses the
+ * same routes, signed in with a pairing code, plus GET /api/ha/players/:id/cover for the picture on its screen.
  */
 
 /** An http(s) link, or undefined: covers are only passed on when a browser or Home Assistant could load them. */
@@ -24,8 +26,10 @@ const webUrl = (v: unknown) => (typeof v === 'string' && /^https?:\/\//i.test(v)
 export const HA_PLATFORM = 'homeassistant';
 /** An AI assistant using the Hub's MCP server (routes/mcp.ts): like Home Assistant, a controller, never a player. */
 export const ASSISTANT_PLATFORM = 'assistant';
+/** The Car Thing's DeskThing app (deskthing/), a screen and remote for the other players. */
+export const DESKTHING_PLATFORM = 'deskthing';
 /** Devices that control players but aren't players themselves. */
-const controller = (platform: string) => platform === HA_PLATFORM || platform === ASSISTANT_PLATFORM;
+const controller = (platform: string) => [HA_PLATFORM, ASSISTANT_PLATFORM, DESKTHING_PLATFORM].includes(platform);
 const HA_ACTIONS = ['toggle', 'play', 'pause', 'next', 'prev', 'seek', 'volume'] as const;
 
 const ONLINE_MS = 45_000; // a device that hasn't waited or reported for this long is gone
@@ -89,7 +93,8 @@ function readQueue(v: unknown): unknown[] {
   return v.filter((t) => t && typeof t === 'object' && JSON.stringify(t).length <= 16 * 1024);
 }
 
-export function remoteRoutes(app: FastifyInstance, { db, config }: Ctx): RemoteControl {
+export function remoteRoutes(app: FastifyInstance, ctx: Ctx): RemoteControl {
+  const { db, config } = ctx;
   const live = new Map<number, Live>(); // by device
   let nextId = 1;
   // let waiting devices go when the Hub shuts down, instead of holding it open
@@ -99,7 +104,7 @@ export function remoteRoutes(app: FastifyInstance, { db, config }: Ctx): RemoteC
 
   const touch = (req: Parameters<typeof signedIn>[0]) => {
     const { user, device } = signedIn(req);
-    if (controller(device.platform)) throw new HttpError(403, 'Home Assistant and assistants use /api/ha');
+    if (controller(device.platform)) throw new HttpError(403, 'Home Assistant, assistants and the Car Thing use /api/ha');
     let d = live.get(device.id);
     if (!d) live.set(device.id, (d = { userId: user.id, deviceId: device.id, name: device.name, platform: device.platform, seen: 0, commands: [] }));
     d.seen = Date.now();
@@ -236,6 +241,18 @@ export function remoteRoutes(app: FastifyInstance, { db, config }: Ctx): RemoteC
     const name = String(req.query.name ?? '').trim().toLowerCase();
     const p = haPlayers(signedIn(req).user.id).find((x) => x.name.toLowerCase() === name);
     return p ?? { state: 'off', name: req.query.name ?? '' };
+  });
+
+  /** The picture of the library song a player is on (playerCover.ts); `cover` in the lists above has every other kind. */
+  app.get<{ Params: { id: string } }>('/api/ha/players/:id/cover', async (req, reply) => {
+    const { user } = signedIn(req);
+    const target = live.get(Number(req.params.id));
+    if (!target || target.userId !== user.id || !online(target) || controller(target.platform)) throw new HttpError(404, "That player isn't online");
+    const s = target.state;
+    const song = s && s.index >= 0 ? (s.queue[s.index] as CoverSong) : undefined;
+    const art = song && (await songCover(ctx, song));
+    if (!art) throw new HttpError(404, 'No cover for this song');
+    return reply.header('content-type', art.type).header('cache-control', 'no-store').header('x-content-type-options', 'nosniff').send(art.body);
   });
 
   /** Home Assistant sends a player a command: `{ action: toggle/play/pause/next/prev/seek/volume, value? }`. */

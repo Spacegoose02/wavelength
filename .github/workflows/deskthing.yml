@@ -1,0 +1,36 @@
+# Checks the Car Thing app (deskthing/, docs/CAR-THING.md) and builds the zip DeskThing installs, kept as a download
+# on the run's page ("wavelength-deskthing").
+name: Car Thing
+
+on:
+  pull_request:
+    paths: ['deskthing/**', '.github/workflows/deskthing.yml']
+  push:
+    branches: [main]
+    paths: ['deskthing/**', '.github/workflows/deskthing.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: deskthing
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: deskthing/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wavelength-deskthing
+          path: deskthing/dist/*.zip
+          if-no-files-found: error

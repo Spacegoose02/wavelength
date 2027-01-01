@@ -1,0 +1,16 @@
+{
+  "id": "wavelength",
+  "isWebApp": true,
+  "isAudioSource": true,
+  "requires": [],
+  "label": "Wavelength",
+  "version": "0.1.0",
+  "description": "See and control what your devices play in Wavelength. Needs a Wavelength Hub.",
+  "author": "Wavelength",
+  "platforms": ["windows", "mac", "linux"],
+  "homepage": "https://github.com/Spacegoose02/wavelength",
+  "repository": "https://github.com/Spacegoose02/wavelength",
+  "updateUrl": "",
+  "tags": ["audiosource"],
+  "requiredVersions": { "server": ">=0.11.0", "client": ">=0.11.0" }
+}
